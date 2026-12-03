@@ -1,0 +1,43 @@
+# Site rating rubric
+
+Use this in Phase 1 to rate every reference site. Rate only what you actually opened and looked at. Never rate a site you only read about.
+
+## Criteria (score each 1-5)
+| # | Criterion | 1 = poor | 3 = fine | 5 = exemplary | Evidence needed |
+|---|---|---|---|---|---|
+| 1 | **Concept**: one clear idea or hero object | scattered effects | a recognisable idea | one idea runs through everything | hero + 3 later frames |
+| 2 | **Typography**: scale contrast, craft, hierarchy | default stack, flat sizes | tidy, readable | huge/tiny contrast, characterful, perfectly set | zoom on headings |
+| 3 | **Motion craft**: easing, choreography, no pop-in | linear, everything pops | smooth but generic | weighted eases, staggered, purposeful | frame sequence or probe of eases |
+| 4 | **Visual language**: do small details speak one language? | stock components | consistent buttons/labels | every detail (chips, rules, cursor, corners) from one world | nav, buttons, footers, labels |
+| 5 | **Colour and brand coherence** | clashing or generic | on-brand | a distinctive, controlled palette that changes meaning between moments | palette across frames |
+| 6 | **Usability and accessibility**: contrast, clarity, mobile, reduced motion | hard to read or navigate | usable | effortless, clear next action, AA contrast | body text, CTA, mobile frame |
+| 7 | **Robustness and performance**: loads, fallbacks, weight | breaks or stalls | fine | fast, resilient, degrades gracefully | load time, page height, canvas count |
+| 8 | **Originality**: not a template, not the "AI look" | looks like a template | some own choices | could only be this brand | compare against other candidates |
+
+Total out of 40. Then add:
+- **Relevance to this brief**: High / Medium / Low (industry, tone, page job). A 33 with High relevance beats a 36 with Low.
+- **Confidence**: High (hero + 3 scroll frames + build probe, ideally watched or seeked) / Medium (hero + 1-2 frames) / Low (hero only).
+- **Borrow** (one craft principle) and **Avoid** (one thing not to copy).
+
+## Table to show the user
+| Site | Why in the list | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | /40 | Relevance | Confidence | Borrow | Avoid |
+
+## Rules
+- Minimum 6 rated sites from at least 3 sources (Awwwards daily/monthly picks filtered to a relevant category, sites the user likes, same-industry competitors).
+- If two sites disagree or you are unsure, open more (up to 10-12) and compare side by side. Say which ones changed your mind.
+- Pick the best 2-3 as references, not the highest total blindly. Explain the pick in one line each.
+- Rate your own finished page with the same rubric (Phase 6) and compare it with the references.
+
+## Provisional ratings of sites already studied (Dec 2026)
+These come from real viewing in the terminal browser, but depth varies, so treat them as starting points, not facts. Re-rate for your own brief.
+
+| Site | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | /40 | Confidence | Borrow | Avoid |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Huxley Saga | 5 | 5 | 4 | 5 | 4 | 3 | 3 | 5 | 34 | High on structure (probe + 8 scroll frames); motion not watched live | One consistent HUD language; pinned hero with content scrolling over it; heavy quint eases | Long uppercase mono paragraphs in low-contrast grey |
+| Polpharma Biologics | 4 | 5 | 4 | 4 | 5 | 4 | 4 | 4 | 34 | Medium (hero + 1 scrolled frame) | Editorial serif at scale; one huge shape; background colour change between moments | Nothing major seen |
+| Cyera AI Guardian | 5 | 3 | 4 | 5 | 5 | 4 | 3 | 4 | 33 | Medium-low (hero in 3 states) | One character-object that changes; chunky CTA; whole illustrated world | Centred sans headline is plain |
+| Santal | 4 | 4 | 4 | 4 | 3 | 3 | 3 | 4 | 29 | Low (2 frames, probe: smooth scroll, 4 canvases, 19 sticky blocks) | Texture-led restraint; many pinned blocks | Grey on grey reduces contrast |
+| Bulletproof | 3 | 4 | 3 | 4 | 3 | 3 | 4 | 3 | 27 | Low (2 frames, cookie banner covered the view) | Knockout letters over imagery; tactile pill nav | Default consent banner breaks the design |
+| Auge Experience | - | - | - | - | - | - | - | - | not rated | Probed only (a single canvas, no scroll); I never viewed its frames | - | - |
+
+Lesson from the last row: a probe is not a viewing. If you did not look at it, do not score it.
