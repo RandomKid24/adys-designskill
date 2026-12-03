@@ -48,6 +48,7 @@ Other ways to say it: "use adys design skill for my landing page", "make this si
 |---|---|---|
 | 0 Understand | Works out what you are making, asks with real choices, repeats the brief back | you confirm the brief |
 | 1 Research and rate | Opens at least 6 real sites from 3+ sources, rates each out of 40 ([rubric](skill/adys-design-skill/references/site-rating-rubric.md)) with relevance and confidence, recommends 2-3 references | you pick references |
+| 1b Component teardown | For every component you plan to use, runs [`templates/teardown.js`](skill/adys-design-skill/templates/teardown.js) on the live reference (DOM layers, CSS incl. hover rules, keyframes, timings), checks real hover states, and writes a teardown row. Only torn-down components may be built | you confirm the teardown table |
 | 2 Read the brand | Colours, type, logo and allowed facts from your design doc or live site | you confirm tokens and facts |
 | 3 Concept | 2-3 concepts and a visual language, built from your brand's own story | you choose one |
 | 4 Storyboard | Timeline and exact copy | you approve before any code |
@@ -68,6 +69,9 @@ Three **different designs**, each with its own concept, type and scroll behaviou
 Two more are plain recolours of the starter and show how little a config change needs: [Tallow & Rye](samples/tallow-and-rye.html) and [Northline Freight](samples/northline-freight.html). The [BeForth](samples/beforth.html) page is a real worked example with a custom concept.
 
 ### What these were checked against
+
+The kit parts were torn down from real components: Delta Cafés' split button (layers, timings, arrow swap, hit area), Casa Momo's chip (7% tint, 64px radius) and its per-letter roll text. See [teardown findings](skill/adys-design-skill/references/awwwards-patterns.md). The parallax, tilt, magnetic and cursor-label parts are still built from observation, not teardown.
+
 
 The kit and the second round of samples follow what was observed on three Awwwards winners (Casa Momo, Delta Cafés, Kiss Branding): how they use assets, parallax, micro-interactions and colour. Screenshots are in [`docs/research`](docs/research) and the notes and ratings are in [`references/`](skill/adys-design-skill/references). Confidence is medium for Casa Momo and Delta and low for Kiss Branding (its first screen was blank when captured).
 

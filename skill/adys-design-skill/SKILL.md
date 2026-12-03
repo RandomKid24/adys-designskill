@@ -8,7 +8,7 @@ description: Ady's Design Skill. Invoke when the user says "use adys design skil
 Inspiration comes from Awwwards. Identity comes from the client. Copy the **craft** of winners (one idea, choreography, scale contrast, restraint), never their look. The output is a self-contained `index.html` that could only belong to this brand.
 
 ## How this skill behaves (non-negotiable)
-1. **Gated, in order.** Work through Phases 0 → 7. Each phase ends with a **Gate**: say what you did, show the evidence, and **wait for the user's confirmation before starting the next phase.** Do not build before Gates 0-4 are passed. Do not "get ahead" while waiting.
+1. **Gated, in order.** Work through Phases 0 → 7 (including 1b). Each phase ends with a **Gate**: say what you did, show the evidence, and **wait for the user's confirmation before starting the next phase.** Do not build before Gates 0-4 are passed. Do not "get ahead" while waiting.
 2. **Start with a visible checklist** of all phases (use the task/todo tool if available) and update it as gates pass.
 3. **Think first, then ask.** Work out what the user is probably trying to make, then ask about what you cannot know. Never ask what you can find out yourself (brand tokens, how a site is built). Never assume what only the user knows (goal, audience, taste, facts).
 4. **Ask with real choices.** Use the question tool (AskUserQuestion) with 2-4 options per question, your recommendation first, at most 4 questions per batch.
@@ -38,6 +38,15 @@ Search snippets are not research. Open and scroll real sites.
 - **Never claim research you did not do.** If a build starts without these steps, stop, do them, then continue.
 **Gate 1:** the user picks the references (or says go with yours).
 
+## Phase 1b: Component teardown (how each part is built and how it works)
+Looking at a screenshot is not enough. For every component you plan to use, open the live reference site and take it apart. **Do not write a component from memory or from how it looks.**
+1. **List the components** the page will need (examples: nav, primary button, chip/tag, card, hero type reveal, cursor effect, scroll section, image frame, loader, footer, cookie banner). Use the components of the 2-3 references you chose at Gate 1.
+2. **Run `templates/teardown.js` on each one.** Set `window.__sel='<css selector>'`, paste the script (terminal browser `eval`, Chrome `javascript_tool` or DevTools). It returns the DOM skeleton, the computed look, every CSS rule that targets the element (including `:hover`, `::before`, `::after` and media queries), the `@keyframes` it uses and its running animations.
+3. **Check behaviour the script cannot see:** do a real hover (`terminal-browser action -- hover "<selector>"`, or Chrome `computer` hover) and screenshot before and after; seek animations (`document.getAnimations()`); for scroll behaviour compare an element's movement with the scroll distance (a different ratio means parallax). If the style is applied by JS (Framer, GSAP), note the final computed values and the timing you observe.
+4. **Write a teardown row per component:** component, source site, structure (DOM layers), key CSS values (size, colour, radius, padding, type), states (hover, press, focus), motion (property, duration, easing), JS or scroll behaviour, and **how you will build it**. Note the framework (class names such as `framer-`, `data-v-`, `w-` show Framer, Vue/Nuxt, Webflow) because it explains where the behaviour lives.
+5. **Rule for Phase 5:** only components with a teardown row may be built. A component with no row is guesswork: tear it down first.
+**Gate 1b:** show the teardown table (with the evidence: values and before/after hover shots) and wait for the user's confirmation.
+
 ## Phase 2: Read the brand (evidence, not guesses)
 Priority: a design-system doc the user gave, then the live site.
 - Tokens: `getComputedStyle` of `body` (background, colour, font), `h1` (size/weight/tracking), the primary button (colour, radius). Note corner radius, flat vs gradient, one accent vs many, alignment, motion rules.
@@ -59,7 +68,7 @@ Write the timeline: each moment has time range, what the object does, how type e
 
 ## Phase 5: Build (from the starter)
 Copy `templates/starter.html`; edit the brand tokens in `:root` and the `CONFIG` block; replace the example concept (artifacts, grid pattern, word swap) with the chosen one. One `index.html`, no framework or build step unless a library buys something CSS cannot (a scrubbable master timeline for a long scroll story, real WebGL). `examples/beforth.html` shows how far to take the craft; never ship its concept for another brand.
-Kit: `templates/kit.css` + `templates/kit.js` add grain, split pill buttons (`.pill`), parallax frames (`.pf > [data-par]`), card tilt (`data-tilt`), magnetic buttons (`data-mag`), spec chips (`.chip`) and a cursor label (`.curl`, `data-cur`). Use the ones the chosen references justify, not all of them.
+Kit (every part was torn down from a real site, listed in the CSS comments; extend it only the same way): `templates/kit.css` + `templates/kit.js` add grain, split pill buttons (`.pill`), parallax frames (`.pf > [data-par]`), card tilt (`data-tilt`), magnetic buttons (`data-mag`), spec chips (`.chip`) and a cursor label (`.curl`, `data-cur`). Use the ones the chosen references justify, not all of them.
 **Assets:** ask the user for real photos/video in Phase 0. A page without imagery must carry the brand with drawn SVG illustration, never an empty gradient.
 Craft rules:
 - **State machine**: one `data-s="1|2|3"` on `<body>`; all motion is CSS transitions keyed off it. JS sets state, positions things, runs the clock.

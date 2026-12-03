@@ -1,5 +1,11 @@
 /* ---- KIT js ---- */
-(function(){var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+(function(){
+/* build pill internals (bg layer + ghost arrow) and roll text letters */
+document.querySelectorAll(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
+ var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}
+ var t=p.querySelector(".t");if(t&&!t.querySelector(".roll")){t.dataset.roll=1}});
+document.querySelectorAll("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
+ e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
 if(fine&&!RM){
  document.querySelectorAll("[data-mag]").forEach(function(e){var k=+e.dataset.mag||.3;
   e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect();e.style.transition="transform .15s";e.style.transform="translate("+((ev.clientX-r.left-r.width/2)*k).toFixed(1)+"px,"+((ev.clientY-r.top-r.height/2)*k).toFixed(1)+"px)"});
