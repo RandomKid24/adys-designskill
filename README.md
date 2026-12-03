@@ -4,6 +4,22 @@ A skill for AI coding agents that builds **award-level animated brand pages** (i
 
 It is **gated and interactive**. It asks what you are making, researches and rates real reference sites, proposes concepts, gets a storyboard approved, then builds and verifies. It never skips ahead.
 
+## The showcase site
+
+Open [`index.html`](index.html) in a browser. It is one site that contains all the demos as **live, embedded previews**, built with the skill's own kit.
+
+- **Hero:** giant masked type, a floating blurred pill nav, a copy-to-clipboard install command, and three live demo windows fanning up from the bottom edge that follow the pointer and tilt.
+- **Process:** the eight phases as a ruled list where the phase nearest the middle of the screen lights up and a big number rolls to match it.
+- **Demos:** a pinned horizontal run. Each panel holds one demo as a live frame, and the whole section changes colour per demo. Click a frame to open the full demo.
+- **Ratings:** the studied sites as bars that draw and count up, with their confidence levels.
+- **Install:** the command, the supported agents and how to call the skill.
+
+| Demo run | Ratings | Install |
+|---|---|---|
+| ![](docs/site-demo-ledger.png) | ![](docs/site-ratings.png) | ![](docs/site-install.png) |
+
+Not verified: real-time motion and touch devices. The desktop layout was checked at 1440 px only in a scaled frame, where the embedded demos did not finish loading (they do load when the page is opened directly). Hosting is not set up; the page runs from a file or any static host.
+
 ## Install
 
 ```bash
