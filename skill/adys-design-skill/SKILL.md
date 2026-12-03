@@ -34,6 +34,8 @@ Search snippets are not research. Open and scroll real sites.
 - **Rate each site** with `references/site-rating-rubric.md` (8 criteria, /40) plus **relevance to this brief** and **confidence**. Add one "Borrow" principle and one "Avoid".
 - **When unsure or when sites disagree, open more** (up to 10-12) and compare. Say which ones changed your mind.
 - **Present the table** to the user, recommend the best **2-3 references** with a one-line reason each (not just the highest total: relevance matters), and say what craft principle you will take from each.
+- **Study these, per site, and write them down:** (1) **assets**: what imagery/video/illustration carries the page and how it is framed; (2) **parallax and scroll**: smooth scroll, pinned scenes, frames moving at different speeds (`references/awwwards-patterns.md` has the probe); (3) **micro-interactions**: buttons, nav, cursor, hover, chips; (4) **colour placement**: base, accent, how surfaces change; (5) **type**: pairing and scale.
+- **Never claim research you did not do.** If a build starts without these steps, stop, do them, then continue.
 **Gate 1:** the user picks the references (or says go with yours).
 
 ## Phase 2: Read the brand (evidence, not guesses)
@@ -57,6 +59,8 @@ Write the timeline: each moment has time range, what the object does, how type e
 
 ## Phase 5: Build (from the starter)
 Copy `templates/starter.html`; edit the brand tokens in `:root` and the `CONFIG` block; replace the example concept (artifacts, grid pattern, word swap) with the chosen one. One `index.html`, no framework or build step unless a library buys something CSS cannot (a scrubbable master timeline for a long scroll story, real WebGL). `examples/beforth.html` shows how far to take the craft; never ship its concept for another brand.
+Kit: `templates/kit.css` + `templates/kit.js` add grain, split pill buttons (`.pill`), parallax frames (`.pf > [data-par]`), card tilt (`data-tilt`), magnetic buttons (`data-mag`), spec chips (`.chip`) and a cursor label (`.curl`, `data-cur`). Use the ones the chosen references justify, not all of them.
+**Assets:** ask the user for real photos/video in Phase 0. A page without imagery must carry the brand with drawn SVG illustration, never an empty gradient.
 Craft rules:
 - **State machine**: one `data-s="1|2|3"` on `<body>`; all motion is CSS transitions keyed off it. JS sets state, positions things, runs the clock.
 - **Type**: masked rise (`overflow:hidden` wrapper, child `translateY(135%)`→0, stagger via `--i`; 135% not 100% or slivers show). Brand font at its heaviest weight, tight tracking, huge-vs-tiny scale contrast.

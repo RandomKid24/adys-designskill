@@ -54,3 +54,31 @@ Structure (measured): hero is `position:sticky;top:0` inside a ~10,650px parent,
 - Method: ask "what is this brand's *world*?" and re-skin every small thing in it (labels, buttons, dividers, counters, cursor, corners).
 - Worked example: a business-software brand's world was the spreadsheet, so the details became column letters A-H and row numbers 1-5 around a grid, cell squares, corner ticks, a scene chip ("02 FORTH"), tabular numerals and square buttons. Other worlds: a map/atlas brand (coordinates, contour lines, compass ticks); a pharma brand (lab labels, molecule diagrams, batch codes); a restaurant (menu typography, price leaders, plate rings); a bank (ledger rules, serial numbers, watermark guilloche done flat).
 - A rising trend line through uneven bars looks like a zigzag. Use ONE smooth S-curve (cubic bezier) with a square end marker, never a polyline through raw data points.
+
+## Round 2 study: Casa Momo, Delta Cafés, Kiss Branding (opened, scrolled, probed)
+Probe results: Casa Momo = Lenis, 1 video, 28 images, 41 SVG, mix-blend, 16 elements moving at ~.82 of scroll speed (image parallax). Delta = Lenis, 5 canvases, 4 videos, 154 images, 126 SVG, fonts delta-season + trade-gothic. Kiss = Lenis, 1 canvas, 7 videos, 0 images, page height 1 screen (scroll-jacked, clip-path on 66 elements).
+
+### Assets (what they actually use)
+- **Real photography or video is the hero** on Casa Momo and Delta. A page for a physical product, place or food without real imagery will look thin. Ask the user for assets in Phase 0; if none exist, draw flat SVG illustrations (see `templates/` and the samples) and say so.
+- Photos are treated as **objects**, not wallpaper: Delta scatters archive photos as polaroid cards on a curved orbit; Casa Momo stacks full-width frames with a title row and spec chips underneath.
+- Sections often **swap the surface** (dark brown to cream) with a **grain overlay** on the light one.
+- **Line illustration** (beans, cups, leaves) sits between photos to carry the brand.
+
+### Parallax (measured)
+- Image frames use `overflow:hidden` with the image scaled ~1.15 and moved at a different speed from the page (about .82). Implemented in `templates/kit.js` (`data-par`).
+- Smooth inertial scroll (Lenis) was on all three. Pinned/scroll-jacked scenes on Kiss.
+
+### Micro-interactions
+- **Split pill button**: a text pill plus a separate round arrow tile; the tile scales and the arrow rotates on hover.
+- **Spec chips** (icon + value, pill shape, translucent) as small labelled facts.
+- **Floating blurred pill nav** (language + menu) instead of a bar.
+- **Wordmark that shrinks into the fixed logo** after the hero.
+- Cursor label bubbles, magnetic buttons, card tilt: in `templates/kit.css` and `kit.js`.
+
+### Colour placement
+- Casa Momo: near-black olive (#0E1201) base, cream type and chips, photos carry all the colour.
+- Delta: deep brown base, peach cream pills, a single red (the brand logo) as the only saturated colour.
+- Rule: one dark base, one warm cream, one accent; let imagery supply the rest.
+
+### Mistakes seen on winners (do not copy)
+Default cookie banner over the first screen (Delta); fixed logo colliding with body text (Delta); translucent glass button with low contrast over bright photos (Casa Momo); blank first screen for several seconds (Kiss).

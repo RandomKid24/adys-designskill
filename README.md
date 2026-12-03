@@ -57,17 +57,21 @@ Other ways to say it: "use adys design skill for my landing page", "make this si
 
 ## Samples
 
-Made from the same starter by changing only the colours and a `CONFIG` block. Tallow & Rye and Northline Freight are **fictional demo brands**. The BeForth page is a real worked example with a custom concept.
+Three **different designs**, each with its own concept, type and scroll behaviour. All are fictional demo brands, built with the micro-interaction kit (`templates/kit.css` and `kit.js`: grain, split pill buttons, image parallax frames, card tilt, magnetic buttons, spec chips, cursor label). Open any file in a browser.
 
-| Sample | Scene 2 | Scene 3 |
+| Design | World and what it shows | Preview |
 |---|---|---|
-| [Tallow & Rye](samples/tallow-and-rye.html) (bakery, warm) | ![](docs/tallow-2.png) | ![](docs/tallow-3.png) |
-| [Northline Freight](samples/northline-freight.html) (logistics, teal) | ![](docs/northline-2.png) | |
-| [BeForth](samples/beforth.html) (real brand, custom concept) | ![](docs/scene-2-forth.png) | ![](docs/scene-3-system.png) |
+| [Meridian Atlas](samples/meridian-atlas.html) | Maps. Contour lines draw themselves, a live-coordinates cursor, drawn atlas plates with parallax and tilt, a pinned scroll where a route plots itself with a km counter. Serif + mono, paper and vermilion. | ![](docs/meridian-hero.png) ![](docs/meridian-plates.png) |
+| [Ledger & Co](samples/ledger-and-co.html) | Bookkeeping. Ruled lines draw across, figures count up, a balance that sums its rows, a double underline, an illustrated ledger with a stamp, spec chips. Editorial serif, green and brass. | ![](docs/ledger-book.png) |
+| [Pip & Pepper](samples/pip-and-pepper.html) | Snack packaging. Cursor-following stickers, a pinned horizontal run where the whole page changes colour per flavour, drawn snack bags that tilt. Heavy grotesk, loud colour blocks. | ![](docs/pip-hero.png) ![](docs/pip-flavour.png) |
 
-Open any file in a browser. Add `#s=1`, `#s=2` or `#s=3` to freeze a scene.
+Two more are plain recolours of the starter and show how little a config change needs: [Tallow & Rye](samples/tallow-and-rye.html) and [Northline Freight](samples/northline-freight.html). The [BeForth](samples/beforth.html) page is a real worked example with a custom concept.
 
-Screenshots were taken in a narrow (about 440 px) pane. Not yet verified: real-time playback feel, cursor effects on a physical device, desktop width for the two fictional samples, and the redirect end to end (the samples have it switched off).
+### What these were checked against
+
+The kit and the second round of samples follow what was observed on three Awwwards winners (Casa Momo, Delta Cafés, Kiss Branding): how they use assets, parallax, micro-interactions and colour. Screenshots are in [`docs/research`](docs/research) and the notes and ratings are in [`references/`](skill/adys-design-skill/references). Confidence is medium for Casa Momo and Delta and low for Kiss Branding (its first screen was blank when captured).
+
+Not verified: real-time motion (parallax, tilt, magnetic buttons and the cursor label were built and the layouts checked in stills, but not watched live), desktop width, touch devices. The samples use drawn SVG illustration, not photography, which the research shows is a real gap for photographic brands.
 
 ## Use the starter without an agent
 
@@ -80,8 +84,10 @@ bin/cli.js                         the npx installer
 skill/adys-design-skill/SKILL.md   the gated process
   references/                      rating rubric, measured Awwwards patterns
   templates/starter.html           configurable starter
+  templates/kit.css, kit.js        micro-interaction kit
   examples/beforth.html            worked example
-samples/                           three finished pages
+samples/                           five demo pages + the BeForth example
+docs/research/                     screenshots from the Awwwards study
 ```
 
 ## Licence

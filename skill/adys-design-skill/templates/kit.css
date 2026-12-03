@@ -1,0 +1,18 @@
+/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, grain, cursor label, tilt, parallax frames, spec chips) ---- */
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.pill{display:inline-flex;align-items:stretch;gap:4px;text-decoration:none;font-weight:600;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;will-change:transform}
+.pill>span{display:flex;align-items:center;border-radius:99px;transition:background .4s,color .4s,transform .6s cubic-bezier(.23,1,.32,1)}
+.pill .t{background:var(--pb);color:var(--pf);padding:18px 26px}
+.pill .a{background:var(--pa);color:var(--pc);width:58px;justify-content:center;overflow:hidden}
+.pill .a svg{width:20px;height:20px;transition:transform .6s cubic-bezier(.23,1,.32,1)}
+.pill:hover .a{transform:scale(1.12)}.pill:hover .a svg{transform:rotate(-45deg)}
+.pill:hover .t{transform:translateX(-2px)}
+.pf{overflow:hidden;position:relative}
+.pf>[data-par]{will-change:transform;transform:scale(1.18)}
+[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;font-size:13px;font-weight:500;background:rgba(127,127,127,.16);backdrop-filter:blur(8px)}
+.chip svg{width:15px;height:15px}
+.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
+.curl.on{opacity:1}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}

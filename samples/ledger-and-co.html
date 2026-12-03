@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ledger &amp; Co · demo (fictional brand)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Design: LEDGER. World = bookkeeping. Details: ruled lines that draw across, tabular figures that count, a running balance, double-underline totals. Editorial serif, one brass accent. */
+:root{--cream:#F3EFE4;--green:#10392C;--brass:#B8892B;--line:#10392C;--mute:#5F7168;--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);
+--serif:"Instrument Serif",Georgia,serif;--sans:"Inter Tight",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+body{background:var(--cream);color:var(--green);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+a{color:inherit}:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
+.skip{position:absolute;left:-999px;top:8px;background:var(--green);color:var(--cream);padding:8px 12px;z-index:99}.skip:focus{left:8px}
+.wrap{padding:0 clamp(20px,5vw,72px)}
+/* ruled lines draw in */
+.ln{display:block;height:1px;background:var(--line);transform:scaleX(0);transform-origin:left;transition:transform 1.4s var(--io);transition-delay:var(--dl,0s)}
+.in .ln,.ln.in{transform:none}
+.dbl{display:block;height:5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--io) .5s}
+.in .dbl,.dbl.in{transform:none}
+/* nav */
+.nav{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 14px;font-size:13px;font-weight:500}
+.nav b{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.01em}
+.nav a{text-decoration:none}.nav a:hover{text-decoration:underline;text-underline-offset:5px}
+/* hero */
+.hero{min-height:88vh;display:grid;align-content:space-between;padding-bottom:5vh}
+.cf{display:flex;justify-content:space-between;gap:20px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:14px 0}
+.fig{font-family:var(--serif);font-size:clamp(3.6rem,17.5vw,19rem);line-height:.85;letter-spacing:-.04em;white-space:nowrap}
+.fig sup{font-size:.34em;vertical-align:top;position:relative;top:.12em;margin-right:.06em;color:var(--brass)}
+.m{display:block;overflow:hidden;padding-bottom:.1em}.m>*{display:block;transform:translateY(120%);transition:transform 1.3s var(--ease);transition-delay:var(--dl,0s)}
+.in .m>*,.m.in>*{transform:none}
+.lede{display:grid;grid-template-columns:1fr;gap:18px;max-width:46ch;font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.5;margin-top:4vh}
+.lede em{font-family:var(--serif);font-size:1.25em}
+/* ledger table */
+.sec{padding-top:14vh;padding-bottom:4vh}
+.sec h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,6vw,5.4rem);line-height:.95;letter-spacing:-.03em;max-width:14ch;margin-bottom:6vh}
+.row{display:grid;grid-template-columns:3.2rem 1fr auto;gap:12px 20px;align-items:baseline;padding:20px 0 18px;position:relative}
+.row .ln{position:absolute;left:0;right:0;top:0}
+.row .n{font-size:12px;color:var(--mute)}
+.row h3{font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,3vw,2.4rem);letter-spacing:-.02em;line-height:1}
+.row p{grid-column:2;font-size:14px;line-height:1.55;color:var(--mute);max-width:44ch;opacity:0;transform:translateY(8px);transition:opacity 1s var(--ease) .5s,transform 1s var(--ease) .5s}
+.row.in p{opacity:1;transform:none}
+.row .amt{grid-row:1;grid-column:3;font-family:var(--serif);font-size:clamp(1.5rem,3vw,2.4rem);text-align:right;min-width:5.5ch}
+.total{display:grid;grid-template-columns:3.2rem 1fr auto;gap:20px;padding:22px 0 10px;align-items:baseline}
+.total span:nth-child(2){font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+.total .amt{font-family:var(--serif);font-size:clamp(2rem,5vw,4rem);text-align:right}
+/* closing */
+.end{background:var(--green);color:var(--cream);margin-top:12vh;padding:14vh 0 8vh;--line:var(--cream)}
+.end h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.6rem,10vw,9.5rem);line-height:.88;letter-spacing:-.04em}
+.end h2 em{color:#E1BB6A}
+.btn{display:inline-flex;align-items:center;gap:16px;margin-top:6vh;background:var(--brass);color:var(--green);padding:18px 28px;text-decoration:none;font-weight:600;font-size:15px;transition:background .3s,gap .5s var(--ease)}
+.btn:hover{background:#D3A545;gap:26px}
+.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:12vh;font-size:12px;color:#A9BDB3;padding-top:14px;position:relative}
+.foot .ln{position:absolute;left:0;right:0;top:0;opacity:.5}
+@media(max-width:620px){.row{grid-template-columns:2.2rem 1fr auto}.cf span:last-child{display:none}}
+@media(prefers-reduced-motion:reduce){.ln,.dbl,.m>*,.row p{transition:none;transform:none;opacity:1}}
+/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, grain, cursor label, tilt, parallax frames, spec chips) ---- */
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+.pill{display:inline-flex;align-items:stretch;gap:4px;text-decoration:none;font-weight:600;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;will-change:transform}
+.pill>span{display:flex;align-items:center;border-radius:99px;transition:background .4s,color .4s,transform .6s cubic-bezier(.23,1,.32,1)}
+.pill .t{background:var(--pb);color:var(--pf);padding:18px 26px}
+.pill .a{background:var(--pa);color:var(--pc);width:58px;justify-content:center;overflow:hidden}
+.pill .a svg{width:20px;height:20px;transition:transform .6s cubic-bezier(.23,1,.32,1)}
+.pill:hover .a{transform:scale(1.12)}.pill:hover .a svg{transform:rotate(-45deg)}
+.pill:hover .t{transform:translateX(-2px)}
+.pf{overflow:hidden;position:relative}
+.pf>[data-par]{will-change:transform;transform:scale(1.18)}
+[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;font-size:13px;font-weight:500;background:rgba(127,127,127,.16);backdrop-filter:blur(8px)}
+.chip svg{width:15px;height:15px}
+.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
+.curl.on{opacity:1}
+@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}
+.book{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(24px,5vw,80px);align-items:center;padding-top:6vh;padding-bottom:6vh}
+.book .pf{aspect-ratio:10/7;border-radius:4px}.book .pf svg{position:absolute;inset:0;width:100%;height:100%}
+.bc h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,5vw,4.6rem);line-height:.95;letter-spacing:-.03em;margin-bottom:2.5vh}.bc h2 em{color:var(--brass)}
+.bc p{max-width:36ch;line-height:1.55;margin-bottom:3vh}.bc .chip{background:rgba(16,57,44,.09)}
+@media(max-width:760px){.book{grid-template-columns:1fr}}
+body::after{opacity:.07}
+
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="curl" aria-hidden="true"><span></span></div>
+<main id="main">
+<div class="wrap in" id="top">
+  <nav class="nav" aria-label="Primary"><b>Ledger &amp; Co</b><span><a href="#entries">Entries</a> &nbsp;·&nbsp; <a href="#close">Open a book</a></span></nav>
+  <span class="ln" style="--dl:.1s"></span>
+  <header class="hero">
+    <div class="cf"><span>Brought forward</span><span>Demo brand · fictional · made with Ady's Design Skill</span></div>
+    <div>
+      <h1 class="fig" aria-label="Bookkeeping, balanced"><span class="m" style="--dl:.3s"><span aria-hidden="true"><sup>$</sup><span id="big">0</span></span></span></h1>
+      <div class="lede" style="margin-top:3vh"><p>Private bookkeeping for small studios. <em>Every line accounted for</em>, every month closed on time.</p></div>
+    </div>
+  </header>
+</div>
+<section class="wrap sec" id="entries">
+  <h2 data-r>Four entries, one clean book.</h2>
+  <div id="rows"></div>
+  <div class="total" data-r><span></span><span>Balance</span><span class="amt" id="sum">0</span></div>
+  <span class="dbl" data-r aria-hidden="true"></span>
+</section>
+<section class="wrap book" aria-label="How a month looks">
+  <div class="bk" data-tilt data-cur="Open"><div class="pf"><svg data-par=".1" viewBox="0 0 600 420" aria-hidden="true"><rect width="600" height="420" fill="#E5DEC9"/><g><path d="M300 60L70 80v270l230-20z" fill="#F7F3E8" stroke="#10392C" stroke-width="2"/><path d="M300 60l230 20v270l-230-20z" fill="#FBF8EF" stroke="#10392C" stroke-width="2"/></g><g stroke="#10392C" stroke-width="1" opacity=".5"><path d="M95 110 l180 -12M325 98 l180 12"/><path d="M95 132 l180 -12M325 120 l180 12"/><path d="M95 154 l180 -12M325 142 l180 12"/><path d="M95 176 l180 -12M325 164 l180 12"/><path d="M95 198 l180 -12M325 186 l180 12"/><path d="M95 220 l180 -12M325 208 l180 12"/><path d="M95 242 l180 -12M325 230 l180 12"/><path d="M95 264 l180 -12M325 252 l180 12"/><path d="M95 286 l180 -12M325 274 l180 12"/></g><g fill="#10392C" font-family="Georgia,serif" font-size="13"><text x="105" y="124" transform="rotate(-4 105 124)">Brought forward</text><text x="360" y="112" transform="rotate(4 360 112)">1,284,309</text></g><circle cx="455" cy="290" r="42" fill="none" stroke="#B8892B" stroke-width="3"/><circle cx="455" cy="290" r="32" fill="none" stroke="#B8892B" stroke-width="1.5"/><text x="455" y="295" fill="#B8892B" font-family="Georgia,serif" font-size="13" text-anchor="middle" transform="rotate(-12 455 290)">CLOSED</text></svg></div></div>
+  <div class="bc"><h2 data-r>A month, <em>closed.</em></h2><p>Every figure traced to a receipt, every receipt filed. The stamp goes on by the fifth.</p><div class="chips" data-r><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="11"/><path d="M2 7h12M5 1v3M11 1v3"/></svg>Closed by day 5</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v14M12 4H6a2.5 2.5 0 000 5h4a2.5 2.5 0 010 5H4"/></svg>Fixed monthly fee</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6l6-4 6 4v1H2zM4 8v5M8 8v5M12 8v5M2 14h12"/></svg>Any bank</span></div></div>
+</section>
+<section class="end" id="close"><div class="wrap">
+  <h2 data-r><span class="m"><span>Close the</span></span><span class="m" style="--dl:.12s"><span><em>books</em> early.</span></span></h2>
+  <a class="pill" data-mag="0.25" href="#" style="--pb:#B8892B;--pf:#10392C;--pa:#F3EFE4;--pc:#10392C;margin-top:6vh"><span class="t">Open a book</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+  <div class="foot"><span class="ln" aria-hidden="true"></span><span>Fictional sample. No real company, prices or claims.</span><span>&copy; Demo</span></div>
+</div></section>
+</main>
+<script>
+(function(){
+var RM=matchMedia("(prefers-reduced-motion:reduce)").matches,fmt=function(n){return Math.round(n).toLocaleString("en-US")};
+var E=[["01","Monthly close","Bank feeds reconciled and signed off by the fifth.",4200],
+       ["02","Payroll","Run, filed and explained in plain words.",6800],
+       ["03","Quarterly tax","Set aside as you earn, never a surprise.",3150],
+       ["04","Year end","One tidy pack for your accountant.",1900]];
+var rows=document.getElementById("rows");
+rows.innerHTML=E.map(function(e,i){return '<div class="row" data-r data-n="'+e[3]+'" style="--dl:'+(i*.08)+'s"><span class="ln"></span><span class="n">'+e[0]+'</span><h3>'+e[1]+'</h3><span class="amt">0</span><p>'+e[2]+'</p></div>'}).join("");
+function count(el,to,ms,done){if(RM){el.textContent=fmt(to);done&&done();return}
+  var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,4);el.textContent=fmt(to*e);k<1?requestAnimationFrame(f):done&&done()})(t0)}
+/* hero figure counts in after its mask rises */
+setTimeout(function(){count(document.getElementById("big"),1284309,2600)},500);
+/* rows: draw rule, then count amount; sum counts after all rows are in */
+var seen=0,sumEl=document.getElementById("sum"),total=E.reduce(function(a,e){return a+e[3]},0);
+var io=new IntersectionObserver(function(es){es.forEach(function(en){if(!en.isIntersecting)return;io.unobserve(en.target);var el=en.target;el.classList.add("in");
+  if(el.dataset.n){count(el.querySelector(".amt"),+el.dataset.n,1600);if(++seen===E.length)setTimeout(function(){count(sumEl,total,1800)},500)}})},{threshold:.35});
+document.querySelectorAll("[data-r]").forEach(function(e){io.observe(e)});
+})();
+/* ---- KIT js ---- */
+(function(){var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(fine&&!RM){
+ document.querySelectorAll("[data-mag]").forEach(function(e){var k=+e.dataset.mag||.3;
+  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect();e.style.transition="transform .15s";e.style.transform="translate("+((ev.clientX-r.left-r.width/2)*k).toFixed(1)+"px,"+((ev.clientY-r.top-r.height/2)*k).toFixed(1)+"px)"});
+  e.addEventListener("pointerleave",function(){e.style.transition="transform .8s cubic-bezier(.23,1,.32,1)";e.style.transform=""})});
+ document.querySelectorAll("[data-tilt]").forEach(function(e){var b=e.dataset.base||"";
+  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=b+" perspective(700px) rotateY("+(x*14).toFixed(1)+"deg) rotateX("+(-y*14).toFixed(1)+"deg) scale(1.03)"});
+  e.addEventListener("pointerleave",function(){e.style.transform=b})});
+ var c=document.querySelector(".curl");if(c){var x=0,y=0,tx=0,ty=0;addEventListener("pointermove",function(ev){tx=ev.clientX;ty=ev.clientY;var h=ev.target.closest&&ev.target.closest("[data-cur]");if(h){c.firstChild.textContent=h.dataset.cur;c.classList.add("on");c.style.scale=1}else{c.classList.remove("on");c.style.scale=0}});
+  (function f(){x+=(tx-x)*.16;y+=(ty-y)*.16;c.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)";requestAnimationFrame(f)})()}
+}
+/* parallax frames: inner layer moves at a different speed than the page (Casa Momo: ~.82) */
+var P=[].slice.call(document.querySelectorAll("[data-par]"));
+function par(){var h=innerHeight;P.forEach(function(e){var r=e.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>h)return;var o=((r.top+r.height/2)-h/2)/h;e.style.transform="translate3d(0,"+(RM?0:(-o*(+e.dataset.par||.14)*r.height)).toFixed(1)+"px,0) scale(1.18)"})}
+addEventListener("scroll",par,{passive:true});addEventListener("resize",par);par();
+})();
+
+</script>
+</body>
+</html>
