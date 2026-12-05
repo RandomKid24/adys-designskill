@@ -15,6 +15,8 @@
 ### Fixed after release testing
 - `useRedirectIntro`: inline `navigate` option restarted the countdown on every re-render (found in a real Chrome run; the jsdom test missed it).
 - `references/ui-edit.md`: pitfalls from a before/after run on a legacy admin fixture (control heights 5 → 1).
+### Showcase site (index.html)
+- Version 2.1.0, new Modes section (P, R, U, U-edit, React) with a measured before/after, updated install tree, readable small text, 44 px touch targets on phones (25 → 7 under 44 px), nav link added.
 ### Demos (re-audited one by one with the new checks)
 - Meridian Atlas: phone corner nav no longer collides with map callouts (paper chips), 44 px touch targets; Ledger & Co: 44 px footer links on phones; Pip & Pepper: clean. All three: 0 hard fails, 0 AI-tells. Remaining warnings are known (Lenis wheel handling, fixed-layer contrast unresolvable, Ledger has 4 small canvases).
 ### Changed

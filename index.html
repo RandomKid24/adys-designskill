@@ -451,6 +451,10 @@ html.pin .proc>.wrap{position:relative}
 @media(max-width:900px){.ft .col{grid-column:span 6}.ft .honest p:first-child,.ft .honest p:last-child{grid-column:1/-1}}
 
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.parts li.on::after{transform:scaleX(1)}}
+.mod .modh{margin-top:clamp(32px,5vw,56px);font:700 18px/1.3 var(--d);letter-spacing:-.01em}.mod code{font:500 12px var(--m)}.mod td:nth-child(n+2){white-space:normal}
+.note,.tdnote,.rubnote,.na,.also,.facts2,.small{font-size:13.5px;line-height:1.6}
+@media(max-width:700px){
+.brand,.gh,.cp,#rp{min-height:44px;display:inline-flex;align-items:center}footer a{display:inline-flex;align-items:center;min-height:44px}}
 </style>
 </head>
 <body>
@@ -459,7 +463,7 @@ html.pin .proc>.wrap{position:relative}
 <header class="nav" id="nav">
   <a class="brand" href="#top" aria-label="Ady's Design Skill, back to top">Ady's Design Skill</a>
   <nav aria-label="Primary"><ul>
-    <li><a href="#demos" class="h2" data-roll>Demos</a></li><li><a href="#process" class="h1" data-roll>Process</a></li><li><a href="#teardown" class="h1" data-roll>Teardown</a></li><li><a href="#ratings" class="h1" data-roll>Ratings</a></li><li><a href="#ui" class="h1" data-roll>UI kit</a></li><li><a href="#audit" class="h1" data-roll>Audit</a></li><li><a href="#install" data-roll>Install</a></li>
+    <li><a href="#demos" class="h2" data-roll>Demos</a></li><li><a href="#process" class="h1" data-roll>Process</a></li><li><a href="#teardown" class="h1" data-roll>Teardown</a></li><li><a href="#ratings" class="h1" data-roll>Ratings</a></li><li><a href="#ui" class="h1" data-roll>UI kit</a></li><li><a href="#modes" class="h1" data-roll>Modes</a></li><li><a href="#audit" class="h1" data-roll>Audit</a></li><li><a href="#install" data-roll>Install</a></li>
   </ul></nav>
   <a class="gh" href="https://github.com/RandomKid24/adys-designskill">GitHub</a>
   <span class="pg" id="pg"></span>
@@ -480,7 +484,7 @@ html.pin .proc>.wrap{position:relative}
         <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy="npx github:RandomKid24/adys-designskill" aria-label="Copy install command">Copy</button></div>
         <a class="pill" href="#demos" style="--pb:#2B3BFF;--pf:#fff;--pa:#12110E;--pc:#F0EDE4"><span class="t">See the demos</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
       </div>
-      <p class="agents" data-h>MIT, v1.0.0. Claude Code · Codex CLI · Gemini CLI · GitHub Copilot · Cursor · OpenCode · shared .agents. Needs Node 16+.</p>
+      <p class="agents" data-h>MIT, v2.1.0. Claude Code · Codex CLI · Gemini CLI · GitHub Copilot · Cursor · OpenCode · shared .agents. Needs Node 16+.</p>
     </div>
     <div class="art" data-h>
       <div class="rig" id="rig" role="img" aria-label="A small page assembled from the kit's parts: roll-text nav, a masked headline, a contour drawing, a chip row, a pill button and a scrubbed scene track. A bracket steps through each part.">
@@ -709,10 +713,40 @@ html.pin .proc>.wrap{position:relative}
   </div>
 </section>
 
+<!-- ================= MODES / UI EDIT ================= -->
+<section class="aud mod" id="modes" aria-labelledby="mo-h">
+  <div class="wrap">
+    <div class="sh"><p class="lab"><b>06</b> Modes</p>
+      <div class="row"><h2 id="mo-h" data-split="words">Also edits what you already built.</h2><p class="sub" data-in>Say "restyle our buttons" or "make all the forms consistent" and the skill works on your existing code: inventory, tokens first, components, every state, then a before and after diff.</p></div></div>
+    <div class="tw" tabindex="0" role="region" aria-label="The five modes, scrolls sideways on small screens">
+    <table>
+      <thead><tr><th scope="col">You say</th><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead>
+      <tbody>
+        <tr><td>A landing page, campaign or portfolio</td><td class="v">P</td><td>Gated phases, motion layer, audit before delivery</td></tr>
+        <tr><td>An intro that redirects to my site</td><td class="v">R</td><td>Skip, Esc, no-JS refresh and reduced motion are checked by <code>audit.mjs --type redirect</code></td></tr>
+        <tr><td>New UI components or a dashboard</td><td class="v">U</td><td>24 components, six style presets</td></tr>
+        <tr><td>Restyle existing components, one or all</td><td class="v">U-edit</td><td><code>ui-inspect</code> inventories them, tokens change first, <code>ui-diff</code> flags anything that moved by accident</td></tr>
+        <tr><td>My site is React or Next.js</td><td class="v">any</td><td>Server vs client components, effect cleanup, a redirect hook tested in real Chrome with SSR hydration</td></tr>
+      </tbody>
+    </table></div>
+    <h3 class="modh">A real before and after (a small test page, not a customer app)</h3>
+    <div class="tw" tabindex="0" role="region" aria-label="Before and after of a UI edit, scrolls sideways on small screens">
+    <table>
+      <thead><tr><th scope="col">Measured</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
+      <tbody>
+        <tr><td>Control heights in use</td><td>22, 27, 29, 37, 42 px</td><td class="v">36 px</td></tr>
+        <tr><td>Controls with no hover or focus change</td><td>9 of 9</td><td class="v">0</td></tr>
+        <tr><td>Audit hard fails (<code>--type app</code>)</td><td>5</td><td class="v">3</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note"><b>What is left:</b> a missing h1, placeholder-only fields and unnamed buttons. Those need markup changes, so the skill lists them and asks instead of changing them. <b>Also in 2.1:</b> the skill file the agent loads on every run went from 20 KB to 5 KB; each phase is read only when you reach it. <b>Not verified:</b> a production app, a live Next.js build.</p>
+  </div>
+</section>
+
 <!-- ================= AUDIT ================= -->
 <section class="aud" id="audit" aria-labelledby="au-h">
   <div class="wrap">
-    <div class="sh"><p class="lab"><b>06</b> Audit</p>
+    <div class="sh"><p class="lab"><b>07</b> Audit</p>
       <div class="row"><h2 id="au-h" data-split="words">Nothing ships on a skim.</h2><p class="sub" data-in>audit.mjs opens the page in a real browser and measures it. A hard failure blocks delivery. These are the results for the pages in this repo.</p></div></div>
     <div class="tw" tabindex="0" role="region" aria-label="Audit results table, scrolls sideways on small screens">
     <table>
@@ -732,7 +766,7 @@ html.pin .proc>.wrap{position:relative}
 
 <section class="ins" id="install" aria-labelledby="ins-h">
   <div class="wrap">
-    <div class="sh"><p class="lab"><b>07</b> Install</p>
+    <div class="sh"><p class="lab"><b>08</b> Install</p>
       <div class="row"><h2 id="ins-h" data-split="chars">One command.</h2><p class="sub" data-in>It copies the skill into every agent it finds on your machine. Then restart your agent.</p></div></div>
     <div class="cmd" data-in><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy="npx github:RandomKid24/adys-designskill" aria-label="Copy install command">Copy</button></div>
     <p class="facts2">Needs Node 16+. It is not on the npm registry yet, which is why the command uses the github: form.</p>
@@ -750,13 +784,16 @@ html.pin .proc>.wrap{position:relative}
       <div class="c1" data-in>
         <h3>What it installs</h3>
         <ul class="tree" aria-label="Installed files">
-          <li><span>adys-design-skill/SKILL.md</span><span>the gated process, phases 0 to 7</span></li>
+          <li><span>adys-design-skill/SKILL.md</span><span>a 5 KB router: modes, rules, which file to read next</span></li>
+          <li><span>  phases/</span><span>discover, design, build, verify: read only when you reach them</span></li>
           <li><span>  references/</span><span>rubric, measured patterns, motion recipes</span></li>
           <li><span>  templates/starter.html</span><span>the configurable starting page</span></li>
           <li><span>  templates/kit.css, kit.js</span><span>pill, roll text, chip, grain, parallax</span></li>
           <li><span>  templates/motion.css, motion.js</span><span>Lenis + GSAP recipes: split text, masks, pinned scenes</span></li>
           <li><span>  templates/shaders.js</span><span>contour, guilloche and halftone WebGL fields</span></li>
           <li><span>  templates/teardown.js</span><span>the probe for a live component's DOM and CSS</span></li>
+          <li><span>  templates/ui-inspect.mjs, ui-diff.mjs</span><span>inventory existing components, then diff before and after</span></li>
+          <li><span>  templates/rate.mjs, useRedirectIntro.js</span><span>weighted self-rating; a React redirect hook</span></li>
           <li><span>  templates/probe-motion.mjs</span><span>records how an element really moves</span></li>
           <li><span>  templates/capture.mjs</span><span>frame sequences: load, idle, wheel scroll</span></li>
           <li><span>  examples/</span><span>motion-lab.html and the BeForth example</span></li>
