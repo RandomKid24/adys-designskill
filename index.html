@@ -388,7 +388,7 @@ addEventListener("resize",function(){size();render(prog())});
 /* idle intro: one quick scan on load so the first view is alive */
 if(!RM)setTimeout(function(){var t0=performance.now();(function f(n){var k=clamp((n-t0)/2200);idle=.26*(1-Math.pow(1-k,2));render(prog());if(k<1)requestAnimationFrame(f)})(t0)},900);
 /* poster marquee */
-(function(){var im=["showcase-meridian","ui-editorial","showcase-ledger","ui-brutal","showcase-pip","ui-soft","showcase-beforth","ui-dense","ui-civic","ui-precision"],h="";im.forEach(function(n){h+='<img src="docs/'+n+'.jpg" alt="" loading="lazy" height="220">'});$("pmq").innerHTML=h+h})();
+(function(){var im=["showcase-meridian","showcase-ledger","showcase-pip","showcase-beforth"],h="";im.forEach(function(n){h+='<img src="docs/'+n+'.jpg" alt="" loading="lazy" height="220">'});$("pmq").innerHTML=h+h})();
 /* demos: pinned run */
 var DM=[["Meridian Atlas","Expedition maps. The terrain is computed, so every number on the page is real.","samples/meridian-atlas.html",["0","0","0.17 MB","LCP 1.7 s"]],["Ledger & Co","Bookkeeping. An engraved field breathes, a pinned ledger sums itself.","samples/ledger-and-co.html",["0","0","0.15 MB","LCP 2.5 s"]],["Pip & Pepper","Snacks. Halftone presses a bag that assembles itself, then flips per flavour.","samples/pip-and-pepper.html",["0","0","0.16 MB","LCP 1.6 s"]],["BeForth","A redirect intro. Scattered sheets become one system, then it hands off.","samples/beforth.html",["0","0","0.06 MB","redirect audit"]]];
 var pv=$("demos"),stk=$("stk"),imgs=[].slice.call(stk.children),pt=$("pvt"),pb=[].slice.call($("pth").children),pcur=0;

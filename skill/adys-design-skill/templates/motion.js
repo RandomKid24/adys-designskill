@@ -160,12 +160,14 @@ M.shader=function(canvas,frag,o){
  var setU=function(k,v){var l=U(k);if(!l)return;typeof v==="number"?gl.uniform1f(l,v):v.length===2?gl.uniform2f(l,v[0],v[1]):gl.uniform3f(l,v[0],v[1],v[2])};
  Object.keys(o.uniforms||{}).forEach(function(k){setU(k,o.uniforms[k])});
  var st={prog:0,vis:true,t0:performance.now(),still:o.still==null?6:o.still},sc=o.scale||1,dpr=Math.min(devicePixelRatio||1,o.dpr||1.5);
- var size=function(){var r=canvas.getBoundingClientRect(),w=Math.max(2,Math.round(r.width*dpr*sc)),h=Math.max(2,Math.round(r.height*dpr*sc));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}};
+ /* cached box (no layout read per frame) + pixel budget: never shade more than ~1.1M pixels, whatever the screen or DPR */
+ var box=canvas.getBoundingClientRect(),PX=o.pixels||1.1e6;if(window.ResizeObserver)new ResizeObserver(function(){box=canvas.getBoundingClientRect();canvas.width=0}).observe(canvas);
+ var size=function(){var r=box,k=Math.min(1,Math.sqrt(PX/Math.max(1,r.width*r.height*dpr*dpr*sc*sc))),w=Math.max(2,Math.round(r.width*dpr*sc*k)),h=Math.max(2,Math.round(r.height*dpr*sc*k));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}};
  var draw=function(t){size();gl.uniform2f(uR,canvas.width,canvas.height);gl.uniform1f(uT,t);gl.uniform1f(uS,scrollY/Math.max(1,document.documentElement.scrollHeight-innerHeight));gl.uniform1f(uP,st.prog);gl.drawArrays(gl.TRIANGLES,0,3)};
  /* performance governor: caps to o.fps (default 40), and if the average frame cost stays high, lowers the render scale step by step (floor .35) so the page stays smooth on weak GPUs. Add ?fixed to the URL (or adapt:false) to freeze the scale for screenshots. The canvas is CSS-scaled, so only sharpness drops. */
- var fixed=o.adapt===false||/[?&]fixed\b/.test(location.search),raf,last=0,acc=0,n=0,minGap=1000/(o.fps||40),loop=function(now){raf=requestAnimationFrame(loop);
+ var lastScroll=0;addEventListener("scroll",function(){lastScroll=performance.now()},{passive:true});var fixed=o.adapt===false||/[?&]fixed\b/.test(location.search),raf,last=0,acc=0,n=0,minGap=1000/(o.fps||40),loop=function(now){raf=requestAnimationFrame(loop);
   if(!st.vis||document.hidden){last=0;return}
-  if(now-last<minGap-1)return;var dt=last?now-last:minGap;last=now;
+  var gap=now-lastScroll>1500?Math.max(minGap,33):minGap;if(now-last<gap-1)return;var dt=last?now-last:minGap;last=now;
   var t0=performance.now();draw((now-st.t0)/1000*(o.speed||1));
   acc+=performance.now()-t0+0;n++;if(n>=20&&!fixed){var cost=acc/n;acc=0;n=0;if(cost>9&&sc>.35){sc=Math.max(.35,sc*.8);canvas.width=0}else if(dt>minGap*1.6&&sc>.35){sc=Math.max(.35,sc*.85);canvas.width=0}}};
  new IntersectionObserver(function(e){st.vis=e[0].isIntersecting},{rootMargin:"100px"}).observe(canvas);

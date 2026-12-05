@@ -1,6 +1,6 @@
 {
   "name": "adys-designskill",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Ady's Design Skill: a gated, research-driven skill that builds award-level animated brand pages. Installs into Claude Code, Codex, Gemini CLI, Copilot, OpenCode, Cursor and the shared .agents folder.",
   "bin": {
     "adys-designskill": "bin/cli.js"

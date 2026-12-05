@@ -1,11 +1,18 @@
 # Changelog
 
+## 2.2.1 (2026-12-05)
+Performance and showcase cleanup (see Performance below), on top of 2.2.0.
+
 ## 2.2.0 (2026-12-05)
 ### Added
 - **Colour and type craft** (`references/colour-type.md`): roles not swatches, tinted neutrals, accent budget, surface rhythm; variable fonts with width/optical axes, display-vs-text contrast, scale, measure, banned single-voice fonts.
 - `templates/palette.mjs`: builds a palette from one hue in OKLCH (paper, paper-2, line, ink, mute, accent, dark chapter, dark accent) and checks every text pair against WCAG.
 - Router row and Phase 2 step point to both; Gate 2 shows the token table and the type pair.
+### Performance
+- `motion.js` shader: pixel budget (never shades more than ~1.1M pixels, `pixels` option), canvas box cached with ResizeObserver (no layout read per frame), idle frames capped at 30 fps after 1.5 s without scroll.
+- Ledger & Co: removed three permanent `will-change` layers.
 ### Changed
+- Showcase: UI-preset screenshots removed from the poster strip.
 - Showcase page rebuilt on that system: warm paper, rust accent, cool dark chapters, Archivo at 68% width for poster headlines, Geist Mono captions. Audit: 0 hard fails, 0/11 tells.
 
 ## 2.1.0 (2026-12-05)

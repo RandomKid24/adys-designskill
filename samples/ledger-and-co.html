@@ -106,7 +106,7 @@ main,.foot{position:relative;z-index:1}
 .figrow{position:relative;container-type:inline-size}
 .fig{text-align:right;font-family:var(--serif);font-size:min(calc(100cqw/4.7),30rem);line-height:.8;white-space:nowrap}
 .fig .mk{display:block;overflow:hidden;padding:.14em 0 .12em}
-.fig .mk>span{display:block;will-change:transform}
+.fig .mk>span{display:block}
 .fig .cur{display:inline-block;width:.22em;text-align:left;font-size:.32em;vertical-align:top;position:relative;top:.5em;color:var(--brass-big)}
 .fig .cts{font-size:.3em;color:var(--brass-big);margin-left:.04em}
 .figrow .dbl{margin-top:2px}
@@ -233,7 +233,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,4.6vw,4.2rem)
 .cta p{max-width:30ch;color:#C9D6CE;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.55}
 .seal{position:absolute;z-index:0;right:calc(var(--pad)*.6);top:clamp(96px,15vh,160px);width:min(54vh,36vw,500px);aspect-ratio:1;clip-path:circle(72% at 50% 50%);pointer-events:none}
 .seal canvas,.seal svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.seal canvas{will-change:transform}
+
 .seal .c1{animation:spin 160s linear infinite}.seal .c2{animation:spin 210s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.seal canvas,.fbd canvas{animation:none!important}}
@@ -258,7 +258,7 @@ h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,4.6vw,4.2rem)
 .fsmall .up{display:inline-flex;align-items:center;min-height:44px;color:var(--cream);font-weight:600;font-size:14px;text-decoration:none}
 .fsmall .chip.tag{color:var(--lite);border-color:var(--hair)}
 .wmx{font-family:var(--serif);font-size:clamp(3.4rem,17.6vw,24rem);line-height:.8;letter-spacing:-.05em;color:var(--cream);white-space:nowrap;padding:.06em 0 0;overflow:hidden;user-select:none}
-.wmx span{display:block;padding-bottom:.14em;margin-bottom:-.14em;will-change:transform}
+.wmx span{display:block;padding-bottom:.14em;margin-bottom:-.14em}
 
 @media(max-width:900px){
 .hfoot,.etop,.book,.tin{grid-template-columns:minmax(0,1fr)}
