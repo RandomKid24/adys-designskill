@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (2026-12-05)
+### Added
+- **Colour and type craft** (`references/colour-type.md`): roles not swatches, tinted neutrals, accent budget, surface rhythm; variable fonts with width/optical axes, display-vs-text contrast, scale, measure, banned single-voice fonts.
+- `templates/palette.mjs`: builds a palette from one hue in OKLCH (paper, paper-2, line, ink, mute, accent, dark chapter, dark accent) and checks every text pair against WCAG.
+- Router row and Phase 2 step point to both; Gate 2 shows the token table and the type pair.
+### Changed
+- Showcase page rebuilt on that system: warm paper, rust accent, cool dark chapters, Archivo at 68% width for poster headlines, Geist Mono captions. Audit: 0 hard fails, 0/11 tells.
+
 ## 2.1.0 (2026-12-05)
 ### Added
 - **Mode U-edit**: workflow for changing one, several or all components of an existing product (`references/ui-edit.md`) with `templates/ui-inspect.mjs` (component inventory, token candidates, hover/focus deltas, element screenshots, stack detection) and `templates/ui-diff.mjs` (before/after diff, flags collateral changes and a11y regressions).

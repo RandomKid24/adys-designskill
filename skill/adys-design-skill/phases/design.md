@@ -4,6 +4,7 @@ Part of Ady's Design Skill. Read when you reach Phase 2-4. Router and rules: `..
 ## Phase 2: Read the brand (evidence, not guesses)
 Priority: a design-system doc the user gave, then the live site.
 - Tokens: `getComputedStyle` of `body`, `h1`, the primary button. Note radius, flat vs gradient, accents, alignment, motion rules.
+- Colour and type: read `../references/colour-type.md`. Build the palette with `templates/palette.mjs` (tinted neutrals, accent budget, checked pairs) and choose a variable-font pair with real width/weight contrast. Show the token table at Gate 2.
 - Logo: header `<img>/<svg>`, hotlink the brand's own URL, recolour via CSS on dark surfaces.
 - Facts: only from the brief/doc. Never invent clients, numbers, reviews or claims. List the exact facts the page may state.
 - If the brief and the brand disagree, ask.

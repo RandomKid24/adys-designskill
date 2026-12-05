@@ -30,6 +30,7 @@ Copy the **craft** of winners (one idea, narrative, choreography, restraint, mea
 | **Change existing UI: one component, several, or all** | **U-edit** | `references/ui-edit.md` (inventory → tokens → components → states → diff → audit). Skip research phases unless the user wants a new direction |
 | Site is React / Next / Vue / Tailwind | any | `references/react-next.md` (port, never bolt on) |
 | "Rate this site" / reference research | — | `references/site-rating-rubric.md`, `phases/discover.md` |
+| Choosing colours or fonts, "better colours", looks flat | any | `references/colour-type.md` + `templates/palette.mjs` |
 | Lag / performance report | — | `references/performance.md` |
 
 ## Phases (open the file when you reach it)
@@ -50,7 +51,7 @@ Copy the **craft** of winners (one idea, narrative, choreography, restraint, mea
 
 ## Files
 - `phases/` discover, design, build, verify
-- `references/` strategy-brief, quality-bar, site-rating-rubric, awwwards-patterns, motion-recipes, audit-checks, ui-edit, redirect, react-next, performance, research/
+- `references/` strategy-brief, quality-bar, site-rating-rubric, awwwards-patterns, motion-recipes, audit-checks, ui-edit, redirect, react-next, performance, colour-type, research/
 - `templates/` starter.html · kit.css/js · motion.css/js · shaders.js · ui-kit.css/js · ui-styles.css · useRedirectIntro.js · teardown.js · probe-motion.mjs · capture.mjs · audit.mjs · rate.mjs · ui-inspect.mjs · ui-diff.mjs
 - `examples/` beforth.html (redirect engine), motion-lab.html, ui-lab.html
 - Tools run with `PW_BASE=<dir with node_modules/playwright-core>/ node templates/<tool>.mjs …`
