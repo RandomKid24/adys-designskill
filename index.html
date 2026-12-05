@@ -24,7 +24,7 @@
 body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--d);-webkit-font-smoothing:antialiased}
 a{color:inherit}img{display:block;max-width:100%;height:auto}
 .skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:99}.skip:focus{left:8px}
-:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}html.dk .nav :focus-visible,.gs :focus-visible,.inst :focus-visible,.pv :focus-visible,.scene.dk :focus-visible{outline-color:var(--hl)}.gs .pn :focus-visible{outline-color:var(--red)}
 .mono,.bar,.notes,.k{font:400 12px/1.4 var(--m);letter-spacing:.02em}
 /* nav */
 .nav{position:fixed;inset:0 0 auto 0;height:56px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:rgba(245,245,242,.92);border-bottom:1px solid var(--line)}
@@ -148,6 +148,50 @@ html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);co
  .caps{min-height:292px}.logw{display:none}.gs{height:calc(100svh + 420svh)}.lede{margin:16px 0 20px}.small{display:none}.cap h2{font-size:30px}
 }
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}html{scroll-behavior:auto}.scene{height:auto}.stage{position:static;height:auto;min-height:100svh}.cap:not(.c0){display:none}.gs{height:auto}.gst{position:static;height:auto;padding:72px 0}.trk{flex-wrap:wrap;transform:none!important}.pn{width:min(560px,100%)}.mq div{animation:none}}
+
+/* ===== v3c: proof-sheet world ===== */
+:root{--hl:#FFE45C}
+body:before{content:"";position:fixed;left:0;top:56px;bottom:0;width:16px;z-index:40;pointer-events:none;border-right:1px solid var(--line);
+ background:repeating-linear-gradient(to bottom,transparent 0 99px,rgba(16,17,20,.55) 99px 100px),repeating-linear-gradient(to bottom,transparent 0 9px,rgba(16,17,20,.3) 9px 10px);background-size:16px 100px,8px 10px;background-repeat:repeat-y;background-position:right top,right top;mix-blend-mode:multiply}
+html.dk body:before{opacity:.35}
+h2{font-size:clamp(40px,6.2vw,104px)}.hd h2{max-width:14ch}
+/* red pen on the headline */
+.hl{background:linear-gradient(transparent 58%,var(--hl) 58% 94%,transparent 94%) no-repeat;background-size:0 100%;transition:background-size .8s cubic-bezier(.77,0,.18,1) 1.1s;padding:0 .06em;margin:0 -.06em}
+.on .hl{background-size:100% 100%}
+.circ{position:relative;display:inline-block;white-space:nowrap}
+.circ svg{position:absolute;left:-7%;top:-10%;width:114%;height:122%;overflow:visible;pointer-events:none}
+.circ path{fill:none;stroke:var(--red);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1s cubic-bezier(.77,0,.18,1) 1.7s}
+.on .circ path{stroke-dashoffset:0}
+.hero-note{position:absolute;font:500 12px var(--m);color:var(--red);transform:rotate(-4deg);opacity:0;transition:opacity .5s 2.6s}.on .hero-note{opacity:1}
+h1{font-size:clamp(46px,6.2vw,104px)}
+.fig.crop{position:relative;box-shadow:12px 12px 0 -1px #fff,12px 12px 0 0 var(--line),24px 24px 0 -1px #fff,24px 24px 0 0 var(--line)}
+.scene.dk .fig.crop{box-shadow:12px 12px 0 -1px #fff,12px 12px 0 0 rgba(255,255,255,.25),24px 24px 0 -1px #fff,24px 24px 0 0 rgba(255,255,255,.2)}
+/* poster marquee */
+.pm{background:var(--ink);padding:28px 0;overflow:hidden;border-bottom:1px solid var(--ink)}.pm div{display:inline-flex;gap:20px;animation:mq 90s linear infinite;padding-right:20px}.pm img{height:clamp(150px,20vw,260px);width:auto;border:1px solid rgba(255,255,255,.18);flex:none}
+.pm .w{white-space:nowrap}
+/* gates on red */
+.gs{background:var(--red);color:#fff}.gs .gh h2{color:#fff}.gs .gh p{color:rgba(255,255,255,.88)}.gs .rail{background:rgba(255,255,255,.3)}.gs .rail i{background:#fff}
+.gs .pn:not(.on) .fig{background:#F1D9D6}.gs .pn .fig{border-color:transparent}.gs .pn.on .fig{border-color:var(--ink)}
+.gs .pn,.gs .pn *{color:inherit}.gs .pn .fig{color:var(--ink)}.gs .pn .row span:last-child,.gs .pn .t{color:#4A4E58}.gs .pn .bar{color:#4A4E58}
+.gs .pn .ok{color:var(--green)}.gs .pn .bad{color:var(--red)}
+/* demos: pinned big run */
+.pv{height:430svh;position:relative;background:var(--dk);color:#F2F2EE}
+.pvs{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(24px,3.4vw,56px);align-items:center;padding:72px var(--pad) 28px 56px}
+.pvt .k{color:#A9ACB4;margin:0 0 20px}.pvt .k b{color:#fff;font-weight:500}
+.pvt h2{font-size:clamp(40px,5.4vw,92px);margin-bottom:20px;min-height:2em}
+.pvt .pl{color:#A9ACB4;max-width:34ch;margin:0 0 20px;min-height:3em}
+.pvt ul{list-style:none;margin:0 0 28px;padding:0;display:flex;flex-wrap:wrap;gap:8px}.pvt li{font:400 12px var(--m);border:1px solid rgba(255,255,255,.25);padding:4px 10px;color:#E4E6EA}.pvt li b{color:#3DDC97;font-weight:500}
+.pvt .btn{background:#F2F2EE;color:var(--dk);border-color:#F2F2EE;height:44px;padding:0 20px;font-size:15px}
+.pvt .btn:hover{background:#fff}
+.pth{display:flex;gap:8px;margin-top:28px}.pth button{flex:1;height:44px;font:400 12px var(--m);color:#A9ACB4;background:transparent;border:1px solid rgba(255,255,255,.2);cursor:pointer;transition:border-color .2s,color .2s}.pth button[aria-current=true]{color:#fff;border-color:#fff}
+.pvf{position:relative;background:#000;border-color:rgba(255,255,255,.2)}.pvf .bar{background:#15161A;color:#A9ACB4;border-color:rgba(255,255,255,.15)}
+.pvf .stk{position:relative;aspect-ratio:16/10;overflow:hidden}.pvf img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;clip-path:inset(0 100% 0 0)}
+.pvf img.prev{opacity:1;clip-path:inset(0);z-index:1}.pvf img.on{opacity:1;z-index:2;clip-path:inset(0);transition:clip-path .85s cubic-bezier(.77,0,.18,1)}
+.pvt>*{transition:opacity .3s}.pvt.sw>*{opacity:.0}
+/* install: yellow underline */
+.inst h2 em{font-style:normal;background:var(--hl);color:var(--dk);padding:0 .1em;margin-left:-.1em}
+@media(max-width:900px){body:before{display:none}.pvs{grid-template-columns:minmax(0,1fr);padding:68px var(--pad) 20px;align-content:center;gap:16px}.pvt h2{min-height:0;font-size:36px;margin-bottom:12px}.pvt .pl{min-height:0}.pv{height:360svh}.hero-note{display:none}.fig.crop{box-shadow:6px 6px 0 -1px #fff,6px 6px 0 0 var(--line)}}
+@media(prefers-reduced-motion:reduce){.pv{height:auto}.pvs{position:static;height:auto;min-height:100svh}.hl{background-size:100% 100%}.circ path{stroke-dashoffset:0}.hero-note{opacity:1}.pm div{animation:none}}
 </style>
 </head>
 <body>
@@ -161,7 +205,7 @@ html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);co
  <div class="stage" id="stage" data-step="0">
   <div class="caps">
    <div class="cap c0">
-    <h1 aria-label="AI pages fail the same 11 checks."><span class="rise"><span>AI pages</span></span><span class="rise"><span>fail the same</span></span><span class="rise"><span>11 checks.</span></span></h1>
+    <h1 aria-label="AI pages fail the same 11 checks."><span class="rise"><span><span class="hl">AI pages</span></span></span><span class="rise"><span>fail the same</span></span><span class="rise" style="overflow:visible"><span><span class="circ">11 checks.<svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M18 58 C 10 18, 120 4, 200 8 C 280 12, 296 52, 252 80 C 200 104, 60 98, 24 74 C 8 62, 14 46, 30 38"/></svg></span></span></span></h1>
     <p class="lede">A skill for coding agents. It researches, builds and audits, and it will not say done until the audit passes.</p>
     <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div>
     <p class="small">Claude Code · Codex · Gemini · Copilot · Cursor · OpenCode. Scroll to watch it run.</p>
@@ -171,7 +215,7 @@ html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);co
    <div class="cap c3"><h2>0 of 11. Now it can say done.</h2><p class="lede">Same product, specific copy, a real hierarchy.</p><div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div></div>
   </div>
 
-  <figure class="fig" id="fig">
+  <figure class="fig crop" id="fig">
    <figcaption class="bar"><span class="cap1" id="ft">[ fig. 1 — specimen: typical AI output ]</span><span class="ctr" aria-hidden="true">tells <b id="n">0</b>/11</span><span class="vd" id="vd" aria-hidden="true">idle</span>
     <span class="tg" role="group" aria-label="Show"><button type="button" data-show="before" aria-pressed="false">Before</button><button type="button" data-show="after" aria-pressed="false">After</button></span></figcaption>
    <div class="body">
@@ -193,6 +237,7 @@ html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);co
 </section>
 
 <div class="mq" aria-hidden="true"><div id="mq"></div></div>
+<div class="pm" aria-hidden="true"><div class="w" id="pmq"></div></div>
 
 <!-- ============ GATES ============ -->
 <section class="gs" id="gates" aria-labelledby="g-h">
@@ -235,13 +280,23 @@ html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);co
 </section>
 
 <!-- ============ DEMOS ============ -->
-<section class="sec" id="demos" style="padding-top:0" aria-labelledby="d-h">
- <div class="hd"><h2 id="d-h">Four demos. 0 hard fails.</h2><p>Each one passed the same audit.</p></div>
- <div class="proof">
-  <a href="samples/meridian-atlas.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3a — meridian atlas ]</span></figcaption><img src="docs/showcase-meridian.jpg" width="1280" height="800" loading="lazy" alt="Meridian Atlas demo: expedition map page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.17 MB · LCP 1.7 s · 1 WebGL canvas</span></figure></a>
-  <a href="samples/ledger-and-co.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3b — ledger &amp; co ]</span></figcaption><img src="docs/showcase-ledger.jpg" width="1280" height="800" loading="lazy" alt="Ledger and Co demo: bookkeeping page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.15 MB · LCP 2.5 s · 1 WebGL canvas</span></figure></a>
-  <a href="samples/pip-and-pepper.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3c — pip &amp; pepper ]</span></figcaption><img src="docs/showcase-pip.jpg" width="1280" height="800" loading="lazy" alt="Pip and Pepper demo: snack packaging page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.16 MB · LCP 1.6 s · 1 WebGL canvas</span></figure></a>
-  <a href="samples/beforth.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3d — beforth, redirect ]</span></figcaption><img src="docs/showcase-beforth.jpg" width="1280" height="800" loading="lazy" alt="BeForth redirect intro"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.06 MB · redirect audit · 0 WebGL</span></figure></a>
+<section class="pv" id="demos" aria-label="Four demos built and audited with this skill">
+ <div class="pvs" id="pvs">
+  <div class="pvt" id="pvt">
+   <p class="k mono"><b id="pvn">01</b> / 04</p>
+   <h2 id="pvh">Meridian Atlas</h2>
+   <p class="pl" id="pvl">Expedition maps. The terrain is computed, so every number on the page is real.</p>
+   <ul id="pvm"><li><b>0</b> hard fails</li><li><b>0</b>/11 tells</li><li>0.17 MB</li></ul>
+   <a class="btn" id="pvo" href="samples/meridian-atlas.html">Open the demo</a>
+   <div class="pth" id="pth" role="group" aria-label="Choose a demo"><button type="button" aria-current="true">01</button><button type="button" aria-current="false">02</button><button type="button" aria-current="false">03</button><button type="button" aria-current="false">04</button></div>
+  </div>
+  <figure class="fig pvf"><figcaption class="bar"><span class="cap1" id="pvc">[ fig. 3 — samples/meridian-atlas.html ]</span></figcaption>
+   <div class="stk" id="stk">
+    <img class="on" src="docs/showcase-meridian.jpg" width="1280" height="800" alt="Meridian Atlas: an expedition map page with computed contours">
+    <img src="docs/showcase-ledger.jpg" width="1280" height="800" loading="lazy" alt="Ledger and Co: a bookkeeping page with an engraved guilloche">
+    <img src="docs/showcase-pip.jpg" width="1280" height="800" loading="lazy" alt="Pip and Pepper: a snack page with halftone and a drawn bag">
+    <img src="docs/showcase-beforth.jpg" width="1280" height="800" loading="lazy" alt="BeForth: a redirect intro where scattered sheets become one system">
+   </div></figure>
  </div>
 </section>
 
@@ -264,7 +319,7 @@ control height variants: <span class="g">5 -> 1</span> · 0 a11y regressions</di
 
 <!-- ============ INSTALL ============ -->
 <section class="inst" id="install" aria-labelledby="i-h">
- <h2 id="i-h">One command.</h2>
+ <h2 id="i-h"><em>One</em> command.</h2>
  <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div>
  <p class="small">Needs Node 16+. Installs into every agent it finds, then restart your agent and say "use adys design skill".</p>
  <div class="foot"><p style="margin:0;max-width:64ch">Built by an AI agent using this skill's own process. Demo brands are fictional. Not verified: real GPU timing, Safari, Firefox, a phone.</p>
@@ -295,7 +350,7 @@ function size(){var bw=sp.parentNode.clientWidth,wide=innerWidth>900,w=bw-(wide?
  els.forEach(function(o){place(o.g,o.m[2][0]);o.extra.forEach(function(e,k){place(e,o.m[2][k+1])})});notes.style.height=400*S+"px"}
 function place(e,r){e.style.left=r[0]*S+"px";e.style.top=r[1]*S+"px";e.style.width=r[2]*S+"px";e.style.height=r[3]*S+"px"}
 var RULE={"src-glass":"backdrop-filter declared","src-purple":"indigo/violet hue 236-295, 2 colours, 1 gradient","tell-eyebrow":"pill label right before the h1","tell-centred-hero":"centred h1 plus an eyebrow","tell-fonts":"most-used font is exactly Inter","tell-copy":"unlock, seamlessly, supercharge, delightful","src-glow":"coloured shadow, blur 20px or more","src-tailwind":"default indigo utility palette","tell-3cards":"3 same-width cards, icon + heading + text","tell-emoji":"emoji used as icons (3)","src-leftborder":"coloured border-left, 3 cards"};
-var logw=$("logw");
+var logw=$("logw"),DK={};function setDk(k,v){DK[k]=v;d.documentElement.classList.toggle("dk",!!(DK.sc||DK.pv))}
 function renderLog(vis,fixed){var L=[];L.push(["d","$ node audit.mjs specimen.html --type page"]);for(var i=0;i<vis;i++)L.push(["r","✗ "+MK[i][0].padEnd(18)+RULE[MK[i][0]]]);
  if(vis>=3)L.push(["r","  "+vis+" tells · 3+ blocks delivery"]);
  fixed.forEach(function(i){L.push(["g","✓ "+MK[i][0].padEnd(18)+"fixed"])});
@@ -314,7 +369,7 @@ function render(p0){var p=Math.max(p0,idle),scan=0,wipe=0,vis=0,gone=0,step=0,vd
  els.forEach(function(o,i){var on=forced==="before"?true:(p>=o.m.t);var gn=forced==="after"?true:(on&&wipe>0&&(wipe>=1||wipe>=o.m.x+.02));
   var show=on&&!gn;o.g.classList.toggle("on",show);o.extra.forEach(function(e){e.classList.toggle("on",show)});o.li.classList.toggle("on",show);o.li.classList.toggle("gone",gn)});
  var st=$("stamp");var bl=(vd==="BLOCKED");st.textContent=bl?"BLOCKED":"PASS";st.classList.toggle("pass",!bl);st.classList.toggle("show",bl||vd==="PASS");
- if(step!==last){stage.dataset.step=step;scene.classList.toggle("dk",step===1||step===2);d.documentElement.classList.toggle("dk",step===1||step===2);last=step}
+ if(step!==last){stage.dataset.step=step;scene.classList.toggle("dk",step===1||step===2);setDk("sc",step===1||step===2);last=step}
  d.querySelectorAll(".tg button").forEach(function(b){b.setAttribute("aria-pressed",String(forced===b.dataset.show))})}
 function prog(){var r=scene.getBoundingClientRect(),h=r.height-innerHeight;return h<=0?0:clamp(-r.top/h)}
 var tick=false;function onS(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;if(forced&&!RM){var p=prog();if(p>0.001||scrollY>2){}}render(prog())})}
@@ -324,6 +379,17 @@ addEventListener("resize",function(){size();render(prog())});
 (d.fonts&&d.fonts.ready?d.fonts.ready:Promise.resolve()).then(function(){size();render(prog())});size();render(prog());
 /* idle intro: one quick scan on load so the first view is alive */
 if(!RM)setTimeout(function(){var t0=performance.now();(function f(n){var k=clamp((n-t0)/2200);idle=.26*(1-Math.pow(1-k,2));render(prog());if(k<1)requestAnimationFrame(f)})(t0)},900);
+/* poster marquee */
+(function(){var im=["showcase-meridian","ui-editorial","showcase-ledger","ui-brutal","showcase-pip","ui-soft","showcase-beforth","ui-dense","ui-civic","ui-precision"],h="";im.forEach(function(n){h+='<img src="docs/'+n+'.jpg" alt="" loading="lazy" height="220">'});$("pmq").innerHTML=h+h})();
+/* demos: pinned run */
+var DM=[["Meridian Atlas","Expedition maps. The terrain is computed, so every number on the page is real.","samples/meridian-atlas.html",["0","0","0.17 MB","LCP 1.7 s"]],["Ledger & Co","Bookkeeping. An engraved field breathes, a pinned ledger sums itself.","samples/ledger-and-co.html",["0","0","0.15 MB","LCP 2.5 s"]],["Pip & Pepper","Snacks. Halftone presses a bag that assembles itself, then flips per flavour.","samples/pip-and-pepper.html",["0","0","0.16 MB","LCP 1.6 s"]],["BeForth","A redirect intro. Scattered sheets become one system, then it hands off.","samples/beforth.html",["0","0","0.06 MB","redirect audit"]]];
+var pv=$("demos"),stk=$("stk"),imgs=[].slice.call(stk.children),pt=$("pvt"),pb=[].slice.call($("pth").children),pcur=0;
+function pshow(i,instant){if(i===pcur&&!instant)return;var old=imgs[pcur];imgs.forEach(function(m){m.classList.remove("prev")});if(i!==pcur){old.classList.remove("on");old.classList.add("prev")}void imgs[i].offsetWidth;imgs[i].classList.add("on");pcur=i;var D=DM[i];
+ pt.classList.add("sw");setTimeout(function(){$("pvn").textContent="0"+(i+1);$("pvh").textContent=D[0];$("pvl").textContent=D[1];$("pvo").href=D[2];$("pvc").textContent="[ fig. 3 — "+D[2]+" ]";$("pvm").innerHTML="<li><b>"+D[3][0]+"</b> hard fails</li><li><b>"+D[3][1]+"</b>/11 tells</li><li>"+D[3][2]+"</li><li>"+D[3][3]+"</li>";pt.classList.remove("sw")},RM?0:260);
+ pb.forEach(function(b,k){b.setAttribute("aria-current",String(k===i))})}
+function pp(){var r=pv.getBoundingClientRect(),h=r.height-innerHeight;var p=h<=0?0:clamp(-r.top/h);pshow(Math.min(3,Math.floor(p*4)));setDk("pv",r.top<innerHeight*.5&&r.bottom>innerHeight*.5)}
+pb.forEach(function(b,k){b.addEventListener("click",function(){var h=pv.offsetHeight-innerHeight;scrollTo({top:pv.offsetTop+(k+.5)/4*h,behavior:RM?"auto":"smooth"})})});
+addEventListener("scroll",function(){requestAnimationFrame(pp)},{passive:true});
 /* marquee of real check ids */
 (function(){var ids=MK.map(function(m){return m[0]}),h="";for(var k=0;k<2;k++)ids.forEach(function(x){h+="<span>"+x+"</span>"});$("mq").innerHTML=h+h})();
 /* gates: horizontal artefact track scrubbed by scroll */
