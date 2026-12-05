@@ -60,3 +60,10 @@ One table: component | before (size/radius/colour) | after | states verified | e
 - **Tabs/Menu/Dialog/Toast**: follow WAI-ARIA patterns; focus trap + restore in dialogs; Esc closes; toasts do not steal focus and stay >= 5 s.
 - **Card/Panel**: one elevation language (border OR shadow, not both); no card-in-card; content decides height.
 - **Empty/loading/error** states are components too: write them.
+
+## Pitfalls found by running this workflow
+- `height` on inputs with `box-sizing:content-box` renders taller than the token (36 became 38): always set `box-sizing:border-box` on controls; the inventory's control-heights line catches it.
+- Making controls consistent merges looks, so `ui-diff` may list one element as MISSING (its look now equals another and was deduped). Read it as "merged", not "lost".
+- Taller buttons grow their containers; `ui-diff` reports those cards as COLLATERAL. Check the layout, then accept or adjust.
+- Style edits do not fix structure. Missing `<h1>`, placeholder-only fields and unnamed buttons stay as audit fails until the markup changes; list them for the user and ask before changing markup.
+- Tested on a small legacy admin fixture (5 control heights, 6 radii, no hover/focus): after the token edit the heights went 5 → 1, hover/focus ring/contrast/field-border checks passed. Not yet run on a real production app or a framework build.
