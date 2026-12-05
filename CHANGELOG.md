@@ -12,6 +12,9 @@
 - `templates/rate.mjs`: weighted Awwwards-style self-rating capped by audit results.
 - `references/performance.md`; Phase 1 industry rule (≥4 of 6 references from the client's own industry), `verified/not verified` confidence marks, autopilot rule for "do what you think best".
 - Installer writes a `VERSION` file and prints the installed version.
+### Fixed after release testing
+- `useRedirectIntro`: inline `navigate` option restarted the countdown on every re-render (found in a real Chrome run; the jsdom test missed it).
+- `references/ui-edit.md`: pitfalls from a before/after run on a legacy admin fixture (control heights 5 → 1).
 ### Demos (re-audited one by one with the new checks)
 - Meridian Atlas: phone corner nav no longer collides with map callouts (paper chips), 44 px touch targets; Ledger & Co: 44 px footer links on phones; Pip & Pepper: clean. All three: 0 hard fails, 0 AI-tells. Remaining warnings are known (Lenis wheel handling, fixed-layer contrast unresolvable, Ledger has 4 small canvases).
 ### Changed

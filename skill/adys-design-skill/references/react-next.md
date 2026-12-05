@@ -21,7 +21,7 @@ The skill's output is framework-neutral (HTML/CSS/JS). Inside an existing React,
 - Pages Router: same, but client-only code stays in `useEffect`; use `next/dynamic` with `ssr:false` for canvas parts.
 
 ## Templates
-`templates/useRedirectIntro.js` = the redirect clock as a hook (`"use client"`; countdown, pause on hover/focus/hidden tab, Esc, Stay, Skip, reduced motion, `location.replace`). Tested with jsdom + react-dom (StrictMode double mount, unmount cleanup, Esc, Stay) and server render. **Not tested inside a live Next build or a real browser; run `next build` and the audit on the deployed/preview URL.**
+`templates/useRedirectIntro.js` = the redirect clock as a hook (`"use client"`; countdown, pause on hover/focus/hidden tab, Esc, Stay, Skip, reduced motion, `location.replace`). Verified: server render + `hydrateRoot` + StrictMode in real Chrome with no hydration warnings; auto-redirect at the set time, Esc, Skip, Stay, reduced motion all behave; jsdom tests for cleanup. A real-browser run caught a bug jsdom missed (an inline `navigate` prop restarted the clock every render; now held in a ref). **Not tested in a live Next build** (Next is not installed here): run `next build` and test the deployed preview.
 Motion layer in React: copy `motion.css`/`motion.js` into `app/` or `public/`, init in an effect (`import` once, call `init()` after mount, destroy on cleanup).
 
 ## Verify (same gates)
