@@ -100,6 +100,20 @@ Only states present in the DOM at load are visible. Open dialogs and trigger err
 | app-labels **H** | every field has a visible label | UI 9 | FAIL if placeholder-only or unlabelled; WARN if only `aria-label` |
 | app-aria **H** | `aria-invalid` fields have a resolvable `aria-describedby`; error-classed fields carry `aria-invalid`; dialogs have `role`, `aria-modal`, a name; tooltips are not focusable | UI 15, 17, 22 | FAIL on any violation; n/a if none of these are in the DOM at load |
 
+## Redirect checks (`--type redirect`) and layers (all types)
+The audit routes any main-frame navigation to another origin to an abort, so the page stays and the hand-off is recorded.
+| id | check | verdict |
+|---|---|---|
+| redirect-auto **H** | an automatic redirect happens; WARN above 12.5 s | FAIL if none within 15 s |
+| redirect-noscript **H** | `<noscript><meta http-equiv=refresh>` (or head refresh) exists | FAIL if missing |
+| redirect-skip **H** | a visible Skip/Go-now link or button triggers the hand-off | FAIL if not |
+| redirect-esc | Esc triggers the hand-off | warn |
+| redirect-replace | `location.replace` used, not `href`/`assign` | FAIL on assign (shown as warn unless hard) |
+| redirect-destination-cue | destination host appears in visible text | warn |
+| redirect-reduced | `prefers-reduced-motion` redirects within ~2 s | FAIL if never, warn if slow |
+| redirect-mobile | 390 px: no overflow, Skip/Enter above the fold | warn |
+| perf-layers | elements with `will-change` (> 40) and canvas count (> 3) | warn |
+
 ## Reading a report
 1. Fix every FAIL first (hard checks), then the AI-tell total, then warnings that are cheap.
 2. A warning you keep needs a one-line reason in the storyboard (for example "kicker above the h1 is the page's voice").

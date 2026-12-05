@@ -60,6 +60,8 @@ npx github:RandomKid24/adys-designskill --project         # into ./ for this pro
 npx github:RandomKid24/adys-designskill uninstall
 ```
 
+From a checkout: `node bin/cli.js install`. The installer writes a `VERSION` file into the installed skill so you can tell a stale copy from the current one (`cat ~/.claude/skills/adys-design-skill/VERSION`).
+
 Needs Node 16+. It is not on the npm registry yet, so use the `github:` form above. Agents that do not read these skill folders (or read a different folder) are not covered; copy `skill/adys-design-skill` by hand.
 
 ## Use it
@@ -69,6 +71,18 @@ Restart your agent, then say:
 > **use adys design skill to create** an intro page for my bakery that redirects to mysite.com
 
 Other ways to say it: "use adys design skill for my landing page", "make this site Awwwards-style with adys design skill".
+
+## Modes (v2.1)
+
+| You say | Mode | What happens |
+|---|---|---|
+| "create a landing page / campaign / portfolio" | **P** | the gated phases below, motion layer, audit |
+| "an intro that redirects to my site" | **R** | Mode P with the [redirect rules](skill/adys-design-skill/references/redirect.md), the canvas engine in `examples/beforth.html`, and `audit.mjs --type redirect` |
+| "build UI components / a dashboard / a design system" | **U** | UI kit with six style presets |
+| "restyle our buttons / forms / all components" (existing code) | **U-edit** | [`ui-edit.md`](skill/adys-design-skill/references/ui-edit.md): inventory with `ui-inspect.mjs`, tokens first, components, full state matrix, `ui-diff.mjs` before/after with collateral-change check, audit |
+| site is React / Next.js | any | [`react-next.md`](skill/adys-design-skill/references/react-next.md): server vs client components, effect cleanup, `next/font`, `useRedirectIntro` hook |
+
+`SKILL.md` is a 5 KB router; the phase files in `phases/` and the references are read only when needed, so a run loads a fraction of the skill instead of all of it.
 
 ## What it does
 
@@ -94,7 +108,7 @@ Three **different designs**, each built with the motion layer (Lenis, GSAP/Scrol
 | [Ledger & Co](samples/ledger-and-co.html) | Bookkeeping. A fixed WebGL guilloche engraving that breathes and settles into ruled ledger paper, a pinned entries scene whose total is the live sum of its rows, a mask-revealed drawn ledger with an ink-spread stamp, a green close with an inking seal. | ![](docs/ledger-hero.png) ![](docs/ledger-book.png) |
 | [Pip & Pepper](samples/pip-and-pepper.html) | Snack packaging. A WebGL halftone press field behind a bag that assembles itself, a velocity ticker, and a pinned scrubbed flavour run where panels travel, the bag flips and the page changes colour per flavour. | ![](docs/pip-hero.png) ![](docs/pip-flavour.png) |
 
-The [BeForth](samples/beforth.html) page is a real worked example with a custom concept.
+The [BeForth](samples/beforth.html) page is a real worked example: a redirect intro for beforth.in (paper, chats and sheets turn into six labelled modules, then a wipe hands off). Audit `--type redirect`: 0 hard fails, 0 AI-tells. Not verified: Safari, Firefox, a real GPU, a phone.
 
 ### What these were checked against
 
@@ -121,8 +135,17 @@ skill/adys-design-skill/SKILL.md   the gated process
   templates/motion.css, motion.js  Lenis + GSAP/ScrollTrigger recipes (split text, mask reveals, pinned scenes, marquee, opt-in loader)
   templates/shaders.js             WebGL backgrounds (contour, guilloche, halftone)
   templates/probe-motion.mjs       records how a reference site's element really moves
-  templates/capture.mjs            frame-sequence verification (load, idle, wheel scroll; add ?fixed to freeze shader quality)
+  templates/capture.mjs            frame-sequence verification (load, idle, wheel scroll, or --timeline ms list for intros; add ?fixed to freeze shader quality)
   templates/audit.mjs              automatic audit gate (hard checks, AI-tells, performance, accessibility, motion)
+  phases/                          discover, design, build, verify (read on demand)
+  references/ui-edit.md            edit existing UI components workflow
+  references/redirect.md           redirect-intro rules and build route
+  references/react-next.md         React / Next.js / Vue port rules
+  references/performance.md        what headless can and cannot prove
+  templates/ui-inspect.mjs         inventory and screenshot existing components, with hover/focus deltas
+  templates/ui-diff.mjs            before/after component diff, flags collateral changes
+  templates/rate.mjs               weighted self-rating capped by audit results
+  templates/useRedirectIntro.js    React hook for the redirect clock
   templates/ui-kit.css, ui-kit.js  24 components, light and dark, keyboard behaviour
   templates/ui-styles.css          six UI style presets (load after ui-kit.css; do not combine ui-kit.css with kit.css, both define .chip)
   examples/motion-lab.html         every motion recipe running

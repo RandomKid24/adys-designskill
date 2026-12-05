@@ -2,6 +2,7 @@
 // Installs the skill folder into every AI agent that is present on this machine.
 const fs = require("fs"), os = require("os"), path = require("path");
 const NAME = "adys-design-skill";
+const VER = require("../package.json").version;
 const SRC = path.join(__dirname, "..", "skill", NAME);
 const H = os.homedir();
 // [label, agent config dir (must exist unless --all), skills dir]
@@ -44,6 +45,6 @@ const cp = (s, d) => { fs.mkdirSync(d, { recursive: true });
 for (const [label, , sk] of targets) {
   const dest = path.join(base, sk, NAME);
   if (cmd === "uninstall") { fs.rmSync(dest, { recursive: true, force: true }); console.log("removed   " + label + "  " + dest); }
-  else { fs.rmSync(dest, { recursive: true, force: true }); cp(SRC, dest); console.log("installed " + label + "  " + dest); }
+  else { fs.rmSync(dest, { recursive: true, force: true }); cp(SRC, dest); fs.writeFileSync(path.join(dest, "VERSION"), VER + "\n"); console.log("installed v" + VER + " " + label + "  " + dest); }
 }
 if (cmd !== "uninstall") console.log('\nDone. In your agent say: "use adys design skill to create <your page>"');

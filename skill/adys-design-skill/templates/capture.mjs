@@ -1,8 +1,9 @@
 // capture.mjs: frame-sequence verification for animated pages (stills are not enough; a page can look right frozen and be dead or janky live).
-// Usage: node capture.mjs <url|file path> <outDir> [--w 1440] [--h 900] [--steps 14] [--chrome "/path/to/chrome"]
+// Usage: node capture.mjs <url|file path> <outDir> [--timeline 300,1200,2400,4800,7000,9800] (intro/redirect pages: shots at those ms, external hand-off blocked, no scroll phase)
+//        node capture.mjs <url|file path> <outDir> [--w 1440] [--h 900] [--steps 14] [--chrome "/path/to/chrome"]
 // Needs playwright-core (npm i -D playwright-core) and an installed Chrome. Output: load-*.png (t=0.2..4s), idle check, scroll-*.png (real mouse wheel, so Lenis runs), report.json.
 import {createRequire} from "module";import fs from "fs";import path from "path";
-const A=process.argv.slice(2),url=A[0],out=A[1];
+const A=process.argv.slice(2),url=A[0],out=A[1]?path.resolve(A[1]):A[1]; // out is resolved to an absolute path so shots never land in the project root
 if(!url||!out){console.log("usage: node capture.mjs <url|file> <outDir> [--w N --h N --steps N --chrome PATH]");process.exit(1)}
 const opt=(k,d)=>{const i=A.indexOf("--"+k);return i>0?A[i+1]:d};
 const W=+opt("w",1440),H=+opt("h",900),STEPS=+opt("steps",14);
@@ -14,7 +15,11 @@ const target=/^https?:|^file:/.test(url)?url:"file://"+path.resolve(url);
 const b=await pw.chromium.launch({executablePath:chrome,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
 const p=await b.newPage({viewport:{width:W,height:H}});const errs=[],rep={url:target,w:W,h:H};
 p.on("pageerror",e=>errs.push(e.message));p.on("console",m=>{if(m.type()==="error")errs.push(m.text())});
-const t0=Date.now();await p.goto(target,{waitUntil:"commit"});
+const t0=Date.now();
+const TL=opt("timeline","");
+if(TL){const o=new URL(target).origin;await p.route("**/*",r=>{const q=r.request();if(q.isNavigationRequest()&&!q.frame().parentFrame()&&new URL(q.url()).origin!==o&&!/^file:/.test(target)){(rep.blockedRedirect=rep.blockedRedirect||[]).push({url:q.url(),atMs:Date.now()-t0});return r.abort()}r.continue()})}
+await p.goto(target,{waitUntil:"commit"});
+if(TL){rep.timeline=[];for(const t of TL.split(",").map(Number)){const w=t-(Date.now()-t0);if(w>0)await p.waitForTimeout(w);const f=`${out}/t-${String(t).padStart(5,"0")}ms.png`;await p.screenshot({path:f});rep.timeline.push(f)}rep.errors=errs;fs.writeFileSync(out+"/report.json",JSON.stringify(rep,null,1));console.log(JSON.stringify(rep));await b.close();process.exit(0)}
 // 1. load choreography: frames while the intro plays
 let i=0;for(const t of [200,600,1000,1500,2200,3000,4200]){const w=t-(Date.now()-t0);if(w>0)await p.waitForTimeout(w);await p.screenshot({path:`${out}/load-${String(i++).padStart(2,"0")}-${t}ms.png`})}
 // 2. idle liveliness: two frames 700ms apart with no input. identical = the hero is dead.

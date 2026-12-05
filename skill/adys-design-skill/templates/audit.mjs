@@ -8,7 +8,7 @@ const A=process.argv.slice(2),input=A[0];
 const opt=(k,d)=>{const i=A.indexOf("--"+k);return i>=0&&A[i+1]&&!A[i+1].startsWith("--")?A[i+1]:d};
 const TYPE=opt("type","page"),W=+opt("w",1440),FAST=A.includes("--fast");
 if(!input||input.startsWith("--")){console.log("usage: node audit.mjs <url|file> [--out dir] [--type page|app|campaign|editorial] [--w 1440] [--fast] [--chrome PATH]");process.exit(1)}
-if(!["page","app","campaign","editorial"].includes(TYPE)){console.log("--type must be page|app|campaign|editorial");process.exit(1)}
+if(!["page","app","campaign","editorial","redirect"].includes(TYPE)){console.log("--type must be page|app|campaign|editorial|redirect");process.exit(1)}
 const chrome=opt("chrome",["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome","/usr/bin/google-chrome","/usr/bin/chromium"].find(p=>fs.existsSync(p)));
 let pw;for(const base of [process.cwd()+"/",process.env.PW_BASE||"/"]){try{pw=createRequire(base)("playwright-core");break}catch(e){}}
 if(!pw){console.log("playwright-core not found: set PW_BASE=/dir/containing/node_modules/ or `npm i -D playwright-core`");process.exit(1)}
@@ -28,8 +28,8 @@ const OUT=opt("out",path.resolve("audit-out",(path.basename(input).replace(/\W+/
 
 // ---------- result plumbing ----------
 // HARD = status may be "fail" and blocks delivery. Everything else is demoted to "warn".
-const HARD=new Set(["a11y-h1","a11y-img-alt","a11y-names","a11y-focus","a11y-contrast","layout-overflow-390","motion-reduced","perf-transfer","motion-scroll","type-page-cta","ai-tells-total","app-aria","app-labels","type-app-motion"]);
-const R=[],T0=Date.now(),META={url:target,type:TYPE,w:W,fast:FAST,glHeavy:false,notes:[]};
+const HARD=new Set(["a11y-h1","a11y-img-alt","a11y-names","a11y-focus","a11y-contrast","layout-overflow-390","motion-reduced","perf-transfer","motion-scroll","type-page-cta","ai-tells-total","app-aria","app-labels","type-app-motion","redirect-auto","redirect-noscript","redirect-skip"]);
+const R=[],T0=Date.now(),META={url:target,type:TYPE,w:W,fast:FAST,glHeavy:false,notes:[],navs:[]};
 const add=(id,group,st,sum,ev,tell)=>{if(st==="fail"&&!HARD.has(id))st="warn";R.push({id,group,status:st,hard:HARD.has(id),...(tell?{tell:true}:{}),summary:sum,evidence:ev})};
 const run=async(id,group,fn,tell)=>{try{const r=await fn();if(r)add(id,group,r.st,r.sum,r.ev,tell)}catch(e){add(id,group,"error","check crashed: "+String(e.message||e).split("\n")[0].slice(0,160),{error:String(e.stack||e).slice(0,400)},tell)}};
 const num=(n,d=2)=>typeof n==="number"?+n.toFixed(d):n;
@@ -195,7 +195,9 @@ const REC=()=>{const R=window.__R={t0:performance.now(),lcp:0,lcpEl:"",cls:0,shi
 const b=await pw.chromium.launch({executablePath:chrome,args:["--use-angle=swiftshader","--enable-unsafe-swiftshader","--ignore-gpu-blocklist"]});
 const abort=new Set();let finished=false;
 const hardStop=setTimeout(async()=>{if(!finished){console.error("audit: 10 minute hard stop");META.notes.push("hard stop: run exceeded 10 minutes");await finish()}},10*60*1000);
-async function mk(opts,{cdp=true,throttle=false}={}){const ctx=await b.newContext({viewport:{width:W,height:900},...opts});await ctx.addInitScript(LIB);await ctx.addInitScript(REC);const p=await ctx.newPage(),net=new Map();let s=null;
+// redirect pages: never follow the hand-off to another origin (it would audit the real destination); record and abort it instead
+const guard=async(ctx,log)=>{const o=new URL(target).origin;await ctx.route("**/*",r=>{const q=r.request();if(q.isNavigationRequest()&&!q.frame().parentFrame()){let u;try{u=new URL(q.url())}catch(e){return r.continue()}if(u.origin!==o){log.push({url:q.url(),at:Date.now()});return r.abort()}}r.continue()})};
+async function mk(opts,{cdp=true,throttle=false}={}){const ctx=await b.newContext({viewport:{width:W,height:900},...opts});await ctx.addInitScript(LIB);await ctx.addInitScript(REC);if(TYPE==="redirect")await guard(ctx,META.navs);const p=await ctx.newPage(),net=new Map();let s=null;
  if(cdp){s=await ctx.newCDPSession(p);await s.send("Network.enable");await s.send("Network.setCacheDisabled",{cacheDisabled:true});
   s.on("Network.requestWillBeSent",e=>{if(!/^data:|^blob:/.test(e.request.url))net.set(e.requestId,{url:e.request.url,type:e.type,size:0,status:0,t:Date.now()})});
   s.on("Network.responseReceived",e=>{const n=net.get(e.requestId);if(n){n.status=e.response.status;n.mime=e.response.mimeType}});
@@ -253,6 +255,8 @@ try{
  await run("perf-longtasks","perf",()=>{if(!fullScroll.steps)return{st:"n/a",sum:"page does not scroll: long tasks not measured during scroll",ev:{}};const lt=fullScroll.lt,tot=lt.reduce((s,x)=>s+x[1],0),mx=Math.max(0,...lt.map(x=>x[1]));const bad=lt.length>15||mx>400;
   return{st:bad?"warn":"pass",sum:`${lt.length} long tasks (>50ms) during scroll, total ${tot}ms, worst ${mx}ms; frame p95 ${fullScroll.p95}ms, median ${fullScroll.med}ms${META.glHeavy?" (software GL: pessimistic)":""}`,ev:{count:lt.length,totalMs:tot,maxMs:mx,framesP95:fullScroll.p95,framesMedian:fullScroll.med,glHeavy:META.glHeavy}}});
  await run("perf-webgl","perf",()=>{const g=D.rec1.gl,mx=fullScroll.maxGl??0;const dpr=D.dprMobile;return{st:g>1||mx>1?"warn":"pass",sum:`${g} WebGL context(s) created, max ${mx} visible at once during scroll (target <=1 active)`,ev:{contexts:g,maxVisibleDuringScroll:mx,note:"visible-in-viewport is a proxy for active; off-screen pause logic is not measurable from outside"}}});
+ await run("perf-layers","perf",async()=>{const c=await D.p.evaluate(()=>{let wc=0;const ex=[];for(const e of document.querySelectorAll("*")){const w=getComputedStyle(e).willChange;if(w&&w!=="auto"){wc++;if(ex.length<5)ex.push((e.tagName+"."+String(e.className&&e.className.baseVal===undefined?e.className:"").split(" ")[0]).slice(0,40)+" "+w)}}return{willChange:wc,canvases:document.querySelectorAll("canvas").length,examples:ex}});
+  const st=c.willChange>40||c.canvases>3?"warn":"pass";return{st,sum:`${c.willChange} elements with will-change (>40 = permanent layers, set it only while animating), ${c.canvases} canvas(es) (>3 is heavy)`,ev:c}});
  await run("motion-scrub","motion",()=>{if(!scrollSamples.length)return{st:"n/a",sum:"no scroll samples (page does not scroll)",ev:{}};const M=new Map();for(const s of scrollSamples)for(const r of s.rows){const m=M.get(r[0])||{sel:r[5],sec:r[6],tops:[],tf:new Set(),op:new Set(),cp:new Set()};m.tops.push(r[1]);m.tf.add(r[2]);m.op.add(r[3]);m.cp.add(r[4]);M.set(r[0],m)}
   const par=[],scrub=[],rev=[];for(const m of M.values()){if(m.tops.length<3)continue;const rg=Math.max(...m.tops)-Math.min(...m.tops);if(rg>12)par.push(m.sel);else if(m.tf.size>=3||m.op.size>=3||m.cp.size>=3)scrub.push(m.sel);else if(m.tf.size===2||m.op.size===2||m.cp.size===2)rev.push([m.sel,m.sec])}
   const secs=[...new Set(rev.map(r=>r[1]))],live=par.length+scrub.length>0;const need=TYPE==="page"||TYPE==="campaign";
@@ -323,7 +327,7 @@ try{const {ctx,p}=await mk({reducedMotion:"reduce"},{cdp:false});await go(p).cat
 try{const {ctx,p}=await mk({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},{cdp:false});await go(p).catch(()=>{});await p.waitForTimeout(1000);await waitLoader(p);await p.waitForTimeout(1500);
  await run("layout-overflow-390","layout",async()=>{const o=await p.evaluate(()=>__A.overflow());return{st:o.over?"fail":o.pokeOut&&o.masked?"warn":"pass",sum:o.over?`horizontal overflow at 390: scrollWidth ${o.scrollWidth}px (${o.pokeOut} elements poke out)`:o.pokeOut&&o.masked?`no scroll overflow, but overflow-x is hidden and ${o.pokeOut} elements poke past 390px (masked, check by eye)`:"no horizontal overflow at 390",ev:o}});
  await run("a11y-targets","a11y",async()=>{const t=await p.evaluate(()=>__A.targets());const dsk=D.p?await D.p.evaluate(()=>__A.targets()).catch(()=>null):null;return{st:t.lt24n>=3?"fail":t.lt24n||t.lt44n?"warn":"pass",sum:`390px: ${t.n} targets, ${t.lt24n} under 24px (AA), ${t.lt44n} under 44px (comfortable)`,ev:{mobile:t,desktop:dsk&&{n:dsk.n,lt24n:dsk.lt24n,lt24:dsk.lt24},note:"inline links inside sentences are exempt (WCAG 2.5.8); the spacing exception is not modelled, so 1-2 small targets warn and 3+ fail"}}});
- await run("type-page-cta","type",async()=>{if(TYPE==="app"||TYPE==="editorial")return{st:"n/a",sum:`CTA above the fold is not required for type ${TYPE}`,ev:{}};const c=await p.evaluate(()=>__A.cta());
+ await run("type-page-cta","type",async()=>{if(TYPE==="app"||TYPE==="editorial"||TYPE==="redirect")return{st:"n/a",sum:`CTA above the fold is not required for type ${TYPE}`,ev:{}};const c=await p.evaluate(()=>__A.cta());
   const st=c.count?"pass":c.firstBelow&&!c.plainLinksAboveFold.length&&TYPE==="page"?"fail":"warn";return{st,sum:c.count?`CTA above the fold at 390: ${c.aboveFold[0]}`:c.firstBelow?`no button-styled CTA above the fold at 390 (first at y=${c.firstBelow[1]}px)${c.plainLinksAboveFold.length?"; plain links visible: "+c.plainLinksAboveFold.join(", "):"; no actionable link visible either"}`:c.coveredOrOffscreen.length?`CTA-like controls exist but are covered or off-screen at 390 after the loader (${c.coveredOrOffscreen[0]})`:"no CTA-like control detected (not measurable)",ev:c}});
  await run("perf-dpr","perf",async()=>{const d=await p.evaluate(()=>__A.dpr());if(!d.length)return{st:"n/a",sum:"no canvases",ev:{}};const bad=d.filter(x=>x.ratio>1.55);return{st:bad.length?"warn":"pass",sum:bad.length?`canvas backing store ${bad[0].ratio}x CSS size at DPR 2 (${bad.length} uncapped; cap at 1.5)`:`all ${d.length} canvases capped at <=1.5x at DPR 2`,ev:{canvases:d}}});
  {await run("type-body-390","type",async()=>{const m=await p.evaluate(()=>__A.measure());return m.usable?{st:m.font<16?"warn":"pass",sum:`mobile body ${m.font}px, ${m.cpl} chars per line`,ev:m}:{st:"n/a",sum:"no long paragraphs",ev:m}})}
@@ -334,6 +338,28 @@ if(!FAST){try{const {ctx,p,net}=await mk({},{throttle:true});await run("perf-lcp
   if(!r||!r.lcp)return{st:"warn",sum:to?"throttled load did not finish in 90s":"no LCP reported in throttled run",ev:{timeout:to,transfer:kb(n.bytes)}};
   const gl=r.gl>0;return{st:r.lcp>2500?"warn":"pass",sum:`LCP ${Math.round(r.lcp)}ms on slow-4G+4xCPU (budget <2.5s)${gl?"; WebGL page on software GL: CPU throttle exaggerates this, trust the network part":""}; ${kb(n.bytes)} transferred, ${Math.round((Date.now()-t)/1000)}s wall`,ev:{lcpMs:Math.round(r.lcp),element:r.el,cls:num(r.cls,3),longTasks:r.lt,bytes:n.bytes,glHeavy:gl,profile:"latency 150ms, 1.6 Mbps down, 4x CPU slowdown",unthrottledLcp:D.rec1&&Math.round(D.rec1.lcp)}}});await ctx.close()}catch(e){add("perf-lcp-throttled","perf","error","throttled run crashed: "+String(e.message).split("\n")[0],{})}}
 else R.push({id:"perf-lcp-throttled",group:"perf",status:"n/a",hard:false,summary:"skipped (--fast)",evidence:{}});
+
+// ---------- 5b. REDIRECT pages (--type redirect): the hand-off must be safe, escapable and prompt ----------
+if(TYPE==="redirect"){
+ const probe=async(opts,act,wait)=>{const ctx=await b.newContext({viewport:{width:W,height:900},...opts}),log=[];await guard(ctx,log);const p=await ctx.newPage(),t0=Date.now();await p.goto(target,{waitUntil:"domcontentloaded"}).catch(()=>{});
+  if(act){await p.waitForTimeout(1200);const t1=Date.now();await act(p);const dl=Date.now()+(wait||2500);while(!log.length&&Date.now()<dl)await p.waitForTimeout(80);const r={ms:log.length?log[0].at-t1:null,url:log[0]&&log[0].url};await ctx.close();return r}
+  const dl=Date.now()+15000;while(!log.length&&Date.now()<dl)await p.waitForTimeout(100);const r={ms:log.length?log[0].at-t0:null,url:log[0]&&log[0].url};await ctx.close();return r};
+ const auto=await probe({}).catch(e=>({err:String(e)}));
+ await run("redirect-auto","redirect",()=>{if(auto.ms==null)return{st:"fail",sum:"no automatic redirect within 15s",ev:auto};return{st:auto.ms>12500?"warn":"pass",sum:`redirects to ${auto.url} after ${(auto.ms/1000).toFixed(1)}s (target <= 12s; every second is a visitor who may leave)`,ev:auto}});
+ const dest=auto.url?new URL(auto.url).host.replace(/^www\./,""):null;
+ await run("redirect-noscript","redirect",()=>{const m=/<noscript>[\s\S]*?http-equiv=["']?refresh/i.test(html)||/<meta[^>]+http-equiv=["']?refresh/i.test(html);return{st:m?"pass":"fail",sum:m?"no-JS path: meta refresh present":"no <noscript><meta http-equiv=refresh> fallback: visitors without JS are stranded",ev:{}}});
+ await run("redirect-replace","redirect",()=>{const rep=/location\.replace\(/.test(jsText),asg=/location\.(href\s*=|assign\()/.test(jsText);return{st:rep&&!asg?"pass":asg?"fail":"warn",sum:rep&&!asg?"uses location.replace (back button not trapped)":asg?"uses location.href/assign: the back button returns to the intro and bounces forward again":"no location.replace found in same-origin source",ev:{replace:rep,assign:asg}}});
+ await run("redirect-destination-cue","redirect",async()=>{const c2=await b.newContext({viewport:{width:W,height:900}});await guard(c2,[]);const p2=await c2.newPage();await p2.goto(target,{waitUntil:"domcontentloaded"});await p2.waitForTimeout(3500);const t=await p2.evaluate(()=>document.body.innerText.toLowerCase());await c2.close();const ok=dest&&t.includes(dest.toLowerCase());return{st:ok?"pass":"warn",sum:ok?`visible text names the destination (${dest})`:"destination host is never shown: visitors do not know where they are being sent",ev:{dest}}});
+ const skip=await probe({},async p=>{const l=p.locator("a:not([href^='#']),button").filter({hasText:/skip(?! to)|go now/i}).first();await l.click({timeout:2000,force:true}).catch(()=>{})},3000).catch(e=>({err:String(e)}));
+ await run("redirect-skip","redirect",()=>({st:skip.ms!=null?"pass":"fail",sum:skip.ms!=null?`Skip/Enter control redirects in ${skip.ms}ms`:"no clickable Skip/Enter control redirected within 3s",ev:skip}));
+ const esc=await probe({},async p=>{await p.keyboard.press("Escape")},3000).catch(e=>({err:String(e)}));
+ await run("redirect-esc","redirect",()=>({st:esc.ms!=null?"pass":"warn",sum:esc.ms!=null?`Esc redirects in ${esc.ms}ms`:"Esc did not trigger the hand-off (rule: Skip and Esc go instantly)",ev:esc}));
+ const rm=await probe({reducedMotion:"reduce"}).catch(e=>({err:String(e)}));
+ await run("redirect-reduced","redirect",()=>({st:rm.ms==null?"fail":rm.ms>2500?"warn":"pass",sum:rm.ms==null?"no redirect under reduced motion":`reduced motion redirects after ${(rm.ms/1000).toFixed(1)}s (target <= 2s plus a static final frame)`,ev:rm}));
+ const pm=await mk({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true},{cdp:false});
+ await run("redirect-mobile","redirect",async()=>{await go(pm.p);await pm.p.waitForTimeout(2500);const o=await pm.p.evaluate(()=>({sw:document.documentElement.scrollWidth,iw:innerWidth,btn:[...document.querySelectorAll("a,button")].filter(e=>/skip|enter/i.test(e.textContent)).map(e=>{const r=e.getBoundingClientRect();return{t:e.textContent.trim().slice(0,20),top:Math.round(r.top),h:Math.round(r.height)}})}));const ok=o.sw<=o.iw+1&&o.btn.some(x=>x.top<844&&x.top>=0);return{st:ok?"pass":"warn",sum:ok?"390px: no overflow, Enter/Skip control above the fold":"390px: overflow or the Enter/Skip control is below the fold",ev:o}});
+ await pm.ctx.close().catch(()=>{});
+}
 
 // ---------- 6. verdict ----------
 async function finish(){if(finished)return;finished=true;clearTimeout(hardStop);await b.close().catch(()=>{});if(server)server.close();
