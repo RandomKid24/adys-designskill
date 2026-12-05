@@ -1,936 +1,273 @@
-<!DOCTYPE html>
-<!-- PROCESS NOTES (4 Dec 2026). The page was built by running the skill's own phases and its motion layer.
- 1 RESEARCH. Opened, scrolled (hero + 4 frames, 390 px view where noted) and rated /40 in headless Chrome:
-   Resend 33, Zed 33, Linear 32, Basement Studio 32, Raycast 29, Railway 28, Cursor 26.
-   Lusion timed out on screenshot, Active Theory served "browser not supported", Vercel was opened but not rated: none are counted.
-   Railway refused follow-up probes (connection reset) and a cookie bar covered Cursor and Railway frames: both rated low-medium.
- 2 TEARDOWN. templates/probe-motion.mjs at 1440x900, numbers sit next to the borrowing code as TEARDOWN comments:
-   Linear h1 title lines: 800-819 ms each, mean stagger 39 ms, best fit power2.out. Raycast fadeInUp: starts 213 ms and 1028 ms, 815 ms and 1001 ms.
-   Cursor video, scroll 0-2400 px: speedVsPage 0 (pinned; sign checked on a local page: static 1, sticky 0).
-   Resend, Zed and Basement h1: the probe returned nothing, so no timing is claimed. Static type values come from getComputedStyle.
- 3 CONCEPT. Signature object: one WebGL field that keeps drifting when idle and morphs between the four demo worlds
-   (contour, guilloche, halftone, lettered cells) as the demos change; it inverts to ink for that chapter. Paper, ink, one blue.
- 4 STRUCTURE. Nav, char-reveal hero, one pinned scene for the demos, one pinned scene for the 8 phases,
-   teardown rows beside live components, ratings bars that draw, install, footer. Content is from README.md and SKILL.md.
- 5 IFRAMES. At most one live: loaded when the pinned scene is active and a stage has settled, unloaded with src=about:blank.
-   A poster (docs/showcase-*.jpg) shows until the iframe has loaded plus 3.2 s. 1440 wide scaled by transform, pointer-events none.
-   Phones, reduced motion and no-GSAP get stacked sections with posters only.
- 6 BUILD. gsap 3.12.5, ScrollTrigger, lenis 1.1.14 from jsDelivr, then motion.js, shaders.js, motion.css by relative path.
- 7 VERIFY. templates/capture.mjs, 20 scroll steps at 1440x900 and at 390x844, plus a reduced-motion pass. Three fix rounds.
-   Not verified: real GPU frame times (software GL only), Safari, Firefox, touch devices, motion watched live.
--->
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ady's Design Skill · sites that don't look AI-made</title>
-<meta name="description" content="A gated skill for AI coding agents. It researches real award winners, tears their components apart, then builds your page. Install with one npx command.">
+<title>Ady's Design Skill · AI pages fail the same 11 checks</title>
+<meta name="description" content="A skill for coding agents that researches, tears down, builds and audits web pages and UI. It will not call a page done until the audit passes.">
+<meta name="theme-color" content="#F5F5F2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="skill/adys-design-skill/templates/motion.css">
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>document.documentElement.className="js"</script>
+<noscript><style>.scene{height:auto!important}.stage{position:static!important;height:auto!important}.cap{position:static!important;opacity:1!important;visibility:visible!important;transform:none!important;margin-bottom:24px}.caps{display:block!important}</style></noscript>
+<!--
+  STRATEGY: docs/briefs/showcase.md. Concept: the skill makes the agent prove its work, shown as an audit that strips a generic AI
+  page of its 11 tells (real audit.mjs check ids) until a designed page is left. Native scroll, no library, no shader, no kit reuse.
+  TEARDOWN (5 Dec 2026, teardown.js on live sites): Warp figure frame = 1px border rgba(ink,.12), radius 0, mono caption bar "[ fig. n ]",
+  controls border-color on hover/aria-pressed, 2px focus outline offset 1px, .2s. Linear primary button = 32px, 0 12px, radius 9999, 13px/510, .16s cubic-bezier(.25,.46,.45,.94).
+  The generic "specimen" on this page is made for this page, not a real product.
+-->
 <style>
-/* ==========================================================================
-   Ady's Design Skill: showcase. One file, no build step.
-   No cursor-following, tilt, magnets, glow or glass anywhere on this page.
-   Eases: entrances cubic-bezier(.23,1,.32,1), big moves cubic-bezier(.86,0,.07,1).
-
-   TEARDOWN (static computed styles, 3 Dec 2026 and re-read 4 Dec 2026 at 1440x900, headless Google Chrome, getComputedStyle):
-   - resend.com h1 domaine 96px/96px/-0.96px weight 400; h2 56px/67.2px/-2.8px. Nav 58px, links 14px/500. Code card: 1px border rgb(33,38,41), radius 24px, mono 14px/20px.
-   - linear.app h1 64px/64px/-1.408px weight 510; nav 73px; 1px low-alpha hairlines; footer links 13px.
-   - basement.studio h1 Geist 87px/78px/-3.48px weight 600; small label over a 76px/68px/-3.04px h2.
-   - zed.dev h1 plex serif italic 44.8px/53.76px/-0.896px weight 340, centred (measured 4 Dec 2026).
-   - raycast.com h1 64px/64px/-1.28px weight 600; railway.com h1 IBM Plex Serif 54px/60.48px/-1.96px weight 500 (4 Dec 2026).
-   -> adopted: line-height near 1.0 with negative tracking on every display size, a flat 58px nav with 14px/500 links, a mono command in a bordered radius card, a label over a giant h2.
-   MOTION TEARDOWN (4 Dec 2026, templates/probe-motion.mjs at 1440x900; the numbers sit next to the code that borrows them, marked TEARDOWN):
-   - linear.app: h1 span[class*=titleLine], load mode, 6 matches: opacity 0 to 1, first start 1155 ms, 800-819 ms each, mean stagger 39 ms, best fit power2.out.
-   - raycast.com: [class*=fadeInUp], load mode, 2 elements: opacity 0 to 1 from 213 ms over 815 ms (power2.out), then from 1028 ms over 1001 ms (power2.inOut).
-   - cursor.com: video.video-smooth, scroll mode 0-2400px: speedVsPage 0 = it stays pinned. (Sign checked on a local page: static box 1, sticky box 0.)
-   - resend.com h1, zed.dev h1, basement.studio h1: the probe returned nothing, so no entrance timing is claimed for them.
-   Not claimed: anything about how any site animates beyond the lines above.
-   ========================================================================== */
-:root{--paper:#F0EDE4;--ink:#12110E;--blue:#2B3BFF;--mute:#58554C;--soft:#3B3930;--hair:rgba(18,17,14,.2);--fc:var(--blue);
---ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--nav:58px;--pad:clamp(18px,4.5vw,64px);
---d:"Syne",system-ui,sans-serif;--m:"JetBrains Mono",ui-monospace,Menlo,monospace}
-*{box-sizing:border-box;margin:0}
-html{background:var(--paper);scroll-padding-top:calc(var(--nav) + 12px)}
-body{background:var(--paper);color:var(--ink);font-family:var(--d);font-weight:500;font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
-a{color:inherit}
-:focus-visible{outline:3px solid var(--fc);outline-offset:4px}
-.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:120}.skip:focus{left:8px}
-.wrap{padding:0 var(--pad)}
-.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px)}
-.mono{font-family:var(--m);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
-code,kbd{font-family:var(--m);font-size:.84em}
-
-/* ---- KIT (torn down from real components; the measured rows are in the Teardown section) ---- */
-body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.07;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
-/* PILL: Delta Cafes a.cta. bg layer + separate round tile; bg width .325s (.86,0,.07,1); arrow swap via ghost arrow parked left; 20px hit area; press scale .25s */
-.pill{position:relative;display:inline-flex;align-items:stretch;height:52px;text-decoration:none;font-weight:700;font-size:15px;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;transition:scale .25s cubic-bezier(.55,.085,.68,.53)}
-.pill::before{content:"";position:absolute;inset:-20px}
-.pill:active{scale:.97}
-.pill .bg{position:absolute;inset:0;right:auto;width:calc(100% - 62px);background:var(--pb);border-radius:60px;pointer-events:none;transition:width .325s cubic-bezier(.86,0,.07,1)}
-.pill .t{position:relative;display:flex;align-items:center;padding:0 24px;color:var(--pf)}
-.pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:margin .45s cubic-bezier(.86,0,.07,1)}
-.pill .a svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.86,0,.07,1)}
-.pill .a svg.g{position:absolute;transform:translateX(-220%)}
-.pill:focus-visible .bg{width:100%}.pill:focus-visible .a{margin-left:0}
-@media(hover:hover){.pill:hover .bg{width:100%}.pill:hover .a{margin-left:0}}
-.pill:focus-visible .a svg:not(.g){transform:translateX(220%)}.pill:focus-visible .a svg.g{transform:none}
-@media(hover:hover){.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}}
-/* ROLL TEXT: Casa Momo Menu button. two stacked copies, one span per letter, overflow hidden */
-.roll{position:relative;display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:bottom}
-.roll .w{display:block;white-space:pre}.roll .w2{position:absolute;left:0;top:0}
-.roll .l{display:inline-block;transition:transform .55s cubic-bezier(.23,1,.32,1);transition-delay:calc(var(--i)*18ms)}
-.roll .w2 .l{transform:translateY(110%)}
-:is(a,button,.pill):focus-visible .roll .w1 .l{transform:translateY(-110%)}:is(a,button,.pill):focus-visible .roll .w2 .l{transform:none}
-@media(hover:hover){:is(a,button,.pill):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button,.pill):hover .roll .w2 .l{transform:none}}
-/* CHIP: Casa Momo. 7% tint of the text colour, 64px radius, 4px 12px padding, 13px, 28px tall, no blur */
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:4px 12px;border-radius:64px;font-size:13px;font-weight:500;line-height:1;background:color-mix(in srgb,currentColor 7%,transparent)}
+:root{--paper:#F5F5F2;--ink:#101114;--mute:#575B65;--line:rgba(16,17,20,.14);--red:#C8261F;--green:#0F7A55;--dk:#0D0E11;--pad:clamp(20px,5vw,72px);
+--d:"Familjen Grotesk","Helvetica Neue",Arial,sans-serif;--m:"Geist Mono",ui-monospace,Menlo,monospace;--e:cubic-bezier(.25,.46,.45,.94)}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 17px/1.5 var(--d);-webkit-font-smoothing:antialiased}
+a{color:inherit}img{display:block;max-width:100%;height:auto}
+.skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--paper);padding:10px 14px;z-index:99}.skip:focus{left:8px}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.mono,.bar,.notes,.k{font:400 12px/1.4 var(--m);letter-spacing:.02em}
+/* nav */
+.nav{position:fixed;inset:0 0 auto 0;height:56px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad);background:rgba(245,245,242,.92);border-bottom:1px solid var(--line)}
+.nav b{font:700 17px var(--d);letter-spacing:-.01em;text-decoration:none}.nav nav{display:flex;gap:28px;align-items:center}.nav nav a{font-size:14px;text-decoration:none;color:var(--mute);min-height:44px;display:inline-flex;align-items:center}
+.nav nav a.btn{color:var(--paper)}@media(hover:hover){.nav nav a:hover{color:var(--ink)}.nav nav a.btn:hover{color:#fff}}
+.btn{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:9999px;background:var(--ink);color:var(--paper);font:500 13px var(--d);text-decoration:none;border:1px solid var(--ink);transition:background .16s var(--e),color .16s var(--e)}
+@media(hover:hover){.btn:hover{background:#2B2D34}}
+/* figure frame (Warp teardown) */
+.fig{margin:0;border:1px solid var(--line);background:#fff}
+.bar{display:flex;align-items:center;gap:12px;padding:0 12px;height:34px;border-bottom:1px solid var(--line);background:#FAFAF8;color:var(--mute);white-space:nowrap}
+.bar .cap1{flex:1;overflow:hidden;text-overflow:ellipsis}
+.ctr b{color:var(--ink);font-weight:500}.vd{min-width:74px;text-align:center;padding:3px 8px;border:1px solid var(--line);color:var(--mute);transition:background-color .2s,color .2s,border-color .2s}
+.vd.bad{color:#fff;background:var(--red);border-color:var(--red)}.vd.ok{color:#fff;background:var(--green);border-color:var(--green)}.vd.mid{color:var(--ink);border-color:var(--ink)}
+.tg{display:flex}.tg button{font:400 12px var(--m);padding:3px 9px;border:1px solid var(--line);background:#fff;color:var(--mute);cursor:pointer;min-height:32px;transition:border-color .2s,color .2s}
+.tg button+button{border-left:0}.tg button[aria-pressed=true]{border-color:var(--ink);color:var(--ink)}@media(hover:hover){.tg button:hover{border-color:var(--ink);color:var(--ink)}}
+/* scene */
+.scene{height:430svh;position:relative}
+.stage{position:sticky;top:0;height:100svh;display:grid;grid-template-columns:minmax(0,4.6fr) minmax(0,7.4fr);gap:clamp(24px,3.4vw,56px);align-items:center;padding:72px var(--pad) 24px}
+.caps{display:grid;align-self:center;min-width:0}.fig{min-width:0}
+.cap{min-width:0;grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .35s var(--e),transform .5s var(--e),visibility 0s .35s}
+[data-step="0"] .c0,[data-step="1"] .c1,[data-step="2"] .c2,[data-step="3"] .c3{opacity:1;visibility:visible;transform:none;transition:opacity .45s var(--e) .1s,transform .6s var(--e) .1s,visibility 0s}
+h1,h2,h3{font-family:var(--d);margin:0;font-weight:700;letter-spacing:-.035em;line-height:.98}
+h1{font-size:clamp(42px,5.4vw,88px)}h2{font-size:clamp(34px,4.6vw,72px)}
+.cap h2{font-size:clamp(30px,3.6vw,54px)}
+.lede{font-size:clamp(17px,1.5vw,21px);color:var(--mute);max-width:36ch;margin:24px 0 32px}
+.cmd{display:flex;align-items:center;gap:12px;border:1px solid var(--ink);background:#fff;padding:6px 6px 6px 16px;max-width:520px}
+.cmd code{min-width:0;font:400 13px var(--m);flex:1;overflow-x:auto;white-space:nowrap;scrollbar-width:none}.cmd code b{color:var(--red);font-weight:500;margin-right:8px}
+.cp{font:500 13px var(--d);height:44px;min-width:64px;padding:0 16px;border:0;background:var(--ink);color:var(--paper);cursor:pointer;transition:background .16s var(--e)}@media(hover:hover){.cp:hover{background:#2B2D34}}
+.small{font:400 13.5px/1.6 var(--m);color:var(--mute);margin-top:16px;max-width:52ch}
+.cap .cmd code:after,.cap .cmd code.cur:after{content:"";display:inline-block;width:7px;height:14px;background:var(--ink);margin-left:4px;vertical-align:-2px;animation:bl 1.06s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+/* specimen */
+.body{display:grid;grid-template-columns:minmax(0,1fr) 150px;position:relative}
+.sp{position:relative;margin:14px 0 14px 14px}
+.in{position:absolute;left:0;top:0;width:640px;height:400px;transform-origin:0 0;overflow:hidden;background:#fff}
+.lay{position:absolute;inset:0}
 
 
-/* ---- nav ---- */
-.nav{position:fixed;z-index:50;left:0;right:0;top:0;height:var(--nav);display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 var(--pad);background:var(--paper);border-bottom:1px solid var(--hair)}
-.nav .pg{position:absolute;left:0;bottom:-1px;height:2px;width:100%;background:var(--blue);transform:scaleX(0);transform-origin:left}
-.brand{font-weight:800;font-size:15px;letter-spacing:-.03em;text-decoration:none;white-space:nowrap}
-.nav ul{display:flex;list-style:none;padding:0;gap:2px;margin-left:auto}
-.nav li a{display:block;font-size:14px;font-weight:500;color:var(--mute);text-decoration:none;padding:4px 12px;line-height:30px;transition:color .3s}
-.nav li a[aria-current=true]{color:var(--ink)}
-@media(hover:hover){.nav li a:hover{color:var(--ink)}}
-.nav li a[aria-current=true]{box-shadow:inset 0 -2px 0 var(--blue)}
-.nav .gh{font-size:13px;font-weight:700;text-decoration:none;background:var(--ink);color:var(--paper);height:36px;padding:0 16px;border-radius:99px;display:inline-flex;align-items:center;transition:background .3s}
-@media(hover:hover){.nav .gh:hover{background:var(--blue)}}
-@media(max-width:900px){.nav .h1{display:none}}@media(max-width:560px){.nav .h2{display:none}.nav li a{padding:4px 8px}}
 
-/* ---- section head ---- */
-.sh{border-top:1px solid var(--hair);padding-top:16px}
-.lab{font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;display:flex;gap:14px}.lab b{font-weight:500;color:var(--blue)}
-.sh .row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);align-items:end;margin-top:clamp(28px,5vw,64px)}
-h2{font-weight:700;font-size:clamp(2.3rem,5.6vw,5.5rem);line-height:.94;letter-spacing:-.04em}
-.sh h2{grid-column:1/9}.sh .sub{grid-column:9/13;font-size:17px;line-height:1.5;color:var(--soft);max-width:40ch;padding-bottom:.5em}
-@media(max-width:900px){.sh h2,.sh .sub{grid-column:1/-1}.sh .sub{margin-top:20px}}
 
-/* ---- world: one sticky WebGL field behind the hero and the demos ---- */
-.world{position:relative;background:var(--paper)}
-.glwrap{--ginv:0;position:sticky;top:0;height:100svh;margin-bottom:-100svh;z-index:0;overflow:hidden;background:color-mix(in srgb,var(--ink) calc(var(--ginv) * 100%),var(--paper))}
-.glwrap canvas.gl{transition:opacity .8s var(--ease)}
-.world>:not(.glwrap){position:relative;z-index:1}
 
-/* ---- hero ---- */
-.hero{padding-top:calc(var(--nav) + clamp(28px,6vh,72px));padding-bottom:clamp(40px,7vh,80px)}
-.hero .g{align-items:center;min-height:calc(100svh - var(--nav) - clamp(28px,6vh,72px) - clamp(40px,7vh,80px))}
-.hero .tx{grid-column:1/7;position:relative;z-index:2}
-h1{font-weight:700;font-size:clamp(2.6rem,6.3vw,6.4rem);line-height:.94;letter-spacing:-.04em}
-h1 em{font-style:normal;color:var(--blue)}
-.lede{max-width:34em;font-size:clamp(1.05rem,1.35vw,1.2rem);line-height:1.5;color:var(--soft);margin-top:clamp(20px,3.5vh,32px)}
-.acts{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;margin-top:clamp(24px,4vh,40px)}
-.agents{margin-top:18px;font:400 12px/1.6 var(--m);color:var(--mute);max-width:56ch}
-.cmd{min-width:0;display:flex;align-items:center;gap:14px;font-family:var(--m);font-size:14px;line-height:20px;background:var(--ink);color:var(--paper);border:1px solid #2B2A25;border-radius:14px;padding:8px 8px 8px 20px;min-height:56px;max-width:100%}
-.cmd code{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}.cmd code b{color:#9AA3FF;font-weight:500;margin-right:.7em}
-.cp{flex:none;font:700 13px var(--d);border:0;background:var(--paper);color:var(--ink);height:40px;min-width:80px;padding:0 16px;border-radius:9px;cursor:pointer;transition:background .3s,color .3s,scale .25s}
-@media(hover:hover){.cp:hover{background:var(--blue);color:#fff}}.cp:active{scale:.95}.cp:focus-visible{outline-color:var(--paper)}
-.cp.ok{background:#fff;color:#0B6B2E}
 
-/* rig: a page assembled from the kit's parts; a bracket steps through them while the field behind keeps drifting */
-.art{grid-column:7/13;position:relative;z-index:1}
-.rig{position:relative;background:var(--paper);border:1px solid var(--ink);padding:clamp(14px,1.6vw,22px);display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);grid-template-rows:auto 1fr auto auto;gap:clamp(12px,1.6vw,20px);aspect-ratio:1/.98}
-.rig::before,.rig::after{content:"";position:absolute;width:11px;height:11px;border:2px solid var(--blue)}
-.rig::before{left:-6px;top:-6px;border-right:0;border-bottom:0}.rig::after{right:-6px;bottom:-6px;border-left:0;border-top:0}
-.rg-nav{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font:700 13px var(--d);border-bottom:1px solid var(--hair);padding-bottom:10px}
-.rg-nav>span:last-child{display:flex;gap:14px;font-weight:500;color:var(--mute)}
-.rg-h{grid-column:1;align-self:center;font:800 clamp(1.7rem,3.8vw,3.6rem)/.92 var(--d);letter-spacing:-.045em}
-.rg-h .sp{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em 0 .16em;margin:-.08em 0 -.16em}.rg-h .sp i{display:inline-block;font-style:normal}
-.rg-art{grid-column:2;grid-row:2/4;border:1px solid var(--hair);position:relative;overflow:hidden;min-height:0}
-.rg-art svg{position:absolute;inset:0;width:100%;height:100%}
-.rg-art path{fill:none;stroke:var(--ink);stroke-width:.8;opacity:.5;transform-origin:50% 50%;animation:breathe 9s ease-in-out infinite alternate}
-.rg-art path:nth-child(5n){stroke:var(--blue);stroke-width:1.4;opacity:1}
-.rg-art path:nth-child(2n){animation-duration:11s;animation-delay:-3s}.rg-art path:nth-child(3n){animation-duration:13s;animation-delay:-6s}
-@keyframes breathe{to{transform:scale(1.045) rotate(1.6deg)}}
-.rg-chips{grid-column:1;align-self:end}
-.rg-pill{grid-column:1;justify-self:start}.rg-pill .pill{height:44px;font-size:13px}.rg-pill .pill .a{width:44px}
-.rg-sc{grid-column:2;position:relative;height:44px;align-self:end}
-.rg-sc::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--hair)}
-.rg-sc i{position:absolute;top:50%;left:0;width:14px;height:14px;margin:-7px 0 0 0;background:var(--blue);animation:knob 7s var(--io) infinite alternate}
-.rg-sc span{position:absolute;left:0;bottom:0;font:500 10px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-@keyframes knob{to{left:calc(100% - 14px)}}
-[data-part]{will-change:transform}
-@keyframes bob{50%{translate:0 -4px}}
-.rg-chips,.rg-pill,.rg-nav,.rg-sc{animation:bob 6s ease-in-out infinite}.rg-pill{animation-delay:-2s}.rg-nav{animation-delay:-1s;animation-duration:8s}.rg-sc{animation-delay:-4s}
-.scan{position:absolute;left:0;top:0;width:0;height:0;border:2px solid var(--blue);pointer-events:none;opacity:0;z-index:3}
-.parts{list-style:none;padding:0;margin:14px 0 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 18px;font:400 11px/1.4 var(--m);color:var(--mute)}
-.parts li{position:relative;padding:8px 0;border-top:1px solid var(--hair);transition:color .4s}
-.parts li b{font-weight:500;color:inherit;margin-right:6px}
-.parts li::after{content:"";position:absolute;left:0;right:0;top:-1px;height:2px;background:var(--blue);transform:scaleX(0);transform-origin:left}
-.parts li.on{color:var(--ink)}.parts li.on::after{animation:sweep 2.8s linear forwards}
-@keyframes sweep{to{transform:scaleX(1)}}
-@media(max-width:900px){.hero .g{min-height:0}.hero .tx,.art{grid-column:1/-1}.art{margin-top:44px}}
-@media(max-width:560px){.parts{grid-template-columns:repeat(2,minmax(0,1fr))}.rig{aspect-ratio:auto;grid-template-rows:auto auto auto auto auto}.rg-art{grid-column:1/-1;grid-row:auto;height:120px}.rg-h,.rg-chips,.rg-pill,.rg-sc{grid-column:1/-1}}
 
-/* ticker + facts */
-.tk{background:var(--ink);color:var(--paper);padding:clamp(14px,2.2vw,26px) 0;border-top:1px solid var(--ink)}
-.tk [data-marquee]{font:800 clamp(2.2rem,6.4vw,6rem)/1 var(--d);letter-spacing:-.04em;text-transform:uppercase}
-.tk .mq>span{padding-right:.5em}.tk .mq i{font-style:normal;color:#8F98FF;padding-right:.5em}
-.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--hair);background:var(--paper)}
-.facts div{position:relative;padding:22px 0 24px;border-left:1px solid var(--hair);padding-left:clamp(14px,2vw,28px)}.facts div:first-child{border-left:0;padding-left:0}
-.facts div::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--ink);transform:scaleX(var(--fl,1));transform-origin:left}
-.facts b{display:block;font-weight:800;font-size:clamp(2rem,4vw,3.4rem);line-height:1;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.facts span{display:block;margin-top:8px;font:400 12px/1.5 var(--m);color:var(--mute);max-width:26ch}
-@media(max-width:700px){.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.facts div:nth-child(3){border-left:0;padding-left:0}.facts div:nth-child(n+3){border-top:1px solid var(--hair)}}
 
-/* ---- demos: pinned scrubbed scene. The WebGL field behind it morphs per stage and flips to ink ---- */
-.demos{--inv:1;color:color-mix(in srgb,var(--ink) calc((1 - var(--inv)) * 100%),var(--paper));--fc:currentColor;--hl:color-mix(in srgb,currentColor 30%,transparent);padding:clamp(56px,9vh,110px) 0 clamp(40px,8vh,90px)}
-html:not(.fl) .demos{background:var(--ink);color:var(--paper)}
-.dm-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px clamp(16px,3vw,40px);align-items:end;padding-bottom:14px}
-.dm-top .lab b{color:#9AA3FF}
-.dm-top h2{font-size:clamp(1.7rem,3.2vw,3rem);margin-top:8px}
-.dm-cnt{font:800 clamp(1.7rem,3.2vw,3rem)/1 var(--d);letter-spacing:-.04em;display:flex;align-items:flex-end;gap:.25em;font-variant-numeric:tabular-nums}
-.dm-cnt small{font:500 12px var(--m);letter-spacing:.08em;opacity:.7;padding-bottom:.45em}
-.odo{display:inline-block;height:1em;overflow:hidden}
-.odo .col{display:block;transform:translateY(calc(var(--k,0) * -1em));transition:transform .9s var(--io)}
-.odo .col span{display:block;height:1em}
-.tabs{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2px 22px}
-.tabs button{font:500 12px/1.4 var(--m);letter-spacing:.04em;background:none;border:0;color:inherit;opacity:.55;padding:6px 0;cursor:pointer;transition:opacity .3s;--fc:currentColor}
-.tabs button span{margin-right:8px;opacity:.7}
-.tabs button[aria-current=true],.tabs button:focus-visible{opacity:1}
-@media(hover:hover){.tabs button:hover{opacity:1}}
-.tabs button[aria-current=true]{box-shadow:inset 0 -2px 0 currentColor}
-.rail{grid-column:1/-1;height:2px;background:var(--hl);position:relative}
-.rail i{position:absolute;inset:0;background:currentColor;transform:scaleX(0);transform-origin:left}
-.stages{margin-top:clamp(18px,3vh,32px)}
-.stage{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);align-items:center;padding:clamp(28px,6vw,56px) 0;border-top:1px solid var(--hl)}
-.stage:first-child{border-top:0;padding-top:0}
-.stx{grid-column:1/5;min-width:0}
-.stage .win{grid-column:5/13}
-.m{overflow:hidden;padding-bottom:.06em}.m.pl{padding:10px;margin:-10px}.m>*{display:block}
-.stage .tag{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px}
-.stage .tag .chip{border:1px solid currentColor;background:none;text-transform:none;letter-spacing:0;font-family:var(--d);font-weight:700}
-.stage h3{font-weight:800;font-size:clamp(2.1rem,4.2vw,4rem);line-height:.94;letter-spacing:-.04em}
-.stage .one{margin-top:14px;font-size:clamp(.95rem,1.25vw,1.1rem);line-height:1.42;max-width:30em}
-.cd{list-style:none;padding:0;margin:clamp(14px,2.4vh,24px) 0 0}
-.cd li{position:relative;overflow:hidden;font-size:clamp(13px,1.9vh,15px);line-height:1.4}
-.cd li::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--hl);transform:scaleX(1);transform-origin:left}
-.cd li>div{position:relative;padding:9px 0 9px 2.1rem}
-.cd li>div>b{position:absolute;left:0;top:9px;font:500 12px/1.9 var(--m)}
-.src{margin:12px 0 18px;font:400 11.5px/1.55 var(--m);opacity:.85;max-width:56ch}
-.src em{font-style:normal;opacity:.7}
-.stage .pill{--pb:var(--paper);--pf:var(--ink);--pa:#8F98FF;--pc:var(--ink)}
-.win{position:relative;border:1px solid color-mix(in srgb,currentColor 55%,transparent);background:var(--ink);color:var(--paper);min-width:0}
-.win .bar{height:26px;display:flex;align-items:center;gap:10px;padding:0 10px;font:400 10.5px var(--m);letter-spacing:.04em;background:var(--ink);overflow:hidden;white-space:nowrap}
-.win .bar .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#B2AEA2}
-.win .bar .st{display:inline-block;height:1.2em;overflow:hidden;line-height:1.2;text-transform:uppercase;letter-spacing:.08em}
-.win .bar .st b{display:block;font-weight:500;transition:transform .7s var(--ease)}
-.win .bar .st b+b{color:#8F98FF}
-.win.live .bar .st b{transform:translateY(-100%)}
-.win .ldbar{position:absolute;left:0;right:0;top:26px;height:2px;z-index:6;background:var(--blue);transform:scaleX(0);transform-origin:left;transition:opacity .6s}
-.win.loading .ldbar{animation:ldb 4.4s var(--io) forwards}.win.live .ldbar{opacity:0}
-@keyframes ldb{to{transform:scaleX(1)}}
-.vp{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--ph,#ddd9cc)}
-.vp iframe{position:absolute;left:0;top:0;width:1440px;height:900px;border:0;transform-origin:0 0;transform:scale(var(--sc,.5));pointer-events:none;z-index:1;background:var(--ph,#ddd9cc)}
-.vp .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;transition:opacity 1.2s var(--ease)}
-.win.live .poster{opacity:0}.win.snap .poster{transition:none}
-.vp a.hit{position:absolute;inset:0;z-index:5}
-.cap{margin-top:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:400 11.5px/1.5 var(--m);opacity:.8}
-@media(max-width:900px){.stage .stx{grid-column:1/-1;grid-row:2;margin-top:24px}.stage .win{grid-column:1/-1;grid-row:1}.stage .winwrap{grid-column:1/-1;grid-row:1}}
-@media(max-width:760px){.tabs{display:none}.stage .src{display:none}}
-/* ---- UI kit + audit sections ---- */
-.uis,.aud{background:var(--paper);position:relative;z-index:2;padding:clamp(64px,10vh,120px) 0 clamp(40px,8vh,96px)}
-.uis .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);margin-top:clamp(32px,5vw,64px);align-items:start}
-.uis .picks{grid-column:1/5;list-style:none;padding:0;margin:0;border-top:1px solid var(--hair)}
-.uis .picks button{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);padding:16px 0;color:var(--ink);cursor:pointer;font:inherit;--fc:var(--blue)}
-.uis .picks b{font:800 clamp(1.3rem,2vw,1.8rem)/1.1 var(--d);letter-spacing:-.03em}
-.uis .picks i{font:500 12px var(--m);font-style:normal;color:var(--mute);align-self:center}
-.uis .picks span{grid-column:1/-1;font-size:15px;line-height:1.45;color:var(--soft);max-height:0;opacity:0;overflow:hidden;transition:max-height .5s var(--ease),opacity .4s}
-.uis .picks button[aria-pressed=true] span{max-height:7em;opacity:1;margin-top:6px}
-.uis .picks button[aria-pressed=true] b{color:var(--blue)}
-.uis .shot{grid-column:5/13;border:1px solid var(--ink);background:#fff;position:relative}
-.uis .shot img{display:block;width:100%;height:auto;aspect-ratio:1280/754}
-.uis .shot figcaption{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--ink);padding:10px 14px;font:500 12px/1.5 var(--m);color:var(--soft)}
-.uis .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,32px);margin-top:clamp(32px,5vw,56px);border-top:1px solid var(--hair);padding-top:20px}
-.uis .nums b{display:block;font:800 clamp(2.2rem,5vw,4.6rem)/.95 var(--d);letter-spacing:-.05em}.uis .nums span{font-size:15px;color:var(--soft);display:block;max-width:34ch;margin-top:8px}
-.aud .tw{margin-top:clamp(32px,5vw,64px);overflow-x:auto;border-top:2px solid var(--ink)}
-.aud table{width:100%;min-width:760px;border-collapse:collapse;font:500 13px/1.4 var(--m)}
-.aud th{text-align:left;font-weight:500;color:var(--mute);padding:12px 12px 12px 0;border-bottom:1px solid var(--ink);white-space:nowrap}
-.aud td{padding:14px 12px 14px 0;border-bottom:1px solid var(--hair);white-space:nowrap}
-.aud td:first-child{font:700 16px var(--d);letter-spacing:-.01em;white-space:normal}
-.aud .v{font-weight:700}.aud .v.warn{color:#7A4B00}
-.aud .note{margin-top:22px;font:400 12px/1.7 var(--m);color:var(--mute);max-width:96ch}
-.aud .note b{color:var(--ink);font-weight:500}
-@media(max-width:900px){.uis .picks,.uis .shot{grid-column:1/-1}.uis .shot{margin-top:24px}.uis .nums{grid-template-columns:1fr}}
 
-@media(max-width:700px){.nav .gh{padding:0 12px;font-size:13px}.ph .q,.ph .q span,.agents,.facts span,.cap,.cap span,.from,.win .bar .fn,.pc-rail small,.ph small,.td small,small{font-size:14px!important;line-height:1.5}}
-
-.winwrap{grid-column:5/13;min-width:0}.winwrap .win{width:100%}
-/* pinned layout (desktop, motion on): all four stages share one cell, the active one is visible */
-html.pin .demos{height:100svh;padding:calc(var(--nav) + 14px) 0 20px;display:flex;flex-direction:column;overflow:hidden}
-html.pin .demos>.wrap{flex:1;min-height:0;display:flex;flex-direction:column}
-html.pin .stages{flex:1;min-height:0;display:grid;margin-top:clamp(8px,1.6vh,18px)}
-html.pin .stage{grid-area:1/1;visibility:hidden;border-top:0;padding:0;transition:visibility 0s .95s;min-height:0}
-html.pin .stage.on{visibility:visible;transition-delay:0s}
-html.pin .winwrap{align-self:center}
-html.pin .winwrap .win{width:min(100%,calc((100svh - 250px) * 1.6))}
-/* TEARDOWN Linear hero title lines (probe-motion load, 4 Dec 2026): opacity 0 to 1 over 816 ms, mean stagger 39 ms, best fit power2.out -> text swaps here run .82s with 40ms steps, exits upward with no delay */
-html.pin .stage .m>*{transform:translateY(125%);transition:transform .82s var(--ease) calc(var(--i,0) * 40ms)}
-html.pin .stage.on .m>*{transform:none}
-html.pin .stage.past .m>*{transform:translateY(-125%)}
-html.pin .stage:not(.on) .m>*{transition-delay:0s}
-html.pin .cd li::before{transform:scaleX(0);transition:transform 1s var(--io) calc(var(--i,0) * 60ms + .2s)}
-html.pin .stage.on .cd li::before{transform:scaleX(1)}html.pin .stage:not(.on) .cd li::before{transition-delay:0s}
-/* TEARDOWN Cursor hero video (probe-motion scroll 0-2400px, 4 Dec 2026): speedVsPage 0 = it stays pinned while the page moves -> the demo window stays put and the page changes around it */
-html.pin .stage .win{clip-path:inset(100% 0 0 0);transition:clip-path 1.1s var(--io)}
-html.pin .stage.past .win{clip-path:inset(0 0 100% 0)}
-html.pin .stage.on .win{clip-path:inset(0 0 0 0)}
-html.pin .stage:not(.on) .cap{opacity:0}
-.cap{transition:opacity .6s}
-
-/* ---- process: pinned scene; the numeral, the phase and the gate rail change with progress ---- */
-.proc{background:var(--paper);padding:clamp(64px,10vh,120px) 0 clamp(48px,8vh,96px);position:relative;z-index:2}
-.pc-top{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);align-items:end;border-top:1px solid var(--hair);padding-top:14px}
-.pc-top .lab{grid-column:1/-1}
-.pc-top h2{grid-column:1/8;font-size:clamp(1.9rem,3.8vw,3.6rem);margin-top:clamp(14px,2.4vh,26px)}
-.pc-top .sub{grid-column:8/13;font-size:15px;line-height:1.5;color:var(--soft);max-width:48ch;padding-bottom:.3em}
-.pc-main{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);align-items:center;margin-top:clamp(20px,4vh,44px)}
-.pc-num{display:none;grid-column:1/6;position:relative;align-self:stretch}
-.pc-num span{position:absolute;left:-.04em;top:50%;margin-top:-.42em;font:800 clamp(7rem,24vh,17rem)/.84 var(--d);letter-spacing:-.06em;color:var(--blue);overflow:hidden}
-.pc-num span i{display:block;font-style:normal;padding:.04em 0 .08em;transform:translateY(125%);transition:transform .95s var(--ease)}
-.pc-num span.on i{transform:none}.pc-num span.past i{transform:translateY(-125%)}
-.pc-body{grid-column:1/-1;display:block}
-.ph{position:relative;padding:28px 0 clamp(28px,6vh,56px);border-top:1px solid var(--hair)}
-.ph .k{font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--blue);margin-bottom:12px}
-.ph h3{font-weight:800;font-size:clamp(1.8rem,3.4vw,3.2rem);line-height:.98;letter-spacing:-.04em;margin-bottom:14px}
-.ph p{font-size:clamp(.98rem,1.25vw,1.1rem);line-height:1.55;max-width:52ch;color:var(--soft)}
-.ph .q{margin-top:14px;max-width:52ch;font:400 12.5px/1.6 var(--m);color:var(--ink);border-left:2px solid var(--blue);padding-left:14px}
-.ph .q small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-bottom:3px}
-.gate{margin-top:16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:baseline;padding:11px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);max-width:52ch;font-size:14.5px;line-height:1.4}
-.gate b{font:500 11px var(--m);letter-spacing:.1em;background:var(--ink);color:var(--paper);padding:3px 8px;display:inline-block}
-.pc-rail{display:none}
-.procn{margin-top:14px;max-width:70ch;font:400 12px/1.6 var(--m);color:var(--mute)}
-@media(min-width:761px){.pc-top .sub{display:block}}
-@media(max-width:900px){.pc-top h2,.pc-top .sub{grid-column:1/-1}.pc-top .sub{margin-top:14px}}
-html.pin .proc{height:100svh;padding:calc(var(--nav) + 14px) 0 18px;display:flex;flex-direction:column;overflow:hidden}
-html.pin .proc>.wrap{flex:1;min-height:0;display:flex;flex-direction:column}
-html.pin .pc-main{flex:1;min-height:0;margin-top:clamp(8px,2vh,24px)}
-html.pin .pc-num{display:block}
-html.pin .pc-body{grid-column:6/13;display:grid}
-html.pin .ph{grid-area:1/1;visibility:hidden;border-top:0;padding:0;transition:visibility 0s .95s}
-html.pin .ph.on{visibility:visible;transition-delay:0s}
-html.pin .ph .m>*{transform:translateY(125%);transition:transform .82s var(--ease) calc(var(--i,0) * 40ms)}
-html.pin .ph.on .m>*{transform:none}html.pin .ph.past .m>*{transform:translateY(-125%)}html.pin .ph:not(.on) .m>*{transition-delay:0s}
-html.pin .pc-rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative;border-top:2px solid var(--hair);margin-top:6px}
-.pc-rail .pf{position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--ink);transform:scaleX(0);transform-origin:left}
-.pc-rail button{background:none;border:0;text-align:left;cursor:pointer;position:relative;padding:14px 6px 0 0;font:500 11px/1.4 var(--m);letter-spacing:.04em;text-decoration:none;color:var(--mute);transition:color .4s;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.pc-rail button::before{content:"";position:absolute;left:0;top:-7px;width:12px;height:12px;border:2px solid var(--ink);background:var(--paper);transition:background .5s var(--io),border-color .5s}
-.pc-rail button.on{color:var(--ink)}.pc-rail button.on::before{background:var(--blue);border-color:var(--blue)}
-.pc-rail button b{font-weight:500;color:var(--blue);margin-right:6px}
-.rt .lab b,.rt .k b{color:#9AA3FF}  /* brand blue is 2.85:1 on the ink ratings panel; this tint is 7:1 */
-.pc-bg{display:none}
-html.pin .pc-bg{display:block;position:absolute;left:0;bottom:22%;z-index:-1;font:800 clamp(10rem,36vw,34rem)/.8 var(--d);letter-spacing:-.06em;white-space:nowrap;color:transparent;-webkit-text-stroke:1px var(--hair);pointer-events:none}
-html.pin .proc>.wrap{position:relative}
-
-/* ---- teardown: measured rows beside the working component ---- */
-.tdn{padding-top:clamp(40px,6vh,80px);padding-bottom:clamp(72px,12vh,140px);background:var(--paper);position:relative;z-index:2}
-.tdn .intro{margin-top:clamp(36px,6vw,64px);align-items:start}
-.tdn .intro p{font-size:clamp(1.1rem,1.6vw,1.45rem);line-height:1.4;letter-spacing:-.01em;grid-column:1/8}
-.tdn .intro ul{grid-column:9/13;list-style:none;padding:0;font-size:15px;line-height:1.45;color:var(--soft)}
-.tdn .intro li{padding:9px 0;border-top:1px solid var(--hair)}.tdn .intro li:last-child{border-bottom:1px solid var(--hair)}
-.tdn .intro li b{font-weight:700;color:var(--ink)}
-.td{margin-top:clamp(36px,6vw,64px);padding-top:18px;position:relative;align-items:start}
-.td::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--ink);transform:scaleX(var(--ln,1));transform-origin:left}
-.td+.td{margin-top:clamp(40px,6vw,72px)}
-.td .meta{grid-column:1/6;min-width:0}
-.td .meta .no{font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--blue)}
-.td h3{font-weight:800;font-size:clamp(1.5rem,2.4vw,2.2rem);letter-spacing:-.035em;line-height:1;margin:10px 0 6px}
-.td .meta .from{font:400 12px/1.6 var(--m);color:var(--mute)}
-.stage2{margin-top:20px;background:var(--ink);color:var(--paper);--fc:var(--paper);min-height:200px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:28px;padding:24px;border-radius:6px}
-.stage2 .live{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:60px;width:100%}
-.stage2 small{font:400 11px/1.4 var(--m);color:#B2AEA2;letter-spacing:.04em}
-.stage2 .pill{--pb:#F0EDE4;--pf:#12110E;--pa:#F0EDE4;--pc:#12110E;height:56px}
-.stage2.olive{background:#0E1201;color:#FFF0CA}.stage2.olive small{color:#C9BF9D}
-.rbtn{font:500 14px var(--d);color:inherit;background:none;border:1px solid currentColor;border-radius:99px;padding:10px 22px;cursor:pointer}
-.spec{grid-column:7/13;display:grid;grid-template-columns:7.5rem minmax(0,1fr);margin:0;font-size:15px;line-height:1.5}
-.spec dt,.spec dd{padding:12px 0;border-top:1px solid var(--hair)}.spec dt:first-of-type,.spec dd:first-of-type{border-top:0;padding-top:0}
-.spec dt{font:500 11px/1.9 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.spec dd{color:var(--soft)}.spec dd code{color:var(--ink);background:rgba(18,17,14,.07);padding:1px 5px;border-radius:3px;overflow-wrap:anywhere}
-.spec dd em{font-style:normal;color:var(--ink);font-weight:700}
-.tdnote{margin-top:28px;font:400 12px/1.6 var(--m);color:var(--mute);max-width:90ch}
-/* row 4: the probe's own curves, drawn with scroll */
-.plot{width:100%;display:block}
-.plot text{font:400 10px var(--m);fill:#B2AEA2;letter-spacing:.04em}
-.plot .ax{stroke:#5A574E;stroke-width:1;fill:none}.plot .gr{stroke:#2B2A25;stroke-width:1}
-.plot .cv{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.plot .c1{stroke:#8F98FF}.plot .c2{stroke:#F0EDE4}.plot .c3{stroke:#F0EDE4;stroke-dasharray:4 5}
-.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font:400 11px var(--m);color:#CFCBBE}.lg i{display:inline-block;width:18px;height:0;border-top:2.4px solid;vertical-align:middle;margin-right:7px}
-.lg .a i{border-color:#8F98FF}.lg .b i{border-color:#F0EDE4}.lg .c i{border-color:#F0EDE4;border-top-style:dashed}
-.rp{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;width:100%;border-top:1px solid #2B2A25;padding-top:16px}
-.rp .w{font:800 clamp(1.8rem,3.2vw,2.8rem)/1 var(--d);letter-spacing:-.04em;min-width:7ch}
-.rp .w .sp{display:inline-block;overflow:hidden;vertical-align:top;padding:.08em 0 .16em;margin:-.08em 0 -.16em}.rp .w .sp i{display:inline-block;font-style:normal}
-.rp .rbtn{border-color:#5A574E}
-.rp output{font:400 11px var(--m);color:#B2AEA2}
-.nums{display:grid;grid-template-columns:minmax(0,1fr);gap:0;width:100%}
-.nums div{border-top:1px solid #2B2A25;padding:10px 0;display:flex;align-items:baseline;justify-content:space-between;gap:14px}
-.nums b{display:block;white-space:nowrap;font:800 clamp(1.2rem,2vw,1.8rem)/1 var(--d);letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.nums span{display:block;text-align:right;font:400 10.5px/1.45 var(--m);color:#B2AEA2}
-@media(max-width:900px){.tdn .intro p,.tdn .intro ul,.td .meta,.spec{grid-column:1/-1}.tdn .intro ul{margin-top:24px}.spec{margin-top:26px}}
-@media(max-width:480px){.spec{grid-template-columns:1fr}.spec dt{border-top:1px solid var(--hair);padding-bottom:0}.spec dd{border-top:0;padding-top:4px}.spec dt:first-of-type{border-top:0}}
-
-/* ---- ratings ---- */
-.rt{background:var(--ink);color:var(--paper);--fc:var(--paper);--hair:rgba(240,237,228,.22);--mute:#ADA99D;padding:clamp(64px,10vh,120px) 0 clamp(72px,12vh,140px);position:relative;z-index:2}
-.rt .sh .sub{color:#CFCBBE}
-.rub{margin-top:clamp(36px,6vw,64px);display:grid;grid-template-columns:2.4rem minmax(0,1.1fr) minmax(0,1fr) minmax(0,1.5fr);column-gap:clamp(14px,2vw,28px);font-size:15px;line-height:1.4}
-.rub>*{padding:11px 0;border-top:1px solid var(--hair)}
-.rub .h{font:500 11px/1.4 var(--m);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);border-top:0;padding-bottom:8px}
-.rub .n{font:500 12px/1.7 var(--m);color:var(--mute)}.rub .c{font-weight:700}.rub .lo{color:var(--mute)}
-.rubnote{margin-top:14px;font:400 12px/1.6 var(--m);color:var(--mute);max-width:90ch}
-.rt h3.sm{margin-top:clamp(48px,8vw,96px);font-weight:800;font-size:clamp(1.5rem,2.6vw,2.4rem);letter-spacing:-.035em;line-height:1}
-.rt h3.sm+p{margin-top:8px;font:400 12px/1.6 var(--m);color:var(--mute);max-width:90ch}
-.tbl{margin-top:24px;font-variant-numeric:tabular-nums}
-.rr{display:grid;grid-template-columns:minmax(190px,1.7fr) repeat(8,minmax(34px,46px)) minmax(140px,1.3fr) minmax(110px,.8fr);column-gap:6px;align-items:center;padding:10px 0;border-top:1px solid var(--hair);position:relative}
-.rr.hd{border-top:0;font:500 11px var(--m);letter-spacing:.08em;color:var(--mute);padding-bottom:8px;text-transform:uppercase}
-.rr.hd .c{background:none;height:auto;text-align:center}
-.rr .s b{display:block;font-weight:700;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.2}.rr .s small{display:block;font:400 11px/1.5 var(--m);color:var(--mute);margin-top:2px}
-.rr .s small.bw{color:#CFCBBE}.rr .s small.bw em{font-style:normal;color:#9AA3FF;margin-right:6px;text-transform:uppercase;letter-spacing:.08em;font-size:10px}
-.rr .c{height:38px;display:grid;place-items:center;font:500 14px var(--m);background:color-mix(in srgb,var(--blue) calc(var(--v)*14%),transparent)}
-.rr .t{display:grid;grid-template-columns:2.6rem minmax(0,1fr);align-items:center;gap:10px;padding-left:14px}
-.rr .t b{font:500 1.35rem var(--m);line-height:1;text-align:right}
-.rr .t i{display:block;height:6px;background:rgba(240,237,228,.14);position:relative}
-.rr .t i::after{content:"";position:absolute;inset:0;background:var(--paper);transform-origin:left;transform:scaleX(var(--w,var(--s)))}
-.rr.me .s b::after{content:"  (this page)";font:400 11px var(--m);color:#9AA3FF;letter-spacing:0}.rr.me .t i::after{background:#9AA3FF}
-.rr.me .t i::after{background:#9AA3FF}.rr.me .s b::after{content:" · this page";font:500 11px var(--m);color:#9AA3FF;letter-spacing:.04em}
-.rr .cf{font:400 12px/1.4 var(--m);color:#CFCBBE;padding-left:4px}
-.na{border-top:1px solid var(--hair);padding:12px 0;font:400 12px/1.6 var(--m);color:var(--mute)}
-.also{margin-top:22px;font:400 12px/1.7 var(--m);color:#CFCBBE;max-width:110ch;border-top:1px solid var(--hair);padding-top:14px}
-.also b{color:var(--paper);font-weight:500}
+.new{background:var(--paper);color:var(--ink);font-family:var(--d);clip-path:inset(0 calc((1 - var(--w,0))*100%) 0 0)}
+.new .nn{position:absolute;left:0;right:0;top:0;height:36px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:12px}
+.new .nn b{font-weight:700;letter-spacing:-.01em;font-size:14px}.new .nn span:last-child{display:flex;gap:18px;color:var(--mute)}
+.new .nh{position:absolute;left:24px;top:66px;width:300px;font-size:34px;line-height:.98;font-weight:700;letter-spacing:-.035em}
+.new .ns{position:absolute;left:24px;top:190px;width:250px;font-size:12px;line-height:1.5;color:var(--mute)}
+.new .nb{position:absolute;left:24px;top:262px;height:30px;padding:0 14px;display:flex;align-items:center;background:var(--ink);color:var(--paper);font-size:12px;font-weight:500}
+.new .nt{position:absolute;left:350px;top:66px;width:266px;border:1px solid var(--line);background:#fff;font:400 9.5px/1.4 var(--m)}
+.new .nt p{margin:0;padding:6px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}.new .nt p:first-child{color:var(--mute);background:#FAFAF8}.new .nt p:last-child{border:0}
+.new .nf{position:absolute;left:350px;top:250px;font:400 9.5px/1.5 var(--m);color:var(--mute);width:266px}
+.mks{position:absolute;inset:0;pointer-events:none}
+.mk{position:absolute;border:1.5px solid var(--red);opacity:0;transition:opacity .16s steps(2)}
+.mk.on{opacity:1}.mk.gone{opacity:0}
+.mk i{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--red);color:#fff;font:500 10px/18px var(--m);text-align:center;font-style:normal}
+.scan{position:absolute;left:-6px;right:-6px;height:2px;background:var(--red);top:0;opacity:0;pointer-events:none}
+.stamp{position:absolute;right:16px;bottom:18px;font:500 22px var(--m);letter-spacing:.06em;padding:6px 14px;border:3px solid var(--red);color:var(--red);background:rgba(255,255,255,.9);transform:rotate(-7deg) scale(1.5);opacity:0;transition:transform .28s var(--e),opacity .2s;pointer-events:none}
+.stamp.show{opacity:1;transform:rotate(-7deg) scale(1)}.stamp.pass{border-color:var(--green);color:var(--green)}
+.notes{list-style:none;margin:14px 14px 14px 0;padding:0;display:flex;flex-direction:column;justify-content:space-between}
+.notes li{display:flex;gap:6px;color:#6B6F78;transition:color .15s;min-height:0}.notes li b{font-weight:500;width:18px;flex:none}
+.notes li.on{color:var(--red)}.notes li.gone{color:#6B6F78;text-decoration:line-through}
+/* sections */
+.sec{padding:clamp(72px,11vw,160px) var(--pad)}
+.hd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:32px;align-items:end;margin-bottom:clamp(32px,5vw,64px)}
+.hd p{margin:0;color:var(--mute);max-width:34ch}
+.gates{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink);counter-reset:g}
+.gates li{display:grid;grid-template-columns:56px 40px minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
+.gates .n{font:400 12px var(--m);color:var(--mute)}.gates h3{font-size:clamp(22px,2.4vw,34px);letter-spacing:-.025em}.gates p{margin:0;color:var(--mute)}
+.tick{width:22px;height:22px;border:1.5px solid var(--ink);position:relative}
+.tick:after{content:"";position:absolute;left:5px;top:1px;width:6px;height:12px;border:solid var(--green);border-width:0 2.5px 2.5px 0;transform:rotate(40deg) scale(0);transition:transform .3s var(--e)}
+.gates li.done .tick:after{transform:rotate(40deg) scale(1)}.gates li.done .tick{border-color:var(--green)}
+.proof{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.proof a{text-decoration:none;display:block}.proof .fig{transition:border-color .2s}.proof a:focus-visible .fig{border-color:var(--ink)}@media(hover:hover){.proof a:hover .fig{border-color:var(--ink)}}
+.proof img{width:100%;aspect-ratio:16/10;object-fit:cover}
+.proof .m{display:block;padding:10px 12px;font:400 12px/1.5 var(--m);color:var(--mute);border-top:1px solid var(--line)}.proof .m b{color:var(--green);font-weight:500}
+.edit{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:clamp(24px,4vw,64px);align-items:start}
+.cmp{position:relative;overflow:hidden;background:#fff}.cmp img{width:100%}.cmp .a{position:absolute;inset:0;clip-path:inset(0 0 0 var(--x,50%))}
+.cmp .a img{height:100%;object-fit:cover}.cmp .hdl{position:absolute;top:0;bottom:0;left:var(--x,50%);width:2px;background:var(--red);pointer-events:none}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;margin:0}
+.cmp:focus-within .hdl{box-shadow:0 0 0 3px rgba(200,38,31,.35)}
+.cmp .lb{position:absolute;top:10px;font:500 11px var(--m);padding:3px 8px;background:var(--ink);color:#fff}.cmp .lb.r{right:10px;background:var(--green)}.cmp .lb.l{left:10px}
+.nums{display:grid;gap:0;border-top:1px solid var(--ink)}.nums div{padding:18px 0;border-bottom:1px solid var(--line)}
+.nums b{display:block;font:700 clamp(32px,3.4vw,52px)/1 var(--d);letter-spacing:-.03em}.nums b i{font-style:normal;color:var(--green)}.nums span{font:400 12px var(--m);color:var(--mute)}
+.inst{background:var(--dk);color:#F2F2EE;padding:clamp(72px,11vw,160px) var(--pad) 48px}
+.inst h2{font-size:clamp(48px,9vw,150px);margin-bottom:clamp(28px,4vw,56px)}
+.inst .cmd{max-width:640px;border-color:#F2F2EE;background:transparent}.inst .cmd code b{color:#FF6A62}.inst .cp{background:#F2F2EE;color:var(--dk)}@media(hover:hover){.inst .cp:hover{background:#fff}}
+.inst .small{color:#A5A8B0}.inst a{color:#fff}
+.foot{margin-top:clamp(56px,8vw,112px);padding-top:20px;border-top:1px solid rgba(242,242,238,.2);display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between;font:400 13.5px/1.6 var(--m);color:#A5A8B0}
+.foot nav{display:flex;gap:20px;flex-wrap:wrap}.foot a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;justify-content:center}
+.live{position:absolute;left:-999px}
+/* load rise */
+.js .rise>span{display:block;transform:translateY(110%);transition:transform .9s cubic-bezier(.23,1,.32,1)}.js .rise{overflow:hidden;display:block;padding-bottom:.08em}
+.js.on .rise>span{transform:none}.js.on .rise:nth-child(2)>span{transition-delay:.08s}.js.on .rise:nth-child(3)>span{transition-delay:.16s}
 @media(max-width:900px){
- .rub{grid-template-columns:2rem minmax(0,1fr)}.rub .lo,.rub .hi{grid-column:2}.rub .lo::before{content:"1 = ";color:var(--mute)}.rub .hi::before{content:"5 = ";color:var(--mute)}.rub>.n{border-top:1px solid var(--hair)}.rub>.c{border-top:1px solid var(--hair)}.rub .lo,.rub .hi{border-top:0;padding:2px 0}.rub .hi{padding-bottom:12px}.rub .h{display:none}
- .rr{grid-template-columns:repeat(8,minmax(0,1fr));row-gap:6px}.rr.hd{display:none}
- .rr .s,.rr .t,.rr .cf{grid-column:1/-1}.rr .t{padding-left:0}.rr .cf{padding:2px 0 0}
- .rr .c{height:44px;align-content:center;position:relative;padding-top:12px}.rr .c::before{content:attr(data-k);position:absolute;top:3px;left:0;right:0;text-align:center;font:400 9px var(--m);color:#CFCBBE}}
-
-/* ---- install ---- */
-.ins{background:var(--blue);color:var(--paper);--fc:var(--paper);--hair:rgba(240,237,228,.4);padding:clamp(64px,10vh,120px) 0 0;position:relative;z-index:2;overflow:hidden}
-.ins .sh .sub{color:var(--paper)}
-.ins .lab b{color:var(--paper)}
-.ins .cmd{margin-top:clamp(36px,6vw,64px);min-height:68px;font-size:clamp(12px,1.7vw,18px);padding-left:26px;width:max-content;max-width:100%;border-radius:16px}
-.ins .cmd code{font-size:inherit}
-.ins .cp{height:52px;min-width:96px;font-size:14px}
-.ins .facts2{margin-top:18px;font:400 12px/1.6 var(--m);max-width:80ch}
-.term{margin-top:clamp(28px,4vw,48px);background:var(--ink);color:#CFCBBE;border-radius:6px;padding:18px 22px;font:400 12.5px/1.8 var(--m);max-width:100%;overflow:hidden}
-.term div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.term b{color:#9AA3FF;font-weight:500}.term .ok{color:#8FE0A8}
-.term small{display:block;margin-top:10px;border-top:1px solid #2B2A25;padding-top:8px;font-size:11px;color:#8D8A7F;white-space:normal}
-.ins .cols{margin-top:clamp(40px,7vw,80px);align-items:start;row-gap:44px}
-.ins .c1{grid-column:1/7}.ins .c2{grid-column:8/13}
-.ins h3{font:500 12px var(--m);letter-spacing:.08em;text-transform:uppercase;padding-bottom:12px;border-bottom:1px solid var(--paper);margin-bottom:0}
-.tree{font:400 13px/1.7 var(--m);margin:0;list-style:none;padding:0}
-.tree li{display:grid;grid-template-columns:minmax(0,15.5rem) minmax(0,1fr);gap:16px;padding:6px 0;border-bottom:1px solid var(--hair)}
-.tree li span:first-child{white-space:pre;overflow:hidden;text-overflow:ellipsis}
-.ag{width:100%;border-collapse:collapse;font-size:14px;line-height:1.4}
-.ag td{padding:9px 0;border-bottom:1px solid var(--hair);vertical-align:baseline}
-.ag td:first-child{font-weight:700;width:9.5rem;padding-right:12px}.ag td:last-child{font:400 12px/1.5 var(--m);word-break:break-all}
-.ins .small{margin-top:14px;font:400 12px/1.6 var(--m)}
-.say{margin-top:clamp(36px,6vw,64px);display:flex;flex-wrap:wrap;gap:20px 32px;align-items:center;justify-content:space-between;border-top:1px solid var(--paper);padding-top:22px}
-.say p{font-weight:700;font-size:clamp(1.2rem,2.3vw,2rem);line-height:1.15;letter-spacing:-.03em;max-width:30ch}
-.say p span{font-family:var(--m);font-weight:500;font-size:.8em;letter-spacing:0;background:var(--ink);padding:.1em .4em;white-space:nowrap}
-.ins .pill{--pb:#12110E;--pf:#F0EDE4;--pa:#F0EDE4;--pc:#12110E}
-.agmq{margin-top:clamp(48px,8vw,96px);border-top:1px solid var(--paper);padding:clamp(12px,1.6vw,20px) 0;font:800 clamp(2rem,5.4vw,5rem)/1 var(--d);letter-spacing:-.04em;text-transform:uppercase;color:transparent;-webkit-text-stroke:1.5px var(--paper)}
-.agmq .mq>span{padding-right:.45em}.agmq .mq i{font-style:normal;-webkit-text-stroke:0;color:var(--paper);padding-right:.45em}
-@media(max-width:900px){.ins .c1,.ins .c2{grid-column:1/-1}.tree li{grid-template-columns:1fr;gap:0}}
-@media(max-width:560px){.ins .cmd{width:100%;padding-left:16px}}
-
-/* ---- footer ---- */
-.ft{background:#08090A;color:#EDEAE0;--fc:var(--paper);--hair:rgba(240,237,228,.18);padding:clamp(72px,10vw,144px) 0 28px;border-top:1px solid #23252A;position:relative;z-index:2}
-.ft .mark{font-weight:800;font-size:clamp(2.6rem,10.4vw,10.4rem);line-height:.86;letter-spacing:-.05em;margin-bottom:clamp(48px,8vw,104px);overflow-wrap:anywhere}
-.ft .mark .acc{color:#8F98FF}
-.ft .cols{row-gap:36px}
-.ft .col{grid-column:span 3}
-.ft h4{font:500 11px var(--m);letter-spacing:.1em;text-transform:uppercase;color:#ADA99D;margin-bottom:14px}
-.ft ul{list-style:none;padding:0}
-.ft li a{display:inline-block;font-size:13px;line-height:19.5px;padding:4px 0;color:#CFCBBE;text-decoration:none;transition:color .3s}
-@media(hover:hover){.ft li a:hover{color:#fff;text-decoration:underline;text-underline-offset:4px}}
-.ft .honest{margin-top:clamp(48px,7vw,88px);padding-top:20px;border-top:1px solid var(--hair);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(16px,2vw,32px);row-gap:12px;font:400 12px/1.65 var(--m);color:#B7B3A7}
-.ft .honest p:first-child{grid-column:1/8}.ft .honest p:last-child{grid-column:9/13}
-@media(max-width:900px){.ft .col{grid-column:span 6}.ft .honest p:first-child,.ft .honest p:last-child{grid-column:1/-1}}
-
-@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}.parts li.on::after{transform:scaleX(1)}}
-.mod .modh{margin-top:clamp(32px,5vw,56px);font:700 18px/1.3 var(--d);letter-spacing:-.01em}.mod code{font:500 12px var(--m)}.mod td:nth-child(n+2){white-space:normal}
-.note,.tdnote,.rubnote,.na,.also,.facts2,.small{font-size:13.5px;line-height:1.6}
-@media(max-width:700px){
-.brand,.gh,.cp,#rp{min-height:44px;display:inline-flex;align-items:center}footer a{display:inline-flex;align-items:center;min-height:44px}}
-.more{margin-top:28px;border-top:1px solid var(--ink)}.more summary{cursor:pointer;padding:16px 0;font:500 14px var(--m);min-height:44px}.more[open] summary{margin-bottom:12px}
+ .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:20px;padding-top:68px}
+ .body{grid-template-columns:1fr}.notes{display:none}.sp{margin:12px}
+ .bar .cap1{display:none}.hd,.edit{grid-template-columns:1fr}.proof{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .gates li{grid-template-columns:36px 30px minmax(0,1fr)}.gates p{grid-column:3}.nav nav a:not(.btn){display:none}
+ .caps{min-height:292px}.lede{margin:16px 0 20px}.small{display:none}.cap h2{font-size:30px}
+}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}html{scroll-behavior:auto}.scene{height:auto}.stage{position:static;height:auto;min-height:100svh}.cap:not(.c0){display:none}}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-
-<header class="nav" id="nav">
-  <a class="brand" href="#top" aria-label="Ady's Design Skill, back to top">Ady's Design Skill</a>
-  <nav aria-label="Primary"><ul>
-    <li><a href="#demos" class="h2" data-roll>Demos</a></li><li><a href="#process" class="h1" data-roll>Process</a></li><li><a href="#ui" class="h1" data-roll>UI kit</a></li><li><a href="#modes" class="h1" data-roll>Modes</a></li><li><a href="#audit" class="h1" data-roll>Audit</a></li><li><a href="#install" data-roll>Install</a></li>
-  </ul></nav>
-  <a class="gh" href="https://github.com/RandomKid24/adys-designskill">GitHub</a>
-  <span class="pg" id="pg"></span>
-</header>
-<span class="vh" id="live" role="status" aria-live="polite"></span>
+<header class="nav"><b>Ady's Design Skill</b><nav aria-label="Primary"><a href="#gates">Gates</a><a href="#demos">Demos</a><a href="#edit">Edit mode</a><a href="https://github.com/RandomKid24/adys-designskill">GitHub</a><a class="btn" href="#install">Install</a></nav></header>
+<span class="live" id="live" role="status" aria-live="polite"></span>
 <main id="main">
 
-<div class="world" id="world">
-<div class="glwrap" aria-hidden="true"><canvas class="gl" id="field"></canvas></div>
-
-<!-- ================= HERO ================= -->
-<section class="hero wrap" id="top" aria-label="Introduction">
-  <div class="g">
-    <div class="tx">
-            <h1 data-split="chars" data-on="load">Sites that<br>don't look<br><em>AI-made.</em></h1>
-      <p class="lede" data-split="lines" data-on="load" data-delay="0.55">It researches real award winners, tears their components apart, then builds your page. Eight gates, and it waits for you at every one.</p>
-      <div class="acts" data-h>
-        <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy="npx github:RandomKid24/adys-designskill" aria-label="Copy install command">Copy</button></div>
-        <a class="pill" href="#demos" style="--pb:#2B3BFF;--pf:#fff;--pa:#12110E;--pc:#F0EDE4"><span class="t">See the demos</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
-      </div>
-      <p class="agents" data-h>MIT, v2.1.0. Claude Code · Codex CLI · Gemini CLI · GitHub Copilot · Cursor · OpenCode · shared .agents. Needs Node 16+.</p>
-    </div>
-    <div class="art" data-h>
-      <div class="rig" id="rig" role="img" aria-label="A small page assembled from the kit's parts: roll-text nav, a masked headline, a contour drawing, a chip row, a pill button and a scrubbed scene track. A bracket steps through each part.">
-        <div class="rg-nav" data-part="roll"><span>Studio</span><span><a href="#demos" tabindex="-1" data-roll>Work</a><a href="#demos" tabindex="-1" data-roll>About</a><a href="#demos" tabindex="-1" data-roll>Contact</a></span></div>
-        <div class="rg-h" data-part="mask" id="rgh">Your page.</div>
-        <div class="rg-art" data-part="shader"><svg viewBox="0 0 200 200" preserveAspectRatio="xMidYMid slice" id="rgsvg"></svg></div>
-        <div class="rg-chips chips" data-part="chip"><span class="chip">13px</span><span class="chip">64px radius</span><span class="chip">7% tint</span></div>
-        <div class="rg-pill" data-part="pill"><span class="pill" style="--pb:#12110E;--pf:#F0EDE4;--pa:#2B3BFF;--pc:#fff"><span class="t">Open</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></span></div>
-        <div class="rg-sc" data-part="scene"><i></i><span>scene 0 to 1</span></div>
-        <span class="scan" id="scan"></span>
-      </div>
-      <ol class="parts" id="parts" aria-hidden="true">
-        <li><b>01</b>Roll text, Casa Momo</li><li><b>02</b>Masked rise, Motion.split</li><li><b>03</b>Field, Motion.shader</li><li><b>04</b>Chip, Casa Momo</li><li><b>05</b>Split pill, Delta Cafés</li><li><b>06</b>Scene, Motion.scene</li>
-      </ol>
-    </div>
+<!-- ============ SCENE: the audit (hero) ============ -->
+<section class="scene" id="scene" aria-label="The audit, shown on a generic AI page">
+ <div class="stage" id="stage" data-step="0">
+  <div class="caps">
+   <div class="cap c0">
+    <h1 aria-label="AI pages fail the same 11 checks."><span class="rise"><span>AI pages</span></span><span class="rise"><span>fail the same</span></span><span class="rise"><span>11 checks.</span></span></h1>
+    <p class="lede">A skill for coding agents. It researches, builds and audits, and it will not say done until the audit passes.</p>
+    <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div>
+    <p class="small">Claude Code · Codex · Gemini · Copilot · Cursor · OpenCode. Scroll to watch it run.</p>
+   </div>
+   <div class="cap c1"><h2>It opens the page in a real browser and runs the checks.</h2><p class="lede">Every red mark is a real check id from <span class="mono">audit.mjs</span>.</p></div>
+   <div class="cap c2"><h2>Three tells block delivery.</h2><p class="lede">The agent has to fix the page, never the check.</p></div>
+   <div class="cap c3"><h2>0 of 11. Now it can say done.</h2><p class="lede">Same product, specific copy, a real hierarchy.</p><div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div></div>
   </div>
+
+  <figure class="fig" id="fig">
+   <figcaption class="bar"><span class="cap1" id="ft">[ fig. 1 — specimen: typical AI output ]</span><span class="ctr" aria-hidden="true">tells <b id="n">0</b>/11</span><span class="vd" id="vd" aria-hidden="true">idle</span>
+    <span class="tg" role="group" aria-label="Show"><button type="button" data-show="before" aria-pressed="false">Before</button><button type="button" data-show="after" aria-pressed="false">After</button></span></figcaption>
+   <div class="body">
+    <div class="sp" id="sp" aria-hidden="true">
+     <div class="in" id="in">
+      <img class="lay" src="docs/specimen-generic.png" width="1280" height="800" alt="">
+      <div class="lay new" id="new"><div class="nn"><b>Nova</b><span><i style="font-style:normal">Notes</i><i style="font-style:normal">Pricing</i><i style="font-style:normal">Docs</i></span></div>
+       <div class="nh">Nova writes your meeting notes.</div><div class="ns">Join the call. Nova listens, then posts the action items to Slack before you hang up.</div><div class="nb">Try it on one meeting</div>
+       <div class="nt"><p><span>Action item</span><span>Owner</span></p><p><span>Send pricing to Dana</span><span>Priya</span></p><p><span>Book the Pune offsite</span><span>Sam</span></p><p><span>Fix the invoice export</span><span>Lee</span></p></div>
+       <div class="nf">[ fig. — 3 items from a 25 min call ]</div></div>
+     </div>
+     <div class="mks" id="mks"></div><i class="scan" id="scan"></i><div class="stamp" id="stamp"></div>
+    </div>
+    <ol class="notes" id="notes" aria-hidden="true"></ol>
+   </div>
+  </figure>
+ </div>
 </section>
 
-<div class="tk" aria-hidden="true"><div data-marquee data-speed="70"><span>Research</span><i>●</i><span>Teardown</span><i>●</i><span>Build</span><i>●</i><span>Verify</span><i>●</i></div></div>
-<div class="wrap" style="background:var(--paper)"><div class="facts" aria-label="The process in numbers">
-  <div><b data-count="8">8</b><span>gates, the agent waits for you at each</span></div>
-  <div><b data-count="6" data-suf="+">6+</b><span>real sites opened and rated per brief</span></div>
-  <div><b data-count="1">1</b><span>teardown row per component, or no build</span></div>
-  <div><b data-count="7">7</b><span>agents supported</span></div>
-</div></div>
-
-<!-- ================= DEMOS ================= -->
-<section class="demos" id="demos" aria-labelledby="demos-h">
-<div class="wrap">
-  <div class="dm-top">
-    <div><p class="lab"><b>01</b> Demos</p><h2 id="demos-h">Four pages. One process.</h2></div>
-    <p class="vh">Each stage loads its demo live, one at a time, behind a poster screenshot.</p>
-    <p class="dm-cnt" aria-hidden="true"><span class="odo"><span class="col" id="odo"><span>01</span><span>02</span><span>03</span><span>04</span></span></span><small>/ 04</small></p>
-    <div class="tabs" id="tabs" role="group" aria-label="Choose a demo"><button type="button" data-i="0" aria-current="true"><span>01</span>Meridian Atlas</button><button type="button" data-i="1" aria-current="false"><span>02</span>Ledger &amp; Co</button><button type="button" data-i="2" aria-current="false"><span>03</span>Pip &amp; Pepper</button><button type="button" data-i="3" aria-current="false"><span>04</span>BeForth</button></div>
-    <div class="rail" aria-hidden="true"><i id="dmrail"></i></div>
-  </div>
-  <div class="stages" id="stages">
-<article class="stage on" data-i="0" aria-labelledby="d0"><div class="stx"><p class="tag m"><span style="--i:0">01 / 04 · Maps</span></p><h3 id="d0" class="m"><span style="--i:1">Meridian Atlas</span></h3><p class="one m"><span style="--i:2">The sheet itself: an expedition-map brand, paper and vermilion, serif with mono. Contours are the whole page.</span></p><div class="m pl"><div style="--i:7"><a class="pill" href="samples/meridian-atlas.html"><span class="t">Open full demo</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div></div></div><div class="winwrap"><figure class="win" style="margin:0"><div class="bar"><span class="fn">samples/meridian-atlas.html</span><span class="st"><b>poster</b><b>live</b></span></div><i class="ldbar"></i><div class="vp" style="--ph:#E7E0D0" data-src="samples/meridian-atlas.html"><img class="poster" src="docs/showcase-meridian.jpg" alt="Meridian Atlas, screenshot of the page after its loader" width="1280" height="800" decoding="async"><a class="hit" href="samples/meridian-atlas.html" tabindex="-1" aria-hidden="true"></a></div></figure><p class="cap"><span>Shown: the cover.</span><span>Scroll the full demo for the route.</span></p></div></article>
-<article class="stage" data-i="1" aria-labelledby="d1"><div class="stx"><p class="tag m"><span style="--i:0">02 / 04 · Bookkeeping</span></p><h3 id="d1" class="m"><span style="--i:1">Ledger &amp; Co</span></h3><p class="one m"><span style="--i:2">The engraver's bench: private books for small studios. Green and brass, editorial serif, set like a ledger page.</span></p><div class="m pl"><div style="--i:7"><a class="pill" href="samples/ledger-and-co.html"><span class="t">Open full demo</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div></div></div><div class="winwrap"><figure class="win" style="margin:0"><div class="bar"><span class="fn">samples/ledger-and-co.html</span><span class="st"><b>poster</b><b>live</b></span></div><i class="ldbar"></i><div class="vp" style="--ph:#EBE7DB" data-src="samples/ledger-and-co.html"><img class="poster" src="docs/showcase-ledger.jpg" alt="Ledger &amp; Co, screenshot of the page after its loader" width="1280" height="800" decoding="async"><a class="hit" href="samples/ledger-and-co.html" tabindex="-1" aria-hidden="true"></a></div></figure><p class="cap"><span>Shown: the cover.</span><span>Scroll the full demo for the entries.</span></p></div></article>
-<article class="stage" data-i="2" aria-labelledby="d2"><div class="stx"><p class="tag m"><span style="--i:0">03 / 04 · Snacks</span></p><h3 id="d2" class="m"><span style="--i:1">Pip &amp; Pepper</span></h3><p class="one m"><span style="--i:2">Print becomes pack: loud colour blocks, a heavy grotesk, and a press room where halftone dots print the bag.</span></p><div class="m pl"><div style="--i:7"><a class="pill" href="samples/pip-and-pepper.html"><span class="t">Open full demo</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div></div></div><div class="winwrap"><figure class="win" style="margin:0"><div class="bar"><span class="fn">samples/pip-and-pepper.html</span><span class="st"><b>poster</b><b>live</b></span></div><i class="ldbar"></i><div class="vp" style="--ph:#F4DEBE" data-src="samples/pip-and-pepper.html"><img class="poster" src="docs/showcase-pip.jpg" alt="Pip &amp; Pepper, screenshot of the page after its loader" width="1280" height="800" decoding="async"><a class="hit" href="samples/pip-and-pepper.html" tabindex="-1" aria-hidden="true"></a></div></figure><p class="cap"><span>Shown: the cover.</span><span>Scroll the full demo for the flavour run.</span></p></div></article>
-<article class="stage" data-i="3" aria-labelledby="d3"><div class="stx"><p class="tag m"><span style="--i:0">04 / 04 · <span class="chip">Worked example</span></span></p><h3 id="d3" class="m"><span style="--i:1">BeForth</span></h3><p class="one m"><span style="--i:2">A real brand with a custom concept: the name reads BEFOR(E to TH), scattered cells becoming one system.</span></p><div class="m pl"><div style="--i:7"><a class="pill" href="samples/beforth.html"><span class="t">Open full demo</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div></div></div><div class="winwrap"><figure class="win" style="margin:0"><div class="bar"><span class="fn">samples/beforth.html#s=2</span><span class="st"><b>poster</b><b>live</b></span></div><i class="ldbar"></i><div class="vp" style="--ph:#231F20" data-src="samples/beforth.html#s=2"><img class="poster" src="docs/showcase-beforth.jpg" alt="BeForth, screenshot of the page after its loader" width="1280" height="800" decoding="async"><a class="hit" href="samples/beforth.html" tabindex="-1" aria-hidden="true"></a></div></figure><p class="cap"><span>Shown: scene 2 of 3, paused.</span><span>The full demo plays through, then redirects.</span></p></div></article>
-  </div>
-</div>
-</section>
-</div><!-- /world -->
-
-<!-- ================= PROCESS ================= -->
-<section class="proc" id="process" aria-labelledby="proc-h">
-  <div class="wrap">
-    <span class="pc-bg" aria-hidden="true" id="pcbg">process</span>
-    <div class="pc-top"><p class="lab"><b>02</b> Process</p><h2 id="proc-h">Eight gates. No skipping.</h2>
-      <p class="sub">Each phase ends with a gate. Nothing gets built until you approve the storyboard.</p></div>
-    <div class="pc-main"><div class="pc-num" aria-hidden="true" id="pcnum"><span class="on"><i>00</i></span><span><i>01</i></span><span><i>1b</i></span><span><i>02</i></span><span><i>03</i></span><span><i>04</i></span><span><i>05</i></span><span><i>06</i></span></div><div class="pc-body" id="phs">
-<article class="ph on" id="p00" data-i="0"><p class="k m"><span style="--i:0">Phase 00</span></p><h3 class="m"><span style="--i:1">Understand</span></h3><p class="m"><span style="--i:2">Works out what you are really making, for whom, and what a visitor should do.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You confirm the brief, or correct it.</span></div></div></article>
-<article class="ph" id="p01" data-i="1"><p class="k m"><span style="--i:0">Phase 01</span></p><h3 class="m"><span style="--i:1">Research and rate</span></h3><p class="m"><span style="--i:2">Opens and scrolls at least six real sites from at least three sources, then rates each out of 40 on eight criteria, with relevance, confidence, one thing to borrow and one to avoid.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You pick the references, or say go with its picks.</span></div></div></article>
-<article class="ph" id="p1b" data-i="2"><p class="k m"><span style="--i:0">Phase 1b</span></p><h3 class="m"><span style="--i:1">Component teardown</span></h3><p class="m"><span style="--i:2">For every component it plans to use, it runs teardown.js on the live reference (DOM layers, every CSS rule including :hover, keyframes) and records the motion with probe-motion.mjs.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You confirm the teardown table, with its values and hover shots.</span></div></div></article>
-<article class="ph" id="p02" data-i="3"><p class="k m"><span style="--i:0">Phase 02</span></p><h3 class="m"><span style="--i:1">Read the brand</span></h3><p class="m"><span style="--i:2">Tokens come from evidence: computed styles, from your design doc first and your live site second.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You confirm the token table, the brand rules and the facts it may state.</span></div></div></article>
-<article class="ph" id="p03" data-i="4"><p class="k m"><span style="--i:0">Phase 03</span></p><h3 class="m"><span style="--i:1">Concept</span></h3><p class="m"><span style="--i:2">One object that transforms, built from the brand's own shapes, plus a visual language for every small thing.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You choose a concept, or merge two.</span></div></div></article>
-<article class="ph" id="p04" data-i="5"><p class="k m"><span style="--i:0">Phase 04</span></p><h3 class="m"><span style="--i:1">Storyboard</span></h3><p class="m"><span style="--i:2">A timeline of about three moments with the exact copy, any redirect, the reduced-motion version and the narrow-screen layout.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You approve the storyboard and copy. Nothing is built until now.</span></div></div></article>
-<article class="ph" id="p05" data-i="6"><p class="k m"><span style="--i:0">Phase 05</span></p><h3 class="m"><span style="--i:1">Build</span></h3><p class="m"><span style="--i:2">One index.html from starter.html and the kit, with the motion layer on every page.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>It tells you the page is built. It does not yet claim it works.</span></div></div></article>
-<article class="ph" id="p06" data-i="7"><p class="k m"><span style="--i:0">Phase 06</span></p><h3 class="m"><span style="--i:1">Verify and self-rate</span></h3><p class="m"><span style="--i:2">Frame sequences with capture.mjs (load, idle, real wheel scroll), frozen scenes and a 1440 by 900 check, then the page is rated with the same rubric as its references.</span></p><div class="m"><div class="gate" style="--i:4"><b>GATE</b><span>You see the self-rating, the evidence, and plainly what it could not verify.</span></div></div></article>
-    </div></div>
-    <div class="pc-rail" id="pcrail" role="group" aria-label="Jump to a phase"><i class="pf" id="pcpf"></i><button type="button" data-i="0"><b>00</b>Understand</button><button type="button" data-i="1"><b>01</b>Research and rate</button><button type="button" data-i="2"><b>1b</b>Component teardown</button><button type="button" data-i="3"><b>02</b>Read the brand</button><button type="button" data-i="4"><b>03</b>Concept</button><button type="button" data-i="5"><b>04</b>Storyboard</button><button type="button" data-i="6"><b>05</b>Build</button><button type="button" data-i="7"><b>06</b>Verify and self-rate</button></div>
-  </div>
+<!-- ============ GATES ============ -->
+<section class="sec" id="gates" aria-labelledby="g-h">
+ <div class="hd"><h2 id="g-h">Eight gates. It waits at each.</h2><p>No gate, no build.</p></div>
+ <ol class="gates" id="gatelist">
+  <li><span class="n">00</span><span class="tick" aria-hidden="true"></span><h3>Brief</h3><p>Who it is for, the one action.</p></li>
+  <li><span class="n">01</span><span class="tick" aria-hidden="true"></span><h3>Research</h3><p>Six real sites opened and rated.</p></li>
+  <li><span class="n">1b</span><span class="tick" aria-hidden="true"></span><h3>Teardown</h3><p>Measured, not remembered.</p></li>
+  <li><span class="n">02</span><span class="tick" aria-hidden="true"></span><h3>Brand</h3><p>Real tokens, allowed facts.</p></li>
+  <li><span class="n">03</span><span class="tick" aria-hidden="true"></span><h3>Concept</h3><p>Three directions, you pick.</p></li>
+  <li><span class="n">04</span><span class="tick" aria-hidden="true"></span><h3>Storyboard</h3><p>Copy approved before code.</p></li>
+  <li><span class="n">05</span><span class="tick" aria-hidden="true"></span><h3>Build</h3><p>From the starter or your code.</p></li>
+  <li><span class="n">06</span><span class="tick" aria-hidden="true"></span><h3>Verify</h3><p>Audit, frames, honest gaps.</p></li>
+ </ol>
 </section>
 
-
-
-
-
-<!-- ================= INSTALL ================= -->
-
-<!-- ================= UI KIT ================= -->
-<section class="uis" id="ui" aria-labelledby="ui-h">
-  <div class="wrap">
-    <div class="sh"><p class="lab"><b>03</b> UI kit</p>
-      <div class="row"><h2 id="ui-h" data-split="words">Same 24 components. Six different products.</h2><p class="sub" data-in>Pick a style. Same components, a different product.</p></div></div>
-    <div class="grid">
-      <ul class="picks" id="uipicks" aria-label="Choose a style preset">
-        <li><button type="button" data-s="precision" aria-pressed="true"><b>Precision</b><i>6px · 32px · 1px</i><span>The default.</span></button></li>
-        <li><button type="button" data-s="editorial" aria-pressed="false"><b>Editorial</b><i>0px · 36px · 1px</i><span>Publishing, research, luxury.</span></button></li>
-        <li><button type="button" data-s="soft" aria-pressed="false"><b>Soft</b><i>12px · 44px · 1.5px</i><span>Consumer, wellness, onboarding.</span></button></li>
-        <li><button type="button" data-s="brutal" aria-pressed="false"><b>Brutal</b><i>0px · 36px · 2px</i><span>Creative tools and indie brands.</span></button></li>
-        <li><button type="button" data-s="dense" aria-pressed="false"><b>Dense</b><i>3px · 28px · 1px</i><span>Ops consoles, trading, logistics tables.</span></button></li>
-        <li><button type="button" data-s="civic" aria-pressed="false"><b>Civic</b><i>0px · 44px · 2px</i><span>Government, health, forms for everyone.</span></button></li>
-      </ul>
-      <figure class="shot">
-        <img id="uishot" src="docs/ui-precision.jpg" width="1280" height="754" alt="The Orders screen built from the kit in the Precision style: sidebar, tabs, filter chips and a data table.">
-        <figcaption><span id="uicap">Precision · light theme · the same Orders screen in every style</span><a href="skill/adys-design-skill/examples/ui-lab.html">Open the live lab</a></figcaption>
-      </figure>
-    </div>
-    <div class="nums">
-      <div><b>24</b><span>components, each with rest, hover, focus, press and disabled shown</span></div>
-      <div><b>12</b><span>style and theme combinations, every one with 0 of 68 contrast pairs failing</span></div>
-      <div><b>6</b><span>variables re-skin any preset: ground, ink, accent, on-accent and two font stacks</span></div>
-    </div>
-  </div>
+<!-- ============ DEMOS ============ -->
+<section class="sec" id="demos" style="padding-top:0" aria-labelledby="d-h">
+ <div class="hd"><h2 id="d-h">Four demos. 0 hard fails.</h2><p>Each one passed the same audit.</p></div>
+ <div class="proof">
+  <a href="samples/meridian-atlas.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3a — meridian atlas ]</span></figcaption><img src="docs/showcase-meridian.jpg" width="1280" height="800" loading="lazy" alt="Meridian Atlas demo: expedition map page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
+  <a href="samples/ledger-and-co.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3b — ledger &amp; co ]</span></figcaption><img src="docs/showcase-ledger.jpg" width="1280" height="800" loading="lazy" alt="Ledger and Co demo: bookkeeping page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
+  <a href="samples/pip-and-pepper.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3c — pip &amp; pepper ]</span></figcaption><img src="docs/showcase-pip.jpg" width="1280" height="800" loading="lazy" alt="Pip and Pepper demo: snack packaging page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
+  <a href="samples/beforth.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3d — beforth, redirect ]</span></figcaption><img src="docs/showcase-beforth.jpg" width="1280" height="800" loading="lazy" alt="BeForth redirect intro"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
+ </div>
 </section>
 
-<!-- ================= MODES / UI EDIT ================= -->
-<section class="aud mod" id="modes" aria-labelledby="mo-h">
-  <div class="wrap">
-    <div class="sh"><p class="lab"><b>04</b> Modes</p>
-      <div class="row"><h2 id="mo-h" data-split="words">Also edits what you already built.</h2><p class="sub" data-in>Restyle one component or all of them. Tokens first, then a before and after diff.</p></div></div>
-    <div class="tw" tabindex="0" role="region" aria-label="The five modes, scrolls sideways on small screens">
-    <table>
-      <thead><tr><th scope="col">You say</th><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead>
-      <tbody>
-        <tr><td>A landing page, campaign or portfolio</td><td class="v">P</td><td>Gated phases, motion layer, audit before delivery</td></tr>
-        <tr><td>An intro that redirects to my site</td><td class="v">R</td><td>Skip, Esc, no-JS refresh checked by the audit</td></tr>
-        <tr><td>New UI components or a dashboard</td><td class="v">U</td><td>24 components, six style presets</td></tr>
-        <tr><td>Restyle existing components, one or all</td><td class="v">U-edit</td><td>Inventory, tokens first, diff flags collateral changes</td></tr>
-        <tr><td>My site is React or Next.js</td><td class="v">any</td><td>Server vs client rules, tested redirect hook</td></tr>
-      </tbody>
-    </table></div>
-    <h3 class="modh">Before and after on a test page</h3>
-    <div class="tw" tabindex="0" role="region" aria-label="Before and after of a UI edit, scrolls sideways on small screens">
-    <table>
-      <thead><tr><th scope="col">Measured</th><th scope="col">Before</th><th scope="col">After</th></tr></thead>
-      <tbody>
-        <tr><td>Control heights in use</td><td>22, 27, 29, 37, 42 px</td><td class="v">36 px</td></tr>
-        <tr><td>Controls with no hover or focus change</td><td>9 of 9</td><td class="v">0</td></tr>
-        <tr><td>Audit hard fails (<code>--type app</code>)</td><td>5</td><td class="v">3</td></tr>
-      </tbody>
-    </table></div>
-    <p class="note">Left over: missing h1, placeholder-only fields, unnamed buttons. Those need markup changes, so it asks first. Not verified: a production app, a live Next.js build.</p>
-  </div>
+<!-- ============ EDIT MODE ============ -->
+<section class="sec" id="edit" style="padding-top:0" aria-labelledby="e-h">
+ <div class="hd"><h2 id="e-h">It also fixes what you already built.</h2><p>Say "restyle our buttons". It measures first, then diffs.</p></div>
+ <div class="edit">
+  <figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 4 — a small test page, not a customer app ]</span></figcaption>
+   <div class="cmp" id="cmp" style="--x:50%"><img src="docs/uiedit-before.jpg" width="1350" height="705" alt="Test page before: buttons and inputs in five different heights"><div class="a"><img src="docs/uiedit-after.jpg" width="1350" height="705" alt="Test page after: every control the same height with focus rings"></div><span class="lb l">before</span><span class="lb r">after</span><i class="hdl"></i>
+    <input type="range" min="0" max="100" value="50" aria-label="Compare before and after" id="cmpr"></div></figure>
+  <div class="nums"><div><b>5 <i>→ 1</i></b><span>control heights in use</span></div><div><b>9 <i>→ 0</i></b><span>controls with no hover or focus change</span></div><div><b>5 <i>→ 3</i></b><span>audit hard fails. The rest need markup, so it asks first.</span></div></div>
+ </div>
 </section>
 
-<!-- ================= AUDIT ================= -->
-<section class="aud" id="audit" aria-labelledby="au-h">
-  <div class="wrap">
-    <div class="sh"><p class="lab"><b>05</b> Audit</p>
-      <div class="row"><h2 id="au-h" data-split="words">Nothing ships on a skim.</h2><p class="sub" data-in>A real browser measures every page. A hard failure blocks delivery.</p></div></div>
-    <div class="tw" tabindex="0" role="region" aria-label="Audit results table, scrolls sideways on small screens">
-    <table>
-      <thead><tr><th scope="col">Page</th><th scope="col">Verdict</th><th scope="col">Hard fails</th><th scope="col">AI tells</th><th scope="col">Transfer</th><th scope="col">LCP</th><th scope="col">Load CLS</th><th scope="col">WebGL</th><th scope="col">Loader</th></tr></thead>
-      <tbody>
-        <tr><td>Meridian Atlas</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.17 MB</td><td>1700 ms</td><td>0.000</td><td>1</td><td>none</td></tr>
-        <tr><td>Ledger &amp; Co</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.15 MB</td><td>2548 ms</td><td>0.001</td><td>1</td><td>none</td></tr>
-        <tr><td>Pip &amp; Pepper</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.16 MB</td><td>1648 ms</td><td>0.000</td><td>1</td><td>none</td></tr>
-        <tr><td>BeForth</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.06 MB</td><td>1528 ms</td><td>0.000</td><td>0</td><td>none</td></tr>
-        <tr><td>UI lab (app mode)</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.05 MB</td><td>1216 ms</td><td>0.000</td><td>0</td><td>none</td></tr>
-        <tr><td>This page</td><td class="v warn">WARN</td><td>0</td><td>0 / 11</td><td>0.87 MB</td><td>1648 ms</td><td>0.000</td><td>1</td><td>none</td></tr>
-      </tbody>
-    </table></div>
-    <p class="note"><b>WARN</b> means no hard check failed. Not verified: real GPU, Safari, Firefox, a phone, a screen reader.</p>
-  </div>
-</section>
-
-<section class="ins" id="install" aria-labelledby="ins-h">
-  <div class="wrap">
-    <div class="sh"><p class="lab"><b>06</b> Install</p>
-      <div class="row"><h2 id="ins-h" data-split="chars">One command.</h2><p class="sub" data-in>Copies the skill into every agent it finds. Restart your agent.</p></div></div>
-    <div class="cmd" data-in><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy="npx github:RandomKid24/adys-designskill" aria-label="Copy install command">Copy</button></div>
-    <p class="facts2">Needs Node 16+.</p>
-    <div class="term" data-in data-stagger aria-label="Shape of the installer's output">
-      <div><b>$</b> npx github:RandomKid24/adys-designskill</div>
-      <div>installed Claude Code  ~/.claude/skills/adys-design-skill</div>
-      <div>installed Codex CLI  ~/.codex/skills/adys-design-skill</div>
-      <div>installed Cursor  ~/.cursor/skills/adys-design-skill</div>
-      <div>&nbsp;</div>
-      <div class="ok">Done. In your agent say: "use adys design skill to create &lt;your page&gt;"</div>
-      <small>The shape of the output, from <code>bin/cli.js</code>: one "installed" line per agent it finds (three shown), then the Done line. The installer prints full paths; ~ stands for your home folder.</small>
-    </div>
-
-    <details class="more"><summary>What it installs, options and agents</summary><div class="g cols">
-      <div class="c1" data-in>
-        <h3>What it installs</h3>
-        <ul class="tree" aria-label="Installed files">
-          <li><span>adys-design-skill/SKILL.md</span><span>a 5 KB router: modes, rules, which file to read next</span></li>
-          <li><span>  phases/</span><span>discover, design, build, verify: read only when you reach them</span></li>
-          <li><span>  references/</span><span>rubric, measured patterns, motion recipes</span></li>
-          <li><span>  templates/starter.html</span><span>the configurable starting page</span></li>
-          <li><span>  templates/kit.css, kit.js</span><span>pill, roll text, chip, grain, parallax</span></li>
-          <li><span>  templates/motion.css, motion.js</span><span>Lenis + GSAP recipes: split text, masks, pinned scenes</span></li>
-          <li><span>  templates/shaders.js</span><span>contour, guilloche and halftone WebGL fields</span></li>
-          <li><span>  templates/teardown.js</span><span>the probe for a live component's DOM and CSS</span></li>
-          <li><span>  templates/ui-inspect.mjs, ui-diff.mjs</span><span>inventory existing components, then diff before and after</span></li>
-          <li><span>  templates/rate.mjs, useRedirectIntro.js</span><span>weighted self-rating; a React redirect hook</span></li>
-          <li><span>  templates/probe-motion.mjs</span><span>records how an element really moves</span></li>
-          <li><span>  templates/capture.mjs</span><span>frame sequences: load, idle, wheel scroll</span></li>
-          <li><span>  examples/</span><span>motion-lab.html and the BeForth example</span></li>
-        </ul>
-        <h3 style="margin-top:36px">Options, added after the command</h3>
-        <ul class="tree" aria-label="Install options">
-          <li><span>list</span><span>show which agents were found</span></li>
-          <li><span>--all</span><span>install for every agent, found or not</span></li>
-          <li><span>--agent claude</span><span>one agent only</span></li>
-          <li><span>--project</span><span>into ./ for this project only</span></li>
-          <li><span>uninstall</span><span>remove it again</span></li>
-        </ul>
-      </div>
-      <div class="c2" data-in data-delay=".1">
-        <h3>Supported agents</h3>
-        <table class="ag"><tbody>
-          <tr><td>Claude Code</td><td>~/.claude/skills/adys-design-skill</td></tr>
-          <tr><td>Codex CLI</td><td>~/.codex/skills/adys-design-skill</td></tr>
-          <tr><td>Gemini CLI</td><td>~/.gemini/skills/adys-design-skill</td></tr>
-          <tr><td>GitHub Copilot</td><td>~/.copilot/skills/adys-design-skill</td></tr>
-          <tr><td>Cursor</td><td>~/.cursor/skills/adys-design-skill</td></tr>
-          <tr><td>OpenCode</td><td>~/.config/opencode/skills/adys-design-skill</td></tr>
-          <tr><td>Shared agents</td><td>~/.agents/skills/adys-design-skill</td></tr>
-        </tbody></table>
-        <p class="small">An agent that reads a different folder is not covered. Copy <code>skill/adys-design-skill</code> there by hand.</p>
-      </div>
-    </div>
-
-    </details>
-    <div class="say" data-in><p>Then tell your agent <span>use adys design skill</span> to create my page.</p>
-      <a class="pill" href="https://github.com/RandomKid24/adys-designskill"><span class="t">View on GitHub</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div>
-  </div>
-  <div class="agmq" aria-hidden="true"><div data-marquee data-speed="55"><span>Claude Code</span><i>●</i><span>Codex CLI</span><i>●</i><span>Gemini CLI</span><i>●</i><span>Copilot</span><i>●</i><span>Cursor</span><i>●</i><span>OpenCode</span><i>●</i><span>.agents</span><i>●</i></div></div>
+<!-- ============ INSTALL ============ -->
+<section class="inst" id="install" aria-labelledby="i-h">
+ <h2 id="i-h">One command.</h2>
+ <div class="cmd"><code><b>$</b>npx github:RandomKid24/adys-designskill</code><button class="cp" type="button" data-copy aria-label="Copy install command">Copy</button></div>
+ <p class="small">Needs Node 16+. Installs into every agent it finds, then restart your agent and say "use adys design skill".</p>
+ <div class="foot"><p style="margin:0;max-width:64ch">Built by an AI agent using this skill's own process. Demo brands are fictional. Not verified: real GPU timing, Safari, Firefox, a phone.</p>
+  <nav aria-label="Links"><a href="https://github.com/RandomKid24/adys-designskill">GitHub</a><a href="https://github.com/RandomKid24/adys-designskill/blob/main/CHANGELOG.md">Changelog</a><a href="docs/briefs/showcase.md">How this page was made</a><a href="https://github.com/RandomKid24/adys-designskill/blob/main/LICENSE">MIT</a></nav></div>
 </section>
 </main>
 
-<!-- ================= FOOTER ================= -->
-<footer class="ft">
-  <div class="wrap">
-    <p class="mark" aria-label="Ady's Design Skill" id="ftmark"><span class="mk" data-split="chars" aria-hidden="false">Ady's Design</span> <span class="acc" data-split="chars">Skill</span></p>
-    <div class="g cols">
-      <nav class="col" aria-label="Project"><h4>Project</h4><ul>
-        <li><a href="https://github.com/RandomKid24/adys-designskill">GitHub repository</a></li>
-        <li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/README.md">README</a></li>
-        <li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/skill/adys-design-skill/SKILL.md">SKILL.md</a></li>
-        <li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/skill/adys-design-skill/references/site-rating-rubric.md">Rating rubric</a></li>
-        <li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/skill/adys-design-skill/references/motion-recipes.md">Motion recipes</a></li>
-        <li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/skill/adys-design-skill/references/awwwards-patterns.md">Measured patterns</a></li></ul></nav>
-      <nav class="col" aria-label="Demos"><h4>Demos</h4><ul>
-        <li><a href="samples/meridian-atlas.html">Meridian Atlas</a></li><li><a href="samples/ledger-and-co.html">Ledger &amp; Co</a></li><li><a href="samples/pip-and-pepper.html">Pip &amp; Pepper</a></li><li><a href="samples/beforth.html">BeForth (worked example)</a></li></ul></nav>
-      <nav class="col" aria-label="On this page"><h4>On this page</h4><ul>
-        <li><a href="#demos">Demos</a></li><li><a href="#process">Process</a></li><li><a href="#ui">UI kit</a></li><li><a href="#modes">Modes</a></li><li><a href="#audit">Audit</a></li><li><a href="#install">Install</a></li></ul></nav>
-      <div class="col"><h4>Licence</h4><ul><li><a href="https://github.com/RandomKid24/adys-designskill/blob/main/LICENSE">MIT</a></li></ul></div>
-    </div>
-    <div class="honest">
-      <p>The research behind the skill was done by the AI agent that built it, not a panel; details are in the repo. Demo brands are fictional; BeForth is the author's own.</p>
-      <p>Not verified: real GPU timing, touch devices, browsers other than Chrome. Hosting is not set up: this page runs from a file or any static host.</p>
-    </div>
-  </div>
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
-<script src="skill/adys-design-skill/templates/motion.js"></script>
-<script src="skill/adys-design-skill/templates/shaders.js"></script>
 <script>
 (function(){
-"use strict";
-var M=window.Motion||{RM:true,ok:false},gs=window.gsap,ST=window.ScrollTrigger,RM=!!M.RM,OK=!!M.ok&&!RM,
- NARROW=innerWidth<761,PIN=OK&&!NARROW,root=document.documentElement;
-function $(i){return document.getElementById(i)}
-function $$(s,r){return[].slice.call((r||document).querySelectorAll(s))}
-if(PIN)root.classList.add("pin");
-function go(t){if(M.lenis)M.lenis.scrollTo(t,{duration:1.6,easing:function(x){return 1-Math.pow(1-x,4)}});else if(typeof t==="number")scrollTo(0,t);else t.scrollIntoView()}
-/* the stacked layout (phones, reduced motion, no GSAP) reveals each stage and phase as it arrives */
-if(!PIN)$$(".stage,.ph").forEach(function(e){e.setAttribute("data-in","")});
-
-/* ---------- kit: pill internals (bg layer + ghost arrow) and roll text letters ---------- */
-$$(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
- var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}
- var t=p.querySelector(".t");if(t)t.dataset.roll=1});
-$$("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
- e.innerHTML='<span class="roll"><span class="vh">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});
-
-/* ---------- copy buttons ---------- */
-$$("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t=b.dataset.copy,done=function(){b.textContent="Copied";b.classList.add("ok");$("live").textContent="Install command copied to clipboard";setTimeout(function(){b.textContent="Copy";b.classList.remove("ok");$("live").textContent=""},1800)},
- fb=function(){var a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();try{document.execCommand("copy")}catch(e){}a.remove();done()};
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done,fb);else fb()})});
-
-
-/* ---------- UI kit chooser: swaps the poster, one pressed button at a time ---------- */
-(function(){var box=$("uipicks");if(!box)return;var img=$("uishot"),cap=$("uicap"),ALT={precision:"Precision: 6px controls, hairline rings, teal accent",editorial:"Editorial: serif text, sharp corners, ink-black primary button",soft:"Soft: rounded pill buttons, 44px controls, warm ground",brutal:"Brutal: two-pixel ink borders and hard offset shadows",dense:"Dense: 28px controls and tight table rows",civic:"Civic: large 18px text, thick borders, strong contrast"};
- $$("button",box).forEach(function(b){b.addEventListener("click",function(){var s=b.dataset.s;$$("button",box).forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
-  img.src="docs/ui-"+s+".jpg";img.alt="The Orders screen built from the kit. "+ALT[s];cap.textContent=s.charAt(0).toUpperCase()+s.slice(1)+" · light theme · the same Orders screen in every style"})})})();
-
-/* ---------- demo windows: the 1440x900 frame is scaled to its viewport ---------- */
-var vps=$$(".vp");
-function fit(){vps.forEach(function(v){var w=v.getBoundingClientRect().width;if(w)v.style.setProperty("--sc",(w/1440).toFixed(4))})}
-if(window.ResizeObserver){var ro=new ResizeObserver(fit);vps.forEach(function(v){ro.observe(v)})}else addEventListener("resize",fit);fit();
-
-/* ---------- signature object: ONE WebGL field (own GLSL) that morphs between the four demo worlds ----------
-   0 contour terrain (Meridian Atlas), 1 guilloche engraving (Ledger and Co), 2 halftone print (Pip and Pepper), 3 lettered cells (BeForth).
-   uMorph moves between worlds with a sweeping front (left to right), uInv flips paper to ink for the demos chapter.
-   Idle: the contour drifts, the accent index line wanders. Hairlines only, no glow. */
-var FRAG=[
-"float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
-"float vnoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}",
-"float fbm(vec2 p){float a=.55,s=0.;for(int i=0;i<4;i++){s+=a*vnoise(p);p=p*1.9+vec2(13.1,7.3);a*=.38;}return s;}",
-"float aa(float d){\n#ifdef HAS_DERIV\n return fwidth(d);\n#else\n return .02;\n#endif\n}",
-"float ln(float v){float w=aa(v);return 1.-smoothstep(0.,w*1.5,min(fract(v),1.-fract(v)));}",
-"vec2 wContour(vec2 uv,float t){vec2 p=uv*1.05+vec2(0.,uScroll*.9);float z=fbm(p+vec2(t,-t*.6)+.7*fbm(p*.7-vec2(t*.7,t)));float lv=z*34.;float idx=floor(lv);float k=ln(lv);",
-" float major=step(mod(idx,5.),.5);float acc=step(abs(idx-(14.+floor(3.*sin(t*.8)))),.5);return vec2(k*mix(.2,.8,major)*(1.-acc),k*acc);}",
-"vec2 wGuil(vec2 uv,float t){t*=.05;vec2 c1=vec2(.52,.06),c2=vec2(-.48,-.12);float r1=length(uv-c1),a1=atan(uv.y-c1.y,uv.x-c1.x),r2=length(uv-c2),a2=atan(uv.y-c2.y,uv.x-c2.x);",
-" float w1=r1*46.+3.4*sin(a1*9.+t)+1.7*sin(a1*21.-t*1.3),w2=r2*46.+3.1*sin(a2*7.-t)+1.9*sin(a2*17.+t*.8);",
-" return vec2(ln(w1)*smoothstep(.95,.1,r1)*.5,ln(w2)*smoothstep(.9,.1,r2)*.75);}",
-"vec2 wHalf(vec2 px,float t){float cell=max(9.,uRes.y/52.);mat2 R=mat2(.8660,-.5,.5,.8660);vec2 g=R*px/cell;vec2 id=floor(g),f=fract(g)-.5;vec2 cuv=(R*(id+.5)*cell)/uRes.y;",
-" float z=fbm(cuv*2.2+vec2(t,-t*.5)+vec2(0.,uScroll*1.4));float r=clamp(z*1.25-.18,0.,.62);float d=length(f);float e=aa(d);float dt=1.-smoothstep(r-e,r+e,d);",
-" return vec2(dt*(1.-step(.64,z)),dt*step(.64,z));}",
-"vec2 wCells(vec2 px,float t){float cs=max(34.,uRes.y/16.);vec2 g=px/cs;vec2 id=floor(g),f=fract(g);float n=vnoise(id*.37+vec2(t*.6,-t*.4));float fill=step(.55,n),acc=step(.76,n);",
-" vec2 d=abs(f-.5);float sq=max(d.x,d.y);float e=aa(sq)*1.5+.002;float o=1.-smoothstep(0.,e,abs(sq-.38));float fl=1.-smoothstep(.38-e,.38+e,sq);",
-" return vec2(o*.45+fl*fill*(1.-acc)*.16,fl*fill*acc*.9);}",
-"void main(){vec2 px=gl_FragCoord.xy;vec2 uv=px/uRes.y;vec2 cuv=(px-.5*uRes)/uRes.y;float xn=px.x/uRes.x;",
-" float m=clamp(uMorph+(xn-.5)*.5-(px.y/uRes.y-.5)*.15,0.,3.);",
-" float w0=smoothstep(.62,.22,abs(m)),w1=smoothstep(.62,.22,abs(m-1.)),w2=smoothstep(.62,.22,abs(m-2.)),w3=smoothstep(.62,.22,abs(m-3.));",
-" vec2 c=vec2(0.);",
-" if(w0>.002)c+=w0*wContour(uv,uTime*.03);",
-" if(w1>.002)c+=w1*wGuil(cuv,uTime);",
-" if(w2>.002)c+=w2*wHalf(px,uTime*.04);",
-" if(w3>.002)c+=w3*wCells(px,uTime*.05);",
-" float wash=mix(1.,smoothstep(0.,.62,xn)*.85+.15,1.);wash=mix(wash,.3,uCalm);wash*=1.-.65*smoothstep(.78,.9,px.y/uRes.y);c*=wash;",
-" vec3 bg=mix(uPaper,uInk,uInv),ink=mix(uInk,uPaper,uInv),acc=mix(uBlue,vec3(.56,.60,1.),uInv);",
-" vec3 col=mix(bg,ink,clamp(c.x,0.,1.));col=mix(col,acc,clamp(c.y,0.,1.));",
-" col-=(hash(floor(px))-.5)*.01;gl_FragColor=vec4(col,1.);}"].join("\n");
-
-var sh=null,fld={m:0,inv:0},demosEl=$("demos");
-if(window.Motion&&M.shader){sh=M.shader($("field"),FRAG,{colors:{uPaper:"#F0EDE4",uInk:"#12110E",uBlue:"#2B3BFF"},uniforms:{uMorph:0,uInv:0,uCalm:NARROW?1:0},dpr:1,scale:.65})}
-if(sh&&OK){root.classList.add("fl");demosEl.style.setProperty("--inv","0")}
-var glw=document.querySelector(".glwrap"),fcv=$("field");
-function setField(){if(sh){sh.set("uMorph",fld.m);sh.set("uInv",fld.inv)}demosEl.style.setProperty("--inv",fld.inv.toFixed(3));glw.style.setProperty("--ginv",fld.inv.toFixed(3))}
-/* only one heavy WebGL surface animates at a time: while a live demo plays, the field fades out and stops drawing (display:none pauses Motion.shader), and returns when the demo unloads */
-var qt=0;function quiet(on){clearTimeout(qt);if(!OK)return;if(on){fcv.style.opacity=0;qt=setTimeout(function(){fcv.style.display="none"},900)}else{fcv.style.display="";fcv.style.opacity=1}}
-function morphTo(i){if(!sh||!OK)return;gs.to(fld,{m:i,duration:1.7,ease:"power3.inOut",overwrite:"auto",onUpdate:setField})}
-function invTo(v){if(!sh||!OK)return;gs.to(fld,{inv:v,duration:.9,ease:"power2.inOut",overwrite:"auto",onUpdate:setField})}
-
-/* ---------- hero: the page assembles from the kit's parts, then a bracket steps through them while everything idles ---------- */
-var rig=$("rig"),parts=$$("[data-part]",rig),plist=$$("#parts li"),sc=$("scan"),pk=-1,ptimer=null;
-(function buildRig(){
- var h=$("rgh"),txt=h.textContent;h.setAttribute("aria-label",txt);
- h.innerHTML=txt.split(" ").map(function(w){return '<span style="display:inline-block;white-space:nowrap" aria-hidden="true">'+w.split("").map(function(c){return '<span class="sp"><i>'+c+'</i></span>'}).join("")+'</span>'}).join(" ");
- var d="",k,a,r,x,y,th,s="";
- for(k=1;k<=9;k++){r=11+k*9.2;s="";for(a=0;a<=72;a++){th=a/72*Math.PI*2;var rr=r*(1+.13*Math.sin(3*th+k*.7)+.07*Math.sin(5*th-k*.4)+.04*Math.sin(2*th+k));x=104+rr*Math.cos(th)*1.04+k*1.1;y=100+rr*Math.sin(th)*.96;s+=(a?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}
-  d+='<path pathLength="1" d="'+s+'Z"/>'}
- $("rgsvg").innerHTML=d})();
-function placeScan(i,instant){var p=parts[i],r=p.getBoundingClientRect(),R=rig.getBoundingClientRect(),o={x:r.left-R.left-6,y:r.top-R.top-6,width:r.width+12,height:r.height+12};
- if(OK&&!instant)gs.to(sc,Object.assign({duration:1,ease:"power4.inOut",overwrite:true},o));
- else if(OK)gs.set(sc,o);else{sc.style.cssText+=";transform:translate("+o.x+"px,"+o.y+"px);width:"+o.width+"px;height:"+o.height+"px;opacity:1"}
- pk=i;plist.forEach(function(li,j){li.classList.toggle("on",j===i)})}
-function scanLoop(){placeScan((pk+1)%parts.length);ptimer=gs.delayedCall(2.8,scanLoop)}
-function startScan(){gs.set(sc,{opacity:1});placeScan(0,true);ptimer=gs.delayedCall(2.8,scanLoop);
- if("IntersectionObserver" in window)new IntersectionObserver(function(e){if(ptimer)ptimer.paused(!e[0].isIntersecting)}).observe(rig)}
-addEventListener("resize",function(){if(pk>=0)placeScan(pk,true)});
-
-var HH=$$("[data-h]:not(.art)"),art=document.querySelector(".art");
-if(OK){gs.set(HH,{opacity:0,y:30});gs.set(art,{opacity:0,y:40});gs.set(parts,{opacity:0});gs.set(sc,{opacity:0});gs.set("#nav",{yPercent:-100})}
-function heroIn(){
- gs.to("#nav",{yPercent:0,duration:.9,ease:"expo.out"});
- /* TEARDOWN Raycast hero (probe-motion --mode load on [class*=fadeInUp], 4 Dec 2026, 1440x900): element 1 opacity 0 to 1 from 213 ms over 815 ms (power2.out); element 2 from 1028 ms over 1001 ms (power2.inOut).
-    -> the install row fade up over .8 s power2.out, the second group half a second later. */
- gs.to(HH[0],{opacity:1,y:0,duration:.8,ease:"power2.out"});
- gs.to(HH.slice(1),{opacity:1,y:0,duration:.82,ease:"power2.out",delay:.55,stagger:.1});
- var tl=gs.timeline({delay:.15});
- tl.to(art,{opacity:1,y:0,duration:.7,ease:"power2.out"},0);
- parts.forEach(function(p,i){var dx=(i%2?1:-1)*(46+i*8),dy=80+i*12,t=.1+i*.11; /* curved flight: x and y on different eases */
-  tl.fromTo(p,{x:dx},{x:0,duration:1.7,ease:"power3.out"},t).fromTo(p,{y:dy,opacity:0,scale:.94},{y:0,opacity:1,scale:1,duration:1.4,ease:"expo.out"},t)});
- tl.fromTo($$(".rg-h .sp i"),{yPercent:118},{yPercent:0,duration:1.15,ease:"expo.out",stagger:.03},.7);
- tl.fromTo($$("#rgsvg path"),{strokeDasharray:1,strokeDashoffset:1},{strokeDashoffset:0,duration:2.2,ease:"power2.inOut",stagger:.07},.5);
- tl.add(startScan,">-.4")}
-if(OK&&M.ready)M.ready.then(heroIn);else document.fonts.ready.then(function(){placeScan(0,true)});
-
-/* ---------- demos: one live iframe at a time, a poster until it has painted ---------- */
-var stages=$$("#stages .stage"),N=stages.length,tabs=$$("#tabs button"),dmRail=$("dmrail"),odo=$("odo"),cur=-1,zc=1,live=false,lt=0,rt=0,lf=null,lw=null,dst=null;
-function unload(){clearTimeout(rt);if(!lf)return;var f=lf,w=lw;lf=null;lw=null;quiet(false);f.src="about:blank";f.remove();
- w.classList.add("snap");w.classList.remove("live","loading");requestAnimationFrame(function(){requestAnimationFrame(function(){w.classList.remove("snap")})})}
-function load(i){if(!OK||lf)return;var w=stages[i].querySelector(".win"),vp=w.querySelector(".vp"),f=document.createElement("iframe");
- f.title=stages[i].querySelector("h3").textContent+", live preview";f.setAttribute("tabindex","-1");f.setAttribute("aria-hidden","true");f.setAttribute("scrolling","no");
- f.addEventListener("load",function(){if(lf!==f)return;/* demos have no loader; give the first frame a moment, then swap the poster for the live page */rt=setTimeout(function(){if(lf===f)w.classList.add("live");quiet(true)},1200)});
- lf=f;lw=w;w.classList.add("loading");f.src=vp.dataset.src;vp.insertBefore(f,vp.firstChild)}
-function queueLoad(i){clearTimeout(lt);unload();if(!live)return;lt=setTimeout(function(){if(live&&cur===i)load(i)},1100)}
-function setLive(v){live=v;if(!v){clearTimeout(lt);unload()}else queueLoad(cur)}
-function activate(i,quiet){if(i===cur)return;cur=i;
- stages.forEach(function(s,k){s.classList.toggle("on",k===i);s.classList.toggle("past",k<i)});stages[i].style.zIndex=++zc;
- tabs.forEach(function(b,k){b.setAttribute("aria-current",k===i?"true":"false")});odo.style.setProperty("--k",i);
- if(!quiet){morphTo(i);queueLoad(i)}}
-tabs.forEach(function(b){b.addEventListener("click",function(){var i=+b.dataset.i;if(PIN&&dst)go(dst.start+(i+.5)/N*(dst.end-dst.start));else go(stages[i])})});
-if(PIN){cur=0;stages.forEach(function(s,k){if(k>0)s.classList.add("next")})}
-
-/* ---------- process: pinned, the numeral / phase / gate rail follow the progress ---------- */
-var phs=$$("#phs .ph"),nums=$$("#pcnum span"),marks=$$("#pcrail button"),pcpf=$("pcpf"),pbg=$("pcbg"),pi=0,pst=null;
-function pAct(i){if(i===pi)return;pi=i;
- [phs,nums].forEach(function(L){L.forEach(function(e,k){e.classList.toggle("on",k===i);e.classList.toggle("past",k<i)})});
- marks.forEach(function(b,k){b.classList.toggle("on",k<=i);b.setAttribute("aria-current",k===i?"step":"false")})}
-marks.forEach(function(b){b.addEventListener("click",function(){var i=+b.dataset.i;if(PIN&&pst)go(pst.start+(i+.5)/8*(pst.end-pst.start));else go(phs[i])})});
-marks[0].classList.add("on");
-
-/* ---------- teardown row 4: the probe's curves ---------- */
-(function(){var svg=$("plot");if(!svg)return;var X0=34,X1=470,Y0=196,Y1=24,T=1200;
- var E={p2o:function(x){return 1-Math.pow(1-x,2)},p2io:function(x){return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2},eo:function(x){return x>=1?1:1-Math.pow(2,-10*x)}};
- function path(fn,D){var d="",n=60,i;for(i=0;i<=n;i++){var t=i/n*D,x=X0+(t/T)*(X1-X0),y=Y0-fn(i/n)*(Y0-Y1);d+=(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)}return d+"L"+X1+" "+Y1}
- var g="",k;for(k=0;k<=4;k++){var x=X0+k/4*(X1-X0);g+='<line class="gr" x1="'+x+'" y1="'+Y1+'" x2="'+x+'" y2="'+Y0+'"/><text x="'+x+'" y="214" text-anchor="middle">'+(k*300)+' ms</text>'}
- g+='<line class="ax" x1="'+X0+'" y1="'+Y0+'" x2="'+X1+'" y2="'+Y0+'"/><text x="'+(X0-6)+'" y="'+(Y0+3)+'" text-anchor="end">0</text><text x="'+(X0-6)+'" y="'+(Y1+3)+'" text-anchor="end">1</text>';
- g+='<path class="cv c3" pathLength="1" d="'+path(E.eo,1150)+'"/><path class="cv c2" pathLength="1" d="'+path(E.p2io,1001)+'"/><path class="cv c1" pathLength="1" d="'+path(E.p2o,816)+'"/>';
- svg.innerHTML=g;
- if(OK)gs.fromTo($$(".cv",svg),{strokeDasharray:1,strokeDashoffset:1},{strokeDashoffset:0,ease:"none",stagger:.3,scrollTrigger:{trigger:svg,start:"top 88%",end:"bottom 40%",scrub:.6}});
- /* the replay uses the kit's own char-reveal values (1.15 s expo.out, 22 ms stagger) and prints the wall-clock time of the run */
- var w=$("rpw"),txt="measured";
- function build(){w.innerHTML=txt.split("").map(function(c){return '<span class="sp"><i>'+c+'</i></span>'}).join("")}
- $("rp").addEventListener("click",function(){if(!OK){$("rpo").textContent="Reduced motion: no replay.";return}build();var t0=performance.now();$("rpo").textContent="";
-  gs.fromTo($$(".sp i",w),{yPercent:118},{yPercent:0,duration:1.15,ease:"expo.out",stagger:.022,onComplete:function(){$("rpo").textContent="this run: "+((performance.now()-t0)/1000).toFixed(2)+" s wall clock"}})})})();
-
-/* ---------- nav: scroll spy (pin-spacer aware) and page progress ---------- */
-var ids=["demos","process","ui","modes","audit","install"],secs=ids.map($),links=ids.map(function(i){return document.querySelector('.nav a[href="#'+i+'"]')}),pg=$("pg"),tick=false;
-function onScroll(){tick=false;var h=innerHeight,c=-1;
- secs.forEach(function(e,i){var b=(e.closest&&e.closest(".pin-spacer"))||e,r=b.getBoundingClientRect();if(r.top<h*.4&&r.bottom>h*.4)c=i});
- links.forEach(function(a,i){a&&(i===c?a.setAttribute("aria-current","true"):a.removeAttribute("aria-current"))});
- var max=document.documentElement.scrollHeight-h;pg.style.transform="scaleX("+(max>0?Math.min(1,scrollY/max):0).toFixed(4)+")"}
-addEventListener("scroll",function(){if(!tick){tick=true;requestAnimationFrame(onScroll)}},{passive:true});addEventListener("resize",onScroll);onScroll();
-
-/* ---------- scenes and scroll beats. Created in page order, before motion.js builds its own triggers ---------- */
-function scenes(){
- if(!OK)return;
- /* hero: the text column and the rig lag the page at different rates */
- gs.to(".hero .tx",{yPercent:-9,ease:"none",scrollTrigger:{trigger:"#top",start:"top top",end:"bottom top",scrub:true}});
- gs.to(".hero .art",{yPercent:-4,ease:"none",scrollTrigger:{trigger:"#top",start:"top top",end:"bottom top",scrub:true}});
- gs.fromTo(".facts div",{"--fl":0},{"--fl":1,duration:1.4,ease:"power4.inOut",stagger:.12,scrollTrigger:{trigger:".facts",start:"top 92%",once:true}});
-
- /* demos: ONE pinned, scrubbed scene (the demo window stays pinned like Cursor's video, measured speedVsPage 0) */
- ST.create({trigger:demosEl,start:"top 80%",onEnter:function(){invTo(1)},onLeaveBack:function(){invTo(0);morphTo(0)}});
- if(PIN){
-  var tl=M.scene(demosEl,{length:"520%",onProgress:function(p){dmRail.style.transform="scaleX("+p.toFixed(4)+")";activate(Math.min(N-1,Math.floor(p*N)))}});
-  dst=tl.scrollTrigger;
-  ST.create({trigger:demosEl,start:function(){return dst.start},end:function(){return dst.end},onToggle:function(s){setLive(s.isActive);if(!s.isActive&&s.progress===0){cur=-1;activate(0,true);morphTo(0)}}});
- }else{
-  stages.forEach(function(s,k){ST.create({trigger:s,start:"top 62%",end:"bottom 62%",onToggle:function(self){if(self.isActive)activate(k)}})});
-  ST.create({trigger:demosEl,start:"top bottom",end:"bottom top",onToggle:function(s){setLive(s.isActive)}});
- }
-
- /* process: a second pinned scene */
- if(PIN){
-  var pt=M.scene($("process"),{length:"780%",onProgress:function(p){pcpf.style.transform="scaleX("+p.toFixed(4)+")";pAct(Math.min(7,Math.floor(p*8)))}},function(tl){tl.fromTo(pbg,{xPercent:0},{xPercent:-32,duration:1})});
-  pst=pt.scrollTrigger;
- }
-
- /* teardown: rules draw, component stages open, curves scrub (see row 4) */
- $$(".td").forEach(function(td){gs.fromTo(td,{"--ln":0},{"--ln":1,duration:1.4,ease:"power4.inOut",scrollTrigger:{trigger:td,start:"top 88%",once:true}})});
-
- /* ratings: each bar draws with the scroll, the score cells fade in */
- $$(".rr:not(.hd)").forEach(function(r){var bar=r.querySelector(".t i"),s=parseFloat(r.style.getPropertyValue("--s"));if(!bar||!(s>0))return;
-  gs.fromTo(bar,{"--w":0},{"--w":s,ease:"none",scrollTrigger:{trigger:r,start:"top 95%",end:"top 62%",scrub:.5}});
-  gs.from($$(".c",r),{opacity:0,duration:.5,stagger:.04,scrollTrigger:{trigger:r,start:"top 93%",once:true}})});
-}
-document.fonts.ready.then(scenes);
-if(OK){matchMedia("(min-width:761px)").addEventListener("change",function(){location.reload()})}
-
-if(window.Motion&&M.init)M.init();  /* no loader: content first */
+var d=document,$=function(i){return d.getElementById(i)},RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
+requestAnimationFrame(function(){d.documentElement.classList.add("on")});
+/* copy */
+d.querySelectorAll("[data-copy]").forEach(function(b){b.addEventListener("click",function(){var t="npx github:RandomKid24/adys-designskill";
+ (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(function(){var a=d.createElement("textarea");a.value=t;d.body.appendChild(a);a.select();try{d.execCommand("copy")}catch(e){}a.remove()});
+ var o=b.textContent;b.textContent="Copied";$("live").textContent="Install command copied";setTimeout(function(){b.textContent=o},1600)})});
+/* the audit scene */
+var MK=[ /* [id, note, rects[x,y,w,h] in 640x400 specimen units, anchor x for the wipe] */
+ ["src-glass","glass nav bar",[[0,0,640,36]]],["src-purple","indigo to purple gradient",[[6,40,628,354]]],["tell-eyebrow","pill badge over the headline",[[215,59,210,26]]],
+ ["tell-centred-hero","centred hero stack",[[150,52,340,184]]],["tell-fonts","default Inter, gradient text",[[165,92,310,62]]],["tell-copy","supercharge, seamless, delightful",[[170,160,300,28]]],
+ ["src-glow","coloured glow shadow",[[255,200,130,30]]],["src-tailwind","indigo-500 utility look",[[249,195,142,40]]],["tell-3cards","three identical cards",[[16,258,608,108]]],
+ ["tell-emoji","emoji used as icons",[[32,272,26,26],[242,272,26,26],[452,272,26,26]]],["src-leftborder","coloured left borders",[[20,262,5,100],[230,262,5,100],[440,262,5,100]]]];
+var mks=$("mks"),notes=$("notes"),sp=$("sp"),inn=$("in"),stage=$("stage"),scene=$("scene"),els=[],S=1;
+MK.forEach(function(m,i){var g=d.createElement("div");g.className="mk";var bx=m[2][0];m.t=.07+(i+.4)/11*.42;m.x=bx[0]/640;
+ var ii=d.createElement("i");ii.textContent=i+1;g.appendChild(ii);mks.appendChild(g);
+ var extra=m[2].slice(1).map(function(r){var e=d.createElement("div");e.className="mk";e.style.cssText="border-color:var(--red)";mks.appendChild(e);return e});
+ var li=d.createElement("li");li.innerHTML="<b>"+String(i+1).padStart(2,"0")+"</b><span>"+m[0]+"</span>";notes.appendChild(li);els.push({g:g,extra:extra,li:li,m:m})});
+function size(){var bw=sp.parentNode.clientWidth,wide=innerWidth>900,w=bw-(wide?150+14:28);S=Math.max(.3,w/640);sp.style.width=640*S+"px";sp.style.height=400*S+"px";inn.style.transform="scale("+S+")";
+ els.forEach(function(o){place(o.g,o.m[2][0]);o.extra.forEach(function(e,k){place(e,o.m[2][k+1])})});notes.style.height=400*S+"px"}
+function place(e,r){e.style.left=r[0]*S+"px";e.style.top=r[1]*S+"px";e.style.width=r[2]*S+"px";e.style.height=r[3]*S+"px"}
+var forced=RM?"after":null,last=-1,idle=0;
+function clamp(v){return v<0?0:v>1?1:v}
+function render(p0){var p=Math.max(p0,idle),scan=0,wipe=0,vis=0,gone=0,step=0,vd="idle",vc="";
+ if(forced==="before"){vis=11;scan=1;wipe=0;vd="BLOCKED";vc="bad";step=2;p=.55}
+ else if(forced==="after"){wipe=1;vd="PASS";vc="ok";step=RM?0:3;p=1}
+ else{scan=clamp((p-.06)/.44);wipe=clamp((p-.62)/.26);step=p0<.06?0:p0<.5?1:p0<.88?2:3;
+  els.forEach(function(o){if(p>=o.m.t)vis++;if(p>=o.m.t&&wipe>0&&wipe>=o.m.x+.02)gone++});if(wipe>=1)gone=vis;
+  vd=p<.01?"idle":wipe>=1?"PASS":wipe>0?"FIXING":vis>=3?"BLOCKED":"SCANNING";vc=wipe>=1?"ok":wipe>0?"mid":vis>=3?"bad":p<.01?"":"mid"}
+ var cnt=vis-gone;$("ft").textContent=wipe>=1?"[ fig. 1 — rebuilt: same product, 0 of 11 ]":"[ fig. 1 — specimen: typical AI output ]";$("n").textContent=cnt;var v=$("vd");v.textContent=vd;v.className="vd "+vc;
+ $("new").style.setProperty("--w",wipe);var sc=$("scan");sc.style.opacity=(scan>0&&scan<1&&!forced)?1:0;sc.style.top=(scan*400*S)+"px";
+ els.forEach(function(o,i){var on=forced==="before"?true:(p>=o.m.t);var gn=forced==="after"?true:(on&&wipe>0&&(wipe>=1||wipe>=o.m.x+.02));
+  var show=on&&!gn;o.g.classList.toggle("on",show);o.extra.forEach(function(e){e.classList.toggle("on",show)});o.li.classList.toggle("on",show);o.li.classList.toggle("gone",gn)});
+ var st=$("stamp");var bl=(vd==="BLOCKED");st.textContent=bl?"BLOCKED":"PASS";st.classList.toggle("pass",!bl);st.classList.toggle("show",bl||vd==="PASS");
+ if(step!==last){stage.dataset.step=step;last=step}
+ d.querySelectorAll(".tg button").forEach(function(b){b.setAttribute("aria-pressed",String(forced===b.dataset.show))})}
+function prog(){var r=scene.getBoundingClientRect(),h=r.height-innerHeight;return h<=0?0:clamp(-r.top/h)}
+var tick=false;function onS(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;if(forced&&!RM){var p=prog();if(p>0.001||scrollY>2){}}render(prog())})}
+d.querySelectorAll(".tg button").forEach(function(b){b.addEventListener("click",function(){forced=forced===b.dataset.show?null:b.dataset.show;render(prog())})});
+addEventListener("scroll",function(){if(forced&&!RM&&Math.abs(scrollY-(onS.y||0))>4)forced=null;onS.y=scrollY;onS()},{passive:true});
+addEventListener("resize",function(){size();render(prog())});
+(d.fonts&&d.fonts.ready?d.fonts.ready:Promise.resolve()).then(function(){size();render(prog())});size();render(prog());
+/* idle intro: one quick scan on load so the first view is alive */
+if(!RM)setTimeout(function(){var t0=performance.now();(function f(n){var k=clamp((n-t0)/2200);idle=.26*(1-Math.pow(1-k,2));render(prog());if(k<1)requestAnimationFrame(f)})(t0)},900);
+/* gates tick as they enter */
+var gl=d.querySelectorAll("#gatelist li");
+if("IntersectionObserver"in window&&!RM){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var li=e.target,i=[].indexOf.call(gl,li);setTimeout(function(){li.classList.add("done")},60);io.unobserve(li)}})},{rootMargin:"0px 0px -18% 0px"});gl.forEach(function(l){io.observe(l)})}else gl.forEach(function(l){l.classList.add("done")});
+/* before/after compare */
+var c=$("cmp");$("cmpr").addEventListener("input",function(e){c.style.setProperty("--x",e.target.value+"%")});
 })();
 </script>
 </body>

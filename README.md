@@ -16,21 +16,18 @@ What is in it:
 
 ## The showcase site
 
-Open [`index.html`](index.html) in a browser. It is one site that contains all the demos as **live, embedded previews**, built with the skill's own kit.
+Open [`index.html`](index.html). It is a short page built with the skill's own process ([brief](docs/briefs/showcase.md)): research on seven developer-tool sites, a teardown, one concept. The concept is the proof: a generic AI landing page is audited in front of you with the **real check ids** from `audit.mjs`, blocked, then rebuilt until the audit passes.
 
-- **Hero:** giant masked type, a floating blurred pill nav, a copy-to-clipboard install command, and three live demo windows fanning up from the bottom edge.
-- **UI kit:** the same Orders screen in all six style presets, switchable.
-- **Audit:** the real audit results for every page in this repo.
-- **Process:** the eight phases as a ruled list where the phase nearest the middle of the screen lights up and a big number rolls to match it.
-- **Demos:** a pinned horizontal run. Each panel holds one demo as a live frame, and the whole section changes colour per demo. Click a frame to open the full demo.
-- **Ratings:** the studied sites as bars that draw and count up, with their confidence levels.
-- **Install:** the command, the supported agents and how to call the skill.
+- **Hero (pinned, scroll-scrubbed):** a deliberately generic page gets 11 numbered red marks, a BLOCKED stamp, then wipes into a designed version with PASS. Before/After buttons and reduced motion show the end state.
+- **Eight gates**, **four demos** with their audit result, and a **before/after slider** of a real UI edit (control heights 5 to 1).
+- **Install:** the command with a copy button.
+- No animation library, no shader, no demo kit reuse: native scroll, about 30 KB of own code. Visible text is about 600 words.
 
-| Demo run | Ratings | Install |
+| Hero | The audit | Edit mode |
 |---|---|---|
-| ![](docs/site-demo-ledger.png) | ![](docs/site-ratings.png) | ![](docs/site-install.png) |
+| ![](docs/site-hero.png) | ![](docs/site-audit.png) | ![](docs/site-edit.png) |
 
-Not verified: frame time on a real GPU (all testing ran in headless Chrome on software rendering), Safari and Firefox, touch devices. Hosting is not set up; the page runs from a file or any static host.
+Audit: WARN, 0 hard fails, 0/11 AI-tells (the generic specimen is an image, [`docs/specimen-generic.html`](docs/specimen-generic.html) is its source). Not verified: a real GPU, Safari, a phone. Hosting is not set up; the page runs from a file or any static host.
 
 ## Install
 

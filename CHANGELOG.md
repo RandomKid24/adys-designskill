@@ -15,8 +15,9 @@
 ### Fixed after release testing
 - `useRedirectIntro`: inline `navigate` option restarted the countdown on every re-render (found in a real Chrome run; the jsdom test missed it).
 - `references/ui-edit.md`: pitfalls from a before/after run on a legacy admin fixture (control heights 5 → 1).
-### Showcase site (index.html)
-- Version 2.1.0, new Modes section (P, R, U, U-edit, React) with a measured before/after, updated install tree, readable small text, 44 px touch targets on phones (25 → 7 under 44 px), nav link added.
+### Showcase site (index.html), rebuilt
+- Rebuilt with the skill's own process (brief in `docs/briefs/showcase.md`, 7 dev-tool references rated, teardown from live sites). One concept: a generic AI page is audited with real check ids, blocked, rebuilt, passed. No reuse of the demos' look, no animation library. About 600 words visible. Audit WARN, 0 hard fails, 0/11 tells.
+- Older showcase notes: - Version 2.1.0, new Modes section (P, R, U, U-edit, React) with a measured before/after, updated install tree, readable small text, 44 px touch targets on phones (25 → 7 under 44 px), nav link added.
 ### Demos (re-audited one by one with the new checks)
 - Meridian Atlas: phone corner nav no longer collides with map callouts (paper chips), 44 px touch targets; Ledger & Co: 44 px footer links on phones; Pip & Pepper: clean. All three: 0 hard fails, 0 AI-tells. Remaining warnings are known (Lenis wheel handling, fixed-layer contrast unresolvable, Ledger has 4 small canvases).
 ### Changed
