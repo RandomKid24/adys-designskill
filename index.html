@@ -92,12 +92,6 @@ h1{font-size:clamp(42px,5.4vw,88px)}h2{font-size:clamp(34px,4.6vw,72px)}
 .sec{padding:clamp(72px,11vw,160px) var(--pad)}
 .hd{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:32px;align-items:end;margin-bottom:clamp(32px,5vw,64px)}
 .hd p{margin:0;color:var(--mute);max-width:34ch}
-.gates{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink);counter-reset:g}
-.gates li{display:grid;grid-template-columns:56px 40px minmax(0,1fr) minmax(0,1.4fr);gap:16px;align-items:center;padding:18px 0;border-bottom:1px solid var(--line)}
-.gates .n{font:400 12px var(--m);color:var(--mute)}.gates h3{font-size:clamp(22px,2.4vw,34px);letter-spacing:-.025em}.gates p{margin:0;color:var(--mute)}
-.tick{width:22px;height:22px;border:1.5px solid var(--ink);position:relative}
-.tick:after{content:"";position:absolute;left:5px;top:1px;width:6px;height:12px;border:solid var(--green);border-width:0 2.5px 2.5px 0;transform:rotate(40deg) scale(0);transition:transform .3s var(--e)}
-.gates li.done .tick:after{transform:rotate(40deg) scale(1)}.gates li.done .tick{border-color:var(--green)}
 .proof{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .proof a{text-decoration:none;display:block}.proof .fig{transition:border-color .2s}.proof a:focus-visible .fig{border-color:var(--ink)}@media(hover:hover){.proof a:hover .fig{border-color:var(--ink)}}
 .proof img{width:100%;aspect-ratio:16/10;object-fit:cover}
@@ -120,14 +114,40 @@ h1{font-size:clamp(42px,5.4vw,88px)}h2{font-size:clamp(34px,4.6vw,72px)}
 /* load rise */
 .js .rise>span{display:block;transform:translateY(110%);transition:transform .9s cubic-bezier(.23,1,.32,1)}.js .rise{overflow:hidden;display:block;padding-bottom:.08em}
 .js.on .rise>span{transform:none}.js.on .rise:nth-child(2)>span{transition-delay:.08s}.js.on .rise:nth-child(3)>span{transition-delay:.16s}
+
+/* dark chapter while the audit runs */
+.scene{background:var(--paper);transition:background-color .6s var(--e),color .6s var(--e)}.scene.dk{background:var(--dk);color:#F2F2EE}
+.scene.dk .lede{color:#A9ACB4}.scene.dk .small{color:#A9ACB4}.scene.dk h2{color:#F2F2EE}
+html.dk .nav{background:rgba(13,14,17,.92);border-color:rgba(255,255,255,.12);color:#F2F2EE}html.dk .nav nav a{color:#A9ACB4}html.dk .nav nav a.btn{background:#F2F2EE;color:var(--dk);border-color:#F2F2EE}.nav{transition:background-color .6s var(--e),color .6s}
+.logw{margin-top:12px;border:1px solid var(--line);background:#0B0C0F;color:#C9CCD3;font:400 11.5px/1.55 var(--m);padding:10px 14px;height:134px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end}
+.logw div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.logw .r{color:#FF6A62}.logw .g{color:#3DDC97}.logw .d{color:#7C808A}
+/* marquee of real ids */
+.mq{overflow:hidden;border-block:1px solid var(--ink);background:var(--paper);padding:14px 0;white-space:nowrap}.mq div{display:inline-flex;gap:40px;animation:mq 38s linear infinite;font:500 clamp(18px,2.2vw,30px) var(--m);letter-spacing:-.01em;padding-right:40px}.mq span:nth-child(3n){color:var(--red)}
+@keyframes mq{to{transform:translateX(-50%)}}
+/* gates: pinned horizontal artefacts */
+.gs{height:calc(100svh + 520svh);position:relative}
+.gst{position:sticky;top:0;height:100svh;overflow:hidden;display:flex;flex-direction:column;justify-content:center;gap:28px;padding-top:56px}
+.gh{padding:0 var(--pad);display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+.gh h2{font-size:clamp(34px,4.2vw,64px)}.gh p{margin:0;color:var(--mute);font:400 13.5px var(--m)}
+.rail{margin:0 var(--pad);height:2px;background:var(--line);position:relative}.rail i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);width:calc(var(--g,0)*100%)}
+.trk{display:flex;gap:24px;padding:0 var(--pad);transform:translateX(var(--tx,0px));will-change:transform}
+.pn{flex:none;width:min(560px,78vw)}.pn .fig{transition:background-color .35s var(--e),border-color .35s var(--e),transform .5s var(--e)}.pn:not(.on) .fig{background:#EDEDE9}.pn.on .fig{border-color:var(--ink);transform:translateY(-6px)}
+.pn .fig{height:100%}.pn .pb{padding:20px 22px 22px;min-height:292px;display:flex;flex-direction:column;gap:14px}
+.pn h3{font-size:clamp(26px,2.6vw,38px);letter-spacing:-.03em}
+.pn .row{display:flex;justify-content:space-between;gap:12px;font:400 12.5px/1.5 var(--m);border-bottom:1px solid var(--line);padding:5px 0}.pn .row b{font-weight:500}.pn .row span:last-child{color:var(--mute);text-align:right}
+.pn .q{font:500 19px/1.3 var(--d);letter-spacing:-.015em}.pn .t{font:400 12.5px/1.55 var(--m);color:var(--mute)}
+.pn .sw{display:flex;gap:8px}.pn .sw i{flex:1;height:46px;border:1px solid var(--line);font:400 10px var(--m);font-style:normal;padding:4px 6px;display:flex;align-items:flex-end}
+.pn .gate{margin-top:auto;display:flex;align-items:center;gap:10px;font:400 12px var(--m);color:var(--mute);border-top:1px solid var(--line);padding-top:12px}.pn .gate b{background:var(--ink);color:var(--paper);padding:2px 7px;font-weight:500}
+.rcol{min-width:0}.term{margin-top:24px;background:#0B0C0F;color:#C9CCD3;font:400 12px/1.6 var(--m);padding:14px 16px;overflow-x:auto;white-space:pre}.term .g{color:#3DDC97}.term .r{color:#FF6A62}.term .d{color:#7C808A}
+.ok{color:var(--green)}.bad{color:var(--red)}
 @media(max-width:900px){
  .stage{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto;align-content:center;gap:20px;padding-top:68px}
  .body{grid-template-columns:1fr}.notes{display:none}.sp{margin:12px}
  .bar .cap1{display:none}.hd,.edit{grid-template-columns:1fr}.proof{grid-template-columns:repeat(2,minmax(0,1fr))}
  .gates li{grid-template-columns:36px 30px minmax(0,1fr)}.gates p{grid-column:3}.nav nav a:not(.btn){display:none}
- .caps{min-height:292px}.lede{margin:16px 0 20px}.small{display:none}.cap h2{font-size:30px}
+ .caps{min-height:292px}.logw{display:none}.gs{height:calc(100svh + 420svh)}.lede{margin:16px 0 20px}.small{display:none}.cap h2{font-size:30px}
 }
-@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}html{scroll-behavior:auto}.scene{height:auto}.stage{position:static;height:auto;min-height:100svh}.cap:not(.c0){display:none}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation:none!important}html{scroll-behavior:auto}.scene{height:auto}.stage{position:static;height:auto;min-height:100svh}.cap:not(.c0){display:none}.gs{height:auto}.gst{position:static;height:auto;padding:72px 0}.trk{flex-wrap:wrap;transform:none!important}.pn{width:min(560px,100%)}.mq div{animation:none}}
 </style>
 </head>
 <body>
@@ -167,33 +187,61 @@ h1{font-size:clamp(42px,5.4vw,88px)}h2{font-size:clamp(34px,4.6vw,72px)}
     </div>
     <ol class="notes" id="notes" aria-hidden="true"></ol>
    </div>
+   <div class="logw" id="logw" aria-hidden="true"></div>
   </figure>
  </div>
 </section>
 
+<div class="mq" aria-hidden="true"><div id="mq"></div></div>
+
 <!-- ============ GATES ============ -->
-<section class="sec" id="gates" aria-labelledby="g-h">
- <div class="hd"><h2 id="g-h">Eight gates. It waits at each.</h2><p>No gate, no build.</p></div>
- <ol class="gates" id="gatelist">
-  <li><span class="n">00</span><span class="tick" aria-hidden="true"></span><h3>Brief</h3><p>Who it is for, the one action.</p></li>
-  <li><span class="n">01</span><span class="tick" aria-hidden="true"></span><h3>Research</h3><p>Six real sites opened and rated.</p></li>
-  <li><span class="n">1b</span><span class="tick" aria-hidden="true"></span><h3>Teardown</h3><p>Measured, not remembered.</p></li>
-  <li><span class="n">02</span><span class="tick" aria-hidden="true"></span><h3>Brand</h3><p>Real tokens, allowed facts.</p></li>
-  <li><span class="n">03</span><span class="tick" aria-hidden="true"></span><h3>Concept</h3><p>Three directions, you pick.</p></li>
-  <li><span class="n">04</span><span class="tick" aria-hidden="true"></span><h3>Storyboard</h3><p>Copy approved before code.</p></li>
-  <li><span class="n">05</span><span class="tick" aria-hidden="true"></span><h3>Build</h3><p>From the starter or your code.</p></li>
-  <li><span class="n">06</span><span class="tick" aria-hidden="true"></span><h3>Verify</h3><p>Audit, frames, honest gaps.</p></li>
- </ol>
+<section class="gs" id="gates" aria-labelledby="g-h">
+ <div class="gst" id="gst">
+  <div class="gh"><h2 id="g-h">Eight gates. This page went through all of them.</h2><p id="gp">gate 1 of 8</p></div>
+  <div class="rail" aria-hidden="true"><i id="grail"></i></div>
+  <div class="trk" id="trk">
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 00 — brief ]</span></figcaption><div class="pb"><h3>Brief</h3>
+     <p class="q">A developer installs it because they SEE it catch the exact tells that make AI pages look AI-made.</p>
+     <div class="row"><b>one action</b><span>copy the install command</span></div><div class="row"><b>budget</b><span>no library · 390 px designed</span></div><div class="row"><b>motion dial</b><span>3 of 5</span></div>
+     <div class="gate"><b>GATE</b>you confirm the brief</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 01 — research, 7 sites rated ]</span></figcaption><div class="pb"><h3>Research</h3>
+     <div class="row"><b>Warp</b><span>34 / 40</span></div><div class="row"><b>Resend</b><span>34</span></div><div class="row"><b>Linear</b><span>33</span></div><div class="row"><b>Zed</b><span>33</span></div><div class="row"><b>Raycast</b><span>32</span></div><div class="row"><b>Claude Code</b><span>29</span></div><div class="row"><b>Vercel · Cursor</b><span>28 · unrateable (error page)</span></div>
+     <div class="gate"><b>GATE</b>you pick the references</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 1b — teardown, measured ]</span></figcaption><div class="pb"><h3>Teardown</h3>
+     <div class="row"><b>Warp figure frame</b><span>1px · radius 0 · mono caption</span></div><div class="row"><b>focus</b><span>2px outline, offset 1px</span></div><div class="row"><b>Linear button</b><span>32px · 0 12px · 13px/510</span></div><div class="row"><b>its easing</b><span>.16s cubic-bezier(.25,.46,.45,.94)</span></div>
+     <p class="t">Read from the live sites with teardown.js. No row, no component.</p>
+     <div class="gate"><b>GATE</b>you confirm the table</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 02 — brand tokens ]</span></figcaption><div class="pb"><h3>Brand</h3>
+     <div class="sw"><i style="background:#F5F5F2">paper</i><i style="background:#101114;color:#fff">ink</i><i style="background:#C8261F;color:#fff">fail</i><i style="background:#0F7A55;color:#fff">pass</i></div>
+     <div class="row"><b>type</b><span>Familjen Grotesk · Geist Mono</span></div><div class="row"><b>allowed facts</b><span>11 checks · 8 gates · 4 demos</span></div>
+     <div class="gate"><b>GATE</b>you confirm tokens and facts</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 03 — concept ]</span></figcaption><div class="pb"><h3>Concept</h3>
+     <p class="q">The skill makes the agent prove its work, shown as an audit that strips a generic AI page of its 11 tells until a designed page is left.</p>
+     <div class="row"><b>rival swap</b><span class="ok">passes: only this skill has these check ids</span></div>
+     <div class="gate"><b>GATE</b>you choose a direction</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 04 — storyboard ]</span></figcaption><div class="pb"><h3>Storyboard</h3>
+     <div class="row"><b>1</b><span>headline, scan starts</span></div><div class="row"><b>2</b><span>marks land, counter climbs</span></div><div class="row"><b>3</b><span>BLOCKED stamp</span></div><div class="row"><b>4</b><span>wipe to the rebuilt page</span></div><div class="row"><b>5</b><span>PASS, install</span></div>
+     <p class="t">Reduced motion: the end state, plus a Before/After toggle.</p>
+     <div class="gate"><b>GATE</b>you approve copy and motion</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 05 — build ]</span></figcaption><div class="pb"><h3>Build</h3>
+     <div class="row"><b>libraries</b><span>0</span></div><div class="row"><b>shaders</b><span>0</span></div><div class="row"><b>scroll</b><span>native, one pinned scene</span></div><div class="row"><b>own code</b><span>one HTML file</span></div>
+     <p class="t">Only components with a teardown row were built.</p>
+     <div class="gate"><b>GATE</b>"built", not yet "works"</div></div></figure></article>
+   <article class="pn"><figure class="fig"><figcaption class="bar"><span class="cap1">[ gate 06 — verify ]</span></figcaption><div class="pb"><h3>Verify</h3>
+     <div class="row"><b>hard fails</b><span class="ok">0</span></div><div class="row"><b>AI-tells</b><span class="ok">0 / 11</span></div><div class="row"><b>checks</b><span>42 pass · 3 warn</span></div><div class="row"><b>not verified</b><span class="bad">real GPU · Safari · Firefox · a phone</span></div>
+     <div class="gate"><b>GATE</b>verdict and the honest gaps</div></div></figure></article>
+  </div>
+ </div>
 </section>
 
 <!-- ============ DEMOS ============ -->
 <section class="sec" id="demos" style="padding-top:0" aria-labelledby="d-h">
  <div class="hd"><h2 id="d-h">Four demos. 0 hard fails.</h2><p>Each one passed the same audit.</p></div>
  <div class="proof">
-  <a href="samples/meridian-atlas.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3a — meridian atlas ]</span></figcaption><img src="docs/showcase-meridian.jpg" width="1280" height="800" loading="lazy" alt="Meridian Atlas demo: expedition map page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
-  <a href="samples/ledger-and-co.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3b — ledger &amp; co ]</span></figcaption><img src="docs/showcase-ledger.jpg" width="1280" height="800" loading="lazy" alt="Ledger and Co demo: bookkeeping page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
-  <a href="samples/pip-and-pepper.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3c — pip &amp; pepper ]</span></figcaption><img src="docs/showcase-pip.jpg" width="1280" height="800" loading="lazy" alt="Pip and Pepper demo: snack packaging page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
-  <a href="samples/beforth.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3d — beforth, redirect ]</span></figcaption><img src="docs/showcase-beforth.jpg" width="1280" height="800" loading="lazy" alt="BeForth redirect intro"><span class="m"><b>0</b> hard · <b>0</b>/11 tells</span></figure></a>
+  <a href="samples/meridian-atlas.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3a — meridian atlas ]</span></figcaption><img src="docs/showcase-meridian.jpg" width="1280" height="800" loading="lazy" alt="Meridian Atlas demo: expedition map page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.17 MB · LCP 1.7 s · 1 WebGL canvas</span></figure></a>
+  <a href="samples/ledger-and-co.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3b — ledger &amp; co ]</span></figcaption><img src="docs/showcase-ledger.jpg" width="1280" height="800" loading="lazy" alt="Ledger and Co demo: bookkeeping page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.15 MB · LCP 2.5 s · 1 WebGL canvas</span></figure></a>
+  <a href="samples/pip-and-pepper.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3c — pip &amp; pepper ]</span></figcaption><img src="docs/showcase-pip.jpg" width="1280" height="800" loading="lazy" alt="Pip and Pepper demo: snack packaging page"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.16 MB · LCP 1.6 s · 1 WebGL canvas</span></figure></a>
+  <a href="samples/beforth.html"><figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 3d — beforth, redirect ]</span></figcaption><img src="docs/showcase-beforth.jpg" width="1280" height="800" loading="lazy" alt="BeForth redirect intro"><span class="m"><b>0</b> hard · <b>0</b>/11 tells<br>0.06 MB · redirect audit · 0 WebGL</span></figure></a>
  </div>
 </section>
 
@@ -204,7 +252,13 @@ h1{font-size:clamp(42px,5.4vw,88px)}h2{font-size:clamp(34px,4.6vw,72px)}
   <figure class="fig"><figcaption class="bar"><span class="cap1">[ fig. 4 — a small test page, not a customer app ]</span></figcaption>
    <div class="cmp" id="cmp" style="--x:50%"><img src="docs/uiedit-before.jpg" width="1350" height="705" alt="Test page before: buttons and inputs in five different heights"><div class="a"><img src="docs/uiedit-after.jpg" width="1350" height="705" alt="Test page after: every control the same height with focus rings"></div><span class="lb l">before</span><span class="lb r">after</span><i class="hdl"></i>
     <input type="range" min="0" max="100" value="50" aria-label="Compare before and after" id="cmpr"></div></figure>
-  <div class="nums"><div><b>5 <i>→ 1</i></b><span>control heights in use</span></div><div><b>9 <i>→ 0</i></b><span>controls with no hover or focus change</span></div><div><b>5 <i>→ 3</i></b><span>audit hard fails. The rest need markup, so it asks first.</span></div></div>
+  <div class="rcol"><div class="nums"><div><b>5 <i>→ 1</i></b><span>control heights in use</span></div><div><b>9 <i>→ 0</i></b><span>controls with no hover or focus change</span></div><div><b>5 <i>→ 3</i></b><span>audit hard fails. The rest need markup, so it asks first.</span></div></div>
+   <div class="term" aria-label="Real output of ui-inspect and ui-diff on the test page"><span class="d">$ node ui-inspect.mjs orders.html --states</span>
+looks found: button 5 · input 2 · select 1 · table 1 · card 2
+heights  <span class="r">22 27 29 37 42 px  (more than 3: inconsistent)</span>
+states   <span class="r">9 controls with no hover or focus change</span>
+<span class="d">$ node ui-diff.mjs before.json after.json</span>
+control height variants: <span class="g">5 -> 1</span> · 0 a11y regressions</div></div>
  </div>
 </section>
 
@@ -240,6 +294,13 @@ MK.forEach(function(m,i){var g=d.createElement("div");g.className="mk";var bx=m[
 function size(){var bw=sp.parentNode.clientWidth,wide=innerWidth>900,w=bw-(wide?150+14:28);S=Math.max(.3,w/640);sp.style.width=640*S+"px";sp.style.height=400*S+"px";inn.style.transform="scale("+S+")";
  els.forEach(function(o){place(o.g,o.m[2][0]);o.extra.forEach(function(e,k){place(e,o.m[2][k+1])})});notes.style.height=400*S+"px"}
 function place(e,r){e.style.left=r[0]*S+"px";e.style.top=r[1]*S+"px";e.style.width=r[2]*S+"px";e.style.height=r[3]*S+"px"}
+var RULE={"src-glass":"backdrop-filter declared","src-purple":"indigo/violet hue 236-295, 2 colours, 1 gradient","tell-eyebrow":"pill label right before the h1","tell-centred-hero":"centred h1 plus an eyebrow","tell-fonts":"most-used font is exactly Inter","tell-copy":"unlock, seamlessly, supercharge, delightful","src-glow":"coloured shadow, blur 20px or more","src-tailwind":"default indigo utility palette","tell-3cards":"3 same-width cards, icon + heading + text","tell-emoji":"emoji used as icons (3)","src-leftborder":"coloured border-left, 3 cards"};
+var logw=$("logw");
+function renderLog(vis,fixed){var L=[];L.push(["d","$ node audit.mjs specimen.html --type page"]);for(var i=0;i<vis;i++)L.push(["r","✗ "+MK[i][0].padEnd(18)+RULE[MK[i][0]]]);
+ if(vis>=3)L.push(["r","  "+vis+" tells · 3+ blocks delivery"]);
+ fixed.forEach(function(i){L.push(["g","✓ "+MK[i][0].padEnd(18)+"fixed"])});
+ if(vis>0&&fixed.length===vis)L.push(["g","VERDICT PASS · 0 hard fails · 0/11 tells"]);
+ logw.innerHTML=L.slice(-7).map(function(l){return '<div class="'+l[0]+'">'+l[1].replace(/&/g,"&amp;").replace(/</g,"&lt;")+"</div>"}).join("")}
 var forced=RM?"after":null,last=-1,idle=0;
 function clamp(v){return v<0?0:v>1?1:v}
 function render(p0){var p=Math.max(p0,idle),scan=0,wipe=0,vis=0,gone=0,step=0,vd="idle",vc="";
@@ -248,12 +309,12 @@ function render(p0){var p=Math.max(p0,idle),scan=0,wipe=0,vis=0,gone=0,step=0,vd
  else{scan=clamp((p-.06)/.44);wipe=clamp((p-.62)/.26);step=p0<.06?0:p0<.5?1:p0<.88?2:3;
   els.forEach(function(o){if(p>=o.m.t)vis++;if(p>=o.m.t&&wipe>0&&wipe>=o.m.x+.02)gone++});if(wipe>=1)gone=vis;
   vd=p<.01?"idle":wipe>=1?"PASS":wipe>0?"FIXING":vis>=3?"BLOCKED":"SCANNING";vc=wipe>=1?"ok":wipe>0?"mid":vis>=3?"bad":p<.01?"":"mid"}
- var cnt=vis-gone;$("ft").textContent=wipe>=1?"[ fig. 1 — rebuilt: same product, 0 of 11 ]":"[ fig. 1 — specimen: typical AI output ]";$("n").textContent=cnt;var v=$("vd");v.textContent=vd;v.className="vd "+vc;
+ var cnt=vis-gone;var fx=[];if(forced==="after"){for(var q=0;q<11;q++)fx.push(q)}else if(wipe>0){els.map(function(o,q){return[q,o.m.x]}).filter(function(a){return a[0]<vis&&(wipe>=1||wipe>=a[1]+.02)}).sort(function(a,b){return a[1]-b[1]||a[0]-b[0]}).forEach(function(a){fx.push(a[0])})}renderLog(forced==="after"?11:vis,fx);$("ft").textContent=wipe>=1?"[ fig. 1 — rebuilt: same product, 0 of 11 ]":"[ fig. 1 — specimen: typical AI output ]";$("n").textContent=cnt;var v=$("vd");v.textContent=vd;v.className="vd "+vc;
  $("new").style.setProperty("--w",wipe);var sc=$("scan");sc.style.opacity=(scan>0&&scan<1&&!forced)?1:0;sc.style.top=(scan*400*S)+"px";
  els.forEach(function(o,i){var on=forced==="before"?true:(p>=o.m.t);var gn=forced==="after"?true:(on&&wipe>0&&(wipe>=1||wipe>=o.m.x+.02));
   var show=on&&!gn;o.g.classList.toggle("on",show);o.extra.forEach(function(e){e.classList.toggle("on",show)});o.li.classList.toggle("on",show);o.li.classList.toggle("gone",gn)});
  var st=$("stamp");var bl=(vd==="BLOCKED");st.textContent=bl?"BLOCKED":"PASS";st.classList.toggle("pass",!bl);st.classList.toggle("show",bl||vd==="PASS");
- if(step!==last){stage.dataset.step=step;last=step}
+ if(step!==last){stage.dataset.step=step;scene.classList.toggle("dk",step===1||step===2);d.documentElement.classList.toggle("dk",step===1||step===2);last=step}
  d.querySelectorAll(".tg button").forEach(function(b){b.setAttribute("aria-pressed",String(forced===b.dataset.show))})}
 function prog(){var r=scene.getBoundingClientRect(),h=r.height-innerHeight;return h<=0?0:clamp(-r.top/h)}
 var tick=false;function onS(){if(tick)return;tick=true;requestAnimationFrame(function(){tick=false;if(forced&&!RM){var p=prog();if(p>0.001||scrollY>2){}}render(prog())})}
@@ -263,9 +324,14 @@ addEventListener("resize",function(){size();render(prog())});
 (d.fonts&&d.fonts.ready?d.fonts.ready:Promise.resolve()).then(function(){size();render(prog())});size();render(prog());
 /* idle intro: one quick scan on load so the first view is alive */
 if(!RM)setTimeout(function(){var t0=performance.now();(function f(n){var k=clamp((n-t0)/2200);idle=.26*(1-Math.pow(1-k,2));render(prog());if(k<1)requestAnimationFrame(f)})(t0)},900);
-/* gates tick as they enter */
-var gl=d.querySelectorAll("#gatelist li");
-if("IntersectionObserver"in window&&!RM){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var li=e.target,i=[].indexOf.call(gl,li);setTimeout(function(){li.classList.add("done")},60);io.unobserve(li)}})},{rootMargin:"0px 0px -18% 0px"});gl.forEach(function(l){io.observe(l)})}else gl.forEach(function(l){l.classList.add("done")});
+/* marquee of real check ids */
+(function(){var ids=MK.map(function(m){return m[0]}),h="";for(var k=0;k<2;k++)ids.forEach(function(x){h+="<span>"+x+"</span>"});$("mq").innerHTML=h+h})();
+/* gates: horizontal artefact track scrubbed by scroll */
+var gs=$("gates"),trk=$("trk"),pns=[].slice.call(trk.children);
+function gprog(){var r=gs.getBoundingClientRect(),h=r.height-innerHeight;return h<=0?0:clamp(-r.top/h)}
+function gr(){var p=gprog(),max=Math.max(0,trk.scrollWidth-innerWidth+(innerWidth>900?0:0));trk.style.setProperty("--tx",(RM?0:-p*max)+"px");$("grail").style.setProperty("--g",p);
+ var c=Math.round(p*(pns.length-1));pns.forEach(function(e,i){e.classList.toggle("on",i===c)});$("gp").textContent="gate "+(c+1)+" of "+pns.length}
+addEventListener("scroll",function(){requestAnimationFrame(gr)},{passive:true});addEventListener("resize",gr);gr();
 /* before/after compare */
 var c=$("cmp");$("cmpr").addEventListener("input",function(e){c.style.setProperty("--x",e.target.value+"%")});
 })();

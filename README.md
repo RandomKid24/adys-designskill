@@ -18,10 +18,11 @@ What is in it:
 
 Open [`index.html`](index.html). It is a short page built with the skill's own process ([brief](docs/briefs/showcase.md)): research on seven developer-tool sites, a teardown, one concept. The concept is the proof: a generic AI landing page is audited in front of you with the **real check ids** from `audit.mjs`, blocked, then rebuilt until the audit passes.
 
-- **Hero (pinned, scroll-scrubbed):** a deliberately generic page gets 11 numbered red marks, a BLOCKED stamp, then wipes into a designed version with PASS. Before/After buttons and reduced motion show the end state.
-- **Eight gates**, **four demos** with their audit result, and a **before/after slider** of a real UI edit (control heights 5 to 1).
+- **Hero (pinned, scroll-scrubbed):** a deliberately generic page gets 11 numbered red marks and a live audit log with the real check ids, a BLOCKED stamp, then wipes into a designed version with PASS. The page goes dark while the audit runs. Before/After buttons and reduced motion show the end state.
+- **Eight gates as a pinned horizontal track:** each panel is the real artefact that gate produced for this very page (brief, 7 rated sites, teardown values, tokens, concept, storyboard, build facts, audit result).
+- **Four demos** with their audit numbers, and a **before/after slider** of a real UI edit with the real `ui-inspect` / `ui-diff` output (control heights 5 to 1).
 - **Install:** the command with a copy button.
-- No animation library, no shader, no demo kit reuse: native scroll, about 30 KB of own code. Visible text is about 600 words.
+- No animation library, no shader, no demo kit reuse: native scroll, one HTML file. Little prose: the proof is the interaction.
 
 | Hero | The audit | Edit mode |
 |---|---|---|
