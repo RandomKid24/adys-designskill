@@ -19,11 +19,7 @@ body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opa
 :is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}
 .pf{overflow:hidden;position:relative}
 .pf>[data-par]{will-change:transform;transform:scale(1.18)}
-[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 /* CHIP (Casa Momo): 7% tint of the text colour, 64px radius, 4px 12px padding, 13px, 28px tall, no blur */
 .chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:4px 12px;border-radius:64px;font-size:13px;font-weight:500;background:color-mix(in srgb,currentColor 7%,transparent)}
 .chip svg{width:15px;height:15px}
-.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
-.curl.on{opacity:1}
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}

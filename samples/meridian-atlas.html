@@ -1,79 +1,339 @@
 <!DOCTYPE html>
+<!--
+PROCESS NOTES (Ady's Design Skill v2 rebuild, 5 Dec 2026; playwright-core + headless Chrome, software GL; scratch: scratchpad/meridian)
+P0 STRATEGY: docs/briefs/meridian-atlas.md (approved, executed as written). Showpiece justified (a sheet is a drawing, terrain must be felt, the page proves the claim). Dial 4. Action "Plan a route": nav, hero, route end, outro (opens a request dialog).
+P1 RESEARCH: NOT repeated in this rebuild. The round-2 run (4 Dec) opened and rated 6 sites (Columbus Travel 31/40, Hedwig 34, Vaonis Atlas 33, Ishikawa Walkable Atlas 29, Kenya Kortet 29, Explora 27); those notes still stand:
+  Borrow Columbus pinned chapters + hairline counters, Vaonis masked line reveals + long pinned scene, Hedwig corner chrome. Rules applied here come from references/research/*.md ([AW n], [CV n]): one concept sentence, one spine, 5 reveal moments,
+  no loader, one live canvas, no cursor effects. I did not re-open those sites today and I claim no new measurements of them.
+P1b TEARDOWN: measured numbers carried over from round 2 sit next to the code that uses them (TEARDOWN comments). New today: nothing torn down from a live site; the
+  component list is the round-2 one (corner nav, link roll, ghost button, split pill, masked line, hero layer lag, counters).
+P3 CONCEPT (one sentence): Meridian's maps are computed terrain, shown as one height field that becomes every sheet, so the visitor feels the land is real and asks for a route.
+  SPINE: ONE fixed WebGL sheet (own GLSL, noise table texture) draws the contour terrain behind the whole page. A camera pans and zooms along the scroll; the palette changes at the
+  section edge as a ruled joint (ticks), so a section change reads as turning to the next sheet. The SAME height field is evaluated in JS (same table, same peaks) to compute every
+  number on the page: stop elevations, profile, climb, grade, local sheets in the field book, plates II and III. Nothing numeric on the page is typed in except the route length (214 km, demo) and 9 days.
+  Contrast with round 2: five canvases and a route that was a hand-placed bezier unrelated to the terrain behind it.
+P4 STORYBOARD (enter / idle / scroll-linked / exit):
+  No loader (decided 5 Dec: content first, a loader only delayed the page). The hero is the opening: it waits for fonts (max 0.8 s), then the contours flood up.
+  Hero: contours flood up from the valleys (build uniform, 3.2 s), title chars rise, summit ping (idle), terrain drifts (idle), camera slides on scroll.
+  Tension (pinned 240%): a flat grey app view with a blue line; the land rises under it, the line turns vermilion, the profile it hid draws in.
+  Plates: three sheets, I compass, II basin, III survey grid (II and III cut from the same field). Field book (pinned, horizontal): four local sheets cut from the field.
+  Route (pinned 520%): camera follows the line, odometer, ticks, flags, profile. Figures: the profile large, a native range input reads it (signature interaction). Outro: summit rings, rose, CTA.
+P5 BUILD: gsap 3.12.5, lenis 1.1.14, motion.js + shaders.js by relative path. Workarounds for motion-layer gaps are listed in the final report (own loader gate, texture upload).
+P6 VERIFY: audit.mjs, capture.mjs, probe-motion.mjs, 390 px, reduced motion, CDN blocked (see report).
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Meridian Atlas · demo (fictional brand)</title>
+<meta name="description" content="Meridian Atlas, a fictional atlas house. Expedition route maps computed from one terrain model and drawn by hand. Demo made with Ady's Design Skill.">
+<script>document.documentElement.className="js"</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../skill/adys-design-skill/templates/motion.css">
 <style>
-/* Design: ATLAS. World = maps. Details: coordinates, contour lines, tick rulers, a route that draws with scroll. Serif display + mono labels. */
-:root{--paper:#EFE9DB;--ink:#1B2A2F;--mute:#5B6A6C;--sea:#CFE0DC;--red:#D6432B;--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--p:0;
---serif:"Fraunces",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace}
+/* ATLAS. One visual language: graticule crosses, ruler ticks, plate numbers, scale bars, spot heights, survey marks. Fraunces display + IBM Plex Mono labels.
+   Spacing scale (px): 4 8 12 16 24 32 48 64 96. Section padding clamp(80px,12vw,200px). Radius: 0 everywhere except the pill CTA (999px). One easing family: --ease (entrances), --io (big moves).
+   TEARDOWNS carried over from round 2 (opened in Chrome 3 Dec 2026, values read with getComputedStyle / teardown.js):
+   - Hedwig (hedwigtravel.com) corner nav: 4 items pinned to the viewport corners, 20px inset. -> .ch corners use the 20px inset (11px mono).
+   - Columbus Travel (columbus-travel.com) menu link: two stacked copies, overflow hidden, translateY(-100%) on hover, .3s. CTA 226.5x51.75. -> [data-roll] and .pill.
+   - Kenya Kortet (thekenyamap.com) ghost button: 128x38, 1px solid white, hover = fill, 0s there; here the fill wipes in .45s (.86,0,.07,1).
+   - Delta Cafés a.cta: split pill, bg width .325s (.86,0,.07,1), ghost arrow parked left, 20px hit area, press scale .25s. -> .pill
+   - Casa Momo menu button: per-letter roll with stagger. -> .roll */
+:root{--paper:#EFE9DB;--paper2:#F5F0E3;--ink:#1B2A2F;--mute:#4F5E61;--sea:#CFE0DC;--red:#D6432B;--redd:#B3331D;--verm:#BC3720;--rose:#F08C78;--soft:#A9B8B5;--blue:#3B6FD6;
+--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--gx:clamp(24px,5vw,72px);--g:clamp(14px,1.7vw,24px);--sec:clamp(80px,12vw,200px);
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;--s9:96px;
+--serif:"Fraunces",Georgia,serif;--mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;--ring:var(--redd);--halo:var(--paper)}
 *{box-sizing:border-box;margin:0}
-html{scroll-behavior:auto}
-body{background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:13px;letter-spacing:.02em;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:auto;background:var(--ink)}
+body{background:var(--paper);color:var(--ink);font-family:var(--mono);font-size:15px;line-height:1.65;letter-spacing:.01em;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
-:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+.fb,.foot,.outro{--ring:var(--rose)}
+.figs{--ring:var(--paper)}
 .skip{position:absolute;left:-999px;top:8px;background:var(--ink);color:var(--paper);padding:8px 12px;z-index:99}.skip:focus{left:8px}
-/* fixed chrome: rulers + live coordinates */
-.rule-t,.rule-l{position:fixed;z-index:20;pointer-events:none;background-image:repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 10px)}
-.rule-t{left:0;right:0;top:0;height:7px;opacity:.5}
-.rule-l{top:0;bottom:0;left:0;width:7px;opacity:.5;background-image:repeating-linear-gradient(0deg,var(--ink) 0 1px,transparent 1px 10px)}
-.coord{position:fixed;right:20px;bottom:18px;z-index:20;text-align:right;font-variant-numeric:tabular-nums;line-height:1.7;pointer-events:none}
-.coord b{font-weight:500;color:var(--red)}
-.nav{mix-blend-mode:difference;color:#fff;position:fixed;left:28px;top:20px;right:28px;z-index:20;display:flex;justify-content:space-between;text-transform:uppercase;font-size:11px;letter-spacing:.14em}
-.nav a{text-decoration:none;border-bottom:1px solid transparent;transition:border-color .3s}.nav a:hover{border-color:currentColor}
-/* crosshair */
-.xh{position:fixed;left:0;top:0;z-index:19;pointer-events:none;width:44px;height:44px;margin:-22px 0 0 -22px;opacity:0;transition:opacity .4s}
-.xh::before,.xh::after{content:"";position:absolute;background:var(--red)}.xh::before{left:21px;top:0;width:1px;height:44px}.xh::after{top:21px;left:0;height:1px;width:44px}
-body.hov .xh{opacity:1}
-/* hero */
-.hero{position:relative;min-height:100vh;display:grid;align-content:end;padding:0 clamp(24px,5vw,72px) 9vh;overflow:hidden}
-.contours{position:absolute;inset:0;width:100%;height:100%}
-.contours path{fill:none;stroke:var(--ink);stroke-width:1;opacity:.28;stroke-dasharray:1;stroke-dashoffset:1;animation:draw 3.2s var(--io) forwards;animation-delay:calc(var(--i)*.14s + .2s)}
-.contours path.hi{stroke:var(--red);opacity:.9;stroke-width:1.4}
-@keyframes draw{to{stroke-dashoffset:0}}
-.eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);margin-bottom:2.2vh;position:relative}
-.m{display:block;overflow:hidden;padding-bottom:.12em;margin-bottom:-.12em}
-.m>span{display:block;transform:translateY(135%);animation:rise 1.5s var(--ease) forwards;animation-delay:calc(var(--d,0)*1s + .5s)}
-@keyframes rise{to{transform:none}}
-h1{font-family:var(--serif);font-weight:300;font-size:clamp(3.4rem,17vw,17rem);line-height:.84;letter-spacing:-.045em;position:relative}
-h1 em{font-style:italic;color:var(--red);font-weight:300}
-.sub{max-width:34ch;margin-top:3.5vh;font-size:14px;line-height:1.65;position:relative;opacity:0;animation:fade 1.4s var(--ease) 1.5s forwards}
-@keyframes fade{to{opacity:1}}
-.scrollcue{position:absolute;right:clamp(24px,5vw,72px);bottom:9vh;width:1px;height:70px;background:var(--ink);opacity:.5;transform-origin:top;animation:cue 2.4s var(--io) infinite 2.4s}
-@keyframes cue{0%{transform:scaleY(0)}60%{transform:scaleY(1);transform-origin:top}61%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
-/* pinned route */
-.pin{height:420vh;position:relative}
-.stick{position:sticky;top:0;height:100vh;overflow:hidden;background:var(--sea)}
-.stick svg{position:absolute;inset:0;width:100%;height:100%}
-.grid line{stroke:var(--ink);opacity:.1}
-#route{fill:none;stroke:var(--red);stroke-width:2.4;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p))}
-#ghost{fill:none;stroke:var(--ink);stroke-width:1;stroke-dasharray:3 6;opacity:.35}
-.stop{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;background:var(--paper);border:2px solid var(--ink);transition:background .5s var(--ease),transform .7s var(--ease)}
-.stop.on{background:var(--red);border-color:var(--red);transform:scale(1.35)}
-.tag{position:absolute;left:0;top:0;width:min(30ch,70vw);background:rgba(207,224,220,.88);padding:10px 12px 12px;transition:opacity .8s var(--ease),transform .9s var(--ease);opacity:0;transform:translateY(14px)}
-.tag.on{opacity:1;transform:none}
-.tag small{display:block;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
-.tag h2{font-family:var(--serif);font-weight:600;font-size:clamp(1.5rem,3.2vw,2.5rem);line-height:1;letter-spacing:-.02em;margin-bottom:8px}
-.tag p{font-size:12.5px;line-height:1.6}
-.hud{position:absolute;left:clamp(24px,5vw,72px);bottom:7vh;display:flex;gap:24px;align-items:end}
-.hud .big{font-family:var(--serif);font-weight:300;font-size:clamp(3rem,9vw,8rem);line-height:.8;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
-.hud span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);padding-bottom:.6em}
-/* outro */
-.outro{min-height:90vh;display:grid;place-content:center;padding:12vh clamp(24px,5vw,72px);background:var(--ink);color:var(--paper)}
-.outro h2{font-family:var(--serif);font-weight:300;font-size:clamp(2.4rem,8vw,7rem);line-height:.92;letter-spacing:-.035em}
-.outro h2 em{color:#F08C78}
-.btn{justify-self:start;display:inline-flex;align-items:center;gap:14px;margin-top:5vh;background:var(--red);color:#fff;text-decoration:none;padding:18px 26px;text-transform:uppercase;letter-spacing:.14em;font-size:12px;transition:background .3s,transform .5s var(--ease)}
-.btn:hover{background:#B8341E}.btn i{display:block;width:24px;height:1px;background:currentColor;transition:width .5s var(--ease)}.btn:hover i{width:40px}
-.note{margin-top:10vh;font-size:11px;color:#9FB0AE}
-@media(max-width:700px){.coord{display:none}.hud{gap:14px}}
-@media(prefers-reduced-motion:reduce){.contours path{animation:none;stroke-dashoffset:0}.m>span,.sub{animation:none;transform:none;opacity:1}.scrollcue{animation:none}.tag,.stop{transition:none}}
-/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, grain, cursor label, tilt, parallax frames, spec chips) ---- */
-body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
-/* PILL (torn down from Delta Cafés a.cta): bg pill + separate round tile; bg width .325s (.86,0,.07,1); arrow swap via ghost arrow parked left; 20px hit area; scale .25s on press */
-.pill{position:relative;display:inline-flex;align-items:stretch;height:52px;text-decoration:none;font-weight:600;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;transition:scale .25s cubic-bezier(.55,.085,.68,.53)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+/* motion hidden states exist ONLY when the motion layer is running (html.mo); without it the final state shows */
+.mo [data-hi]{opacity:0;transform:translateY(16px)}
+.mo [data-lm]:not(.rd){visibility:hidden}
+.ln{display:block;overflow:hidden;padding-bottom:.22em;margin-bottom:-.22em}.ln>span{display:block}
+/* ---- the sheet: ONE fixed canvas behind everything, one overlay for world-anchored marks ---- */
+.sheet{position:fixed;inset:0;z-index:0;pointer-events:none;background:var(--paper)}
+#ov{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:hidden;--rc:#3B6FD6}
+main{position:relative;z-index:2}
+.scn{position:relative}
+/* section grounds are solid by default (no WebGL, blocked CDN); they turn transparent only once the sheet canvas is alive */
+.hero,.plates{background:var(--paper)}
+.tens{background:#E2E5E3}.fb,.outro{background:var(--ink)}.rt{background:var(--sea)}.figs{background:var(--verm)}
+html.gl .hero,html.gl .tens,html.gl .plates,html.gl .fb,html.gl .rt,html.gl .figs,html.gl .outro{background:transparent}
+/* ---- chrome: corner frame + graticule rulers ---- */
+.rl{position:fixed;z-index:30;pointer-events:none;background:#fff;mix-blend-mode:difference;opacity:0;transition:opacity 1.4s var(--ease) .9s}
+.in-page .rl{opacity:.55}
+.rl-t{left:0;right:0;top:0;height:12px;-webkit-mask:linear-gradient(90deg,#000 1px,transparent 0) 0 0/10px 6px repeat-x,linear-gradient(90deg,#000 1px,transparent 0) 0 0/50px 12px repeat-x;mask:linear-gradient(90deg,#000 1px,transparent 0) 0 0/10px 6px repeat-x,linear-gradient(90deg,#000 1px,transparent 0) 0 0/50px 12px repeat-x}
+.rl-l{top:0;bottom:0;left:0;width:12px;-webkit-mask:linear-gradient(180deg,#000 1px,transparent 0) 0 var(--sy,0px)/6px 10px repeat-y,linear-gradient(180deg,#000 1px,transparent 0) 0 var(--sy,0px)/12px 50px repeat-y;mask:linear-gradient(180deg,#000 1px,transparent 0) 0 var(--sy,0px)/6px 10px repeat-y,linear-gradient(180deg,#000 1px,transparent 0) 0 var(--sy,0px)/12px 50px repeat-y}
+.ch{position:fixed;z-index:30;font:500 11px/1.4 var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);transition:color .7s var(--ease),opacity 1.2s var(--ease) 1.1s;opacity:0}
+.in-page .ch{opacity:1}
+.ch a,.ch button{text-decoration:none}
+.c-tl{left:20px;top:20px}.c-tr{right:20px;top:20px}.c-bl{left:20px;bottom:20px}.c-br{right:20px;bottom:20px;text-align:right;font-variant-numeric:tabular-nums}
+body[data-tt="d"] .c-tl,body[data-tt="d"] .c-tr,body[data-tb="d"] .c-bl,body[data-tb="d"] .c-br{color:var(--paper)}
+.c-tl a{display:inline-flex;align-items:center;gap:10px}
+.c-tl svg{width:11px;height:15px}
+.c-tr button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+.c-br b{font-weight:500;color:var(--redd);transition:color .7s var(--ease)}
+body[data-tb="d"] .c-br b{color:var(--rose)}
+.ind{display:inline-block;position:relative;overflow:hidden;height:1.4em;vertical-align:bottom}
+.ind span{display:block;white-space:nowrap}.ind span+span{position:absolute;left:0;top:0;transform:translateY(110%)}
+.c-bl .sb2{display:block;margin-top:8px;opacity:.85}
+/* ---- shared section parts ---- */
+.wrap{padding-left:var(--gx);padding-right:var(--gx)}
+.k{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--mute);display:flex;gap:14px;align-items:center}
+.k::after{content:"";flex:1;max-width:min(40vw,420px);height:7px;-webkit-mask:linear-gradient(90deg,#000 1px,transparent 0) 0 100%/10px 7px repeat-x;mask:linear-gradient(90deg,#000 1px,transparent 0) 0 100%/10px 7px repeat-x;background:currentColor;border-bottom:1px solid currentColor}
+h2{font-family:var(--serif);font-weight:300;letter-spacing:-.04em;line-height:.9;font-variation-settings:"opsz" 144}
+h2 .bl{display:block}
+.lede{max-width:46ch;font-size:16px;line-height:1.65}
+.fb .k,.outro .k,.foot .k{color:var(--soft)}
+/* ---- hero ---- */
+.hero{border-bottom:1px solid var(--ink);position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:96px var(--gx) max(72px,8vh);overflow:hidden}
+.hero-in{position:relative;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:var(--g)}
+h1{font-family:var(--serif);font-weight:300;font-size:clamp(3.4rem,15.6vw,15.6rem);line-height:.84;letter-spacing:-.045em;font-variation-settings:"opsz" 144}
+h1 .bl{display:block}
+h1 .a{color:var(--verm)}
+.sp-m{padding-inline:.06em;margin-inline:-.06em}
+.sub{max-width:34ch;margin-top:32px;font-size:16px;line-height:1.6}
+.cta{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;margin-top:24px}
+.cart{width:292px;background:var(--paper2);border:1px solid var(--ink);align-self:end;font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.cart-h{display:flex;gap:14px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--ink)}
+.cart-h svg{width:20px;height:28px;flex:none}
+.cart-h b{font:300 22px/1 var(--serif);letter-spacing:-.01em;text-transform:none;display:block}
+.cart-h span{display:block;color:var(--mute);margin-top:4px}
+.cart dl{display:grid;grid-template-columns:auto 1fr}
+.cart dt,.cart dd{padding:8px 14px;border-bottom:1px solid var(--ink)}
+.cart dt{color:var(--mute);border-right:1px solid var(--ink)}
+.cart dd{text-align:right;font-variant-numeric:tabular-nums}
+.cart .demo{background:var(--ink);color:var(--paper);padding:9px 14px;font-size:10.5px;letter-spacing:.1em;line-height:1.5}
+.cart dd .sb2{display:block;margin:6px 0 0 auto}
+.mo .cart{clip-path:inset(0 0 100% 0)}
+/* ---- velocity marquee (opaque, sits on the sheet like a plate label strip) ---- */
+.band{background:var(--ink);color:var(--paper);padding:5.4vh 0 6.2vh;position:relative;border-bottom:1px solid var(--ink)}
+.band::before{content:"";position:absolute;left:0;right:0;top:0;height:12px;background:var(--paper);opacity:.5;-webkit-mask:linear-gradient(90deg,#000 1px,transparent 0) 0 0/10px 6px repeat-x,linear-gradient(90deg,#000 1px,transparent 0) 0 0/50px 12px repeat-x;mask:linear-gradient(90deg,#000 1px,transparent 0) 0 0/10px 6px repeat-x,linear-gradient(90deg,#000 1px,transparent 0) 0 0/50px 12px repeat-x}
+.band .mq span{font:300 clamp(2.6rem,6.6vw,6.6rem)/1 var(--serif);letter-spacing:-.035em;padding-right:.5em;white-space:nowrap;font-variation-settings:"opsz" 144;display:inline-flex;align-items:baseline;gap:.34em}
+.band .mq small{font:500 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.band .mq i{font-style:normal;font-family:var(--mono);font-size:.42em;color:var(--rose);margin-left:.5em;position:relative;top:-.2em}
+/* ---- world marks (SVG overlay) ---- */
+#ov text{font-family:var(--mono);paint-order:stroke;stroke:var(--halo);stroke-width:5px;stroke-linejoin:round}
+#ov .nm{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;fill:var(--ink)}
+#ov .el{font-family:var(--serif);font-weight:300;font-size:26px;letter-spacing:-.02em;fill:var(--ink)}
+#ov .sp{font-size:10px;letter-spacing:.06em;fill:var(--ink)}
+#ov .tl{font-size:10px;letter-spacing:.1em;fill:var(--redd);text-anchor:middle;dominant-baseline:central}
+#ov .ld2{fill:none;stroke:var(--ink);stroke-width:1;opacity:.7}
+#ghost{fill:none;stroke:var(--ink);stroke-width:1.2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.4}
+#rp{fill:none;stroke:var(--rc);stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
+.tk{stroke:var(--ink);stroke-width:1;opacity:.28;transition:opacity .6s var(--ease),stroke .6s var(--ease)}.tk.on{opacity:1;stroke:var(--redd)}
+.stp rect{fill:var(--paper);stroke:var(--ink);stroke-width:1.6;transform-box:fill-box;transform-origin:center;transition:fill .5s var(--ease),stroke .5s var(--ease),transform .8s var(--ease)}
+.stp.on rect{fill:var(--red);stroke:var(--red);transform:rotate(45deg) scale(1.2)}
+.lblg,.stp{transition:opacity .6s var(--ease)}
+.spk{fill:none;stroke:var(--ink);stroke-width:1.2}
+#mk circle{fill:var(--rc)}#mk .rg{fill:none;stroke:var(--rc);stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:mping 2.6s var(--ease) infinite}
+@keyframes mping{0%{transform:scale(.5);opacity:.9}100%{transform:scale(2.6);opacity:0}}
+#ov .ping{fill:none;stroke:var(--redd);stroke-width:1.2;transform-box:fill-box;transform-origin:center;animation:ping 4.2s var(--ease) infinite}
+@keyframes ping{0%{transform:scale(.6);opacity:.8}100%{transform:scale(6);opacity:0}}
+/* ---- tension: a blue line is not a route (pinned, scrubbed) ---- */
+.tens{position:relative;height:100vh;height:100svh;overflow:hidden}
+.tens-h{position:absolute;left:var(--gx);top:84px;z-index:2}
+.tens-h .k{margin-bottom:24px}
+.tens-h h2{font-size:clamp(2.8rem,8.2vw,8.2rem)}
+.tens-b{position:absolute;left:var(--gx);right:var(--gx);bottom:88px;display:grid;grid-template-columns:minmax(300px,360px) 1fr minmax(260px,36ch);column-gap:clamp(24px,4vw,64px);align-items:end}
+.app{border:1px solid var(--ink);background:var(--paper2);font-size:11px;letter-spacing:.12em;text-transform:uppercase;position:relative;transition:background-color .5s var(--ease),color .5s var(--ease)}
+.app .ah{padding:9px 14px;border-bottom:1px solid var(--ink);display:flex;justify-content:space-between;gap:12px}
+.app .ah span+span{color:var(--mute)}
+.app dl{display:grid;grid-template-columns:auto 1fr}
+.app dt,.app dd{padding:8px 14px}
+.app dt{color:var(--mute);border-right:1px solid var(--ink)}
+.app dd{text-align:right;font-variant-numeric:tabular-nums}
+.app dd b{font-weight:500}
+.app .v2{display:none}
+.app[data-s="2"]{background:var(--ink);color:var(--paper)}
+.app[data-s="2"] .ah,.app[data-s="2"] dt{border-color:var(--soft)}
+.app[data-s="2"] dt,.app[data-s="2"] .ah span+span{color:var(--soft)}
+.app[data-s="2"] .v1{display:none}.app[data-s="2"] .v2{display:inline}
+.app dd b.warn{color:var(--rose)}
+.tprof{width:100%;max-width:560px;display:block;justify-self:center;overflow:visible}
+.tprof text{font:400 10px var(--mono);fill:var(--mute);letter-spacing:.1em}
+.tprof .pb{fill:none;stroke:var(--ink);stroke-width:1;opacity:.5}
+.tprof .pr{fill:none;stroke:var(--redd);stroke-width:2}
+.tprof .cl{font:300 22px var(--serif);fill:var(--ink);letter-spacing:-.02em}
+/* ---- plates ---- */
+.plates .sbx{padding-top:var(--sec);padding-bottom:var(--sec)}
+.sh{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--g);align-items:end}
+.plates .k{grid-column:1/-1;margin-bottom:var(--s8)}
+.plates h2{grid-column:1/9;font-size:clamp(2.8rem,7.6vw,7.6rem)}
+.plates .lede{grid-column:9/13;padding-bottom:.9vw}
+.pl{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--g);row-gap:var(--sec);margin-top:var(--sec)}
+.sheetf{min-width:0}
+.p1{grid-column:1/7}.p2{grid-column:8/13;margin-top:calc(var(--sec)*.9)}.p3{grid-column:1/13;display:grid;grid-template-columns:subgrid;align-items:end}
+.p3 .frame{grid-column:4/13;grid-row:1}.p3 figcaption{grid-column:1/4;grid-row:1;padding-right:var(--g)}
+.frame{position:relative;background:var(--paper2);border:1px solid var(--ink);padding:34px 24px 24px;
+ background-image:linear-gradient(90deg,var(--ink) 1px,transparent 0),linear-gradient(90deg,var(--ink) 1px,transparent 0),linear-gradient(180deg,var(--ink) 1px,transparent 0),linear-gradient(180deg,var(--ink) 1px,transparent 0);
+ background-size:10px 6px,10px 6px,6px 10px,6px 10px;background-repeat:repeat-x,repeat-x,repeat-y,repeat-y;background-position:0 0,0 100%,0 0,100% 0}
+.frame .pn,.frame .sn{position:absolute;top:11px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;line-height:1;background:var(--paper2);padding:0 6px}
+.frame .pn{left:18px;color:var(--ink);font-weight:500}.frame .sn{right:18px;color:var(--mute)}
+.pf{aspect-ratio:var(--ar,1);outline:1px solid var(--ink);outline-offset:3px;position:relative}
+.pp{position:absolute;inset:0}
+.pp svg{position:absolute;inset:0;width:100%;height:100%}
+.pf svg text{font-family:var(--mono)}
+.spin{transform-box:fill-box;transform-origin:center;animation:spin 180s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.march{animation:march 7s linear infinite}
+@keyframes march{to{stroke-dashoffset:-96}}
+figcaption{padding-top:16px}
+figcaption .n{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
+figcaption h3{font:300 clamp(1.7rem,2.6vw,2.5rem)/1 var(--serif);letter-spacing:-.025em;margin:6px 0 12px;font-variation-settings:"opsz" 72}
+figcaption dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;font-size:12px;letter-spacing:.06em;max-width:40ch}
+figcaption dt{color:var(--mute);text-transform:uppercase;letter-spacing:.14em;font-size:10.5px}
+/* ---- field book: horizontal travel on the night sheet; each card is a local sheet cut from the height field ---- */
+.fb{position:relative;height:100vh;height:100svh;overflow:hidden}
+.fb-h{position:absolute;left:var(--gx);top:84px;z-index:2;max-width:min(640px,80vw)}
+.fb-h .k{margin-bottom:24px}
+.fb-h h2{font-size:clamp(2.2rem,4.6vw,4.6rem)}
+.fb-track{position:absolute;left:0;bottom:150px;display:flex;gap:clamp(16px,2.2vw,32px);padding:0 var(--gx);width:max-content;z-index:2}
+.cd{flex:none;width:clamp(290px,40vw,600px);height:min(52vh,470px);height:min(52svh,470px);color:var(--ink);display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px}
+.cd-art{position:relative;min-height:0;border-bottom:1px solid var(--ink);overflow:hidden}
+.cd-art svg{position:absolute;inset:0;width:100%;height:100%}
+.cd-art path{fill:none;stroke:var(--ink);stroke-width:.8;stroke-linejoin:round;stroke-linecap:round}
+.cd-art path.ix{stroke-width:1.3}
+.mo .cd-art path.c{stroke-dasharray:1;stroke-dashoffset:1}
+.cd-art .rf{fill:var(--red);stroke:var(--red)}
+.cd-art .dsh{stroke:var(--redd);stroke-width:1.4;stroke-dasharray:3 4}
+.cd-art text{font:500 9px var(--mono);letter-spacing:.08em;fill:var(--ink);paint-order:stroke;stroke:var(--paper2);stroke-width:3px;stroke-linejoin:round}
+.cd h3{font:300 clamp(1.7rem,2.6vw,2.6rem)/1 var(--serif);letter-spacing:-.025em;font-variation-settings:"opsz" 72}
+.cd-m{display:grid;grid-template-columns:auto 1fr;column-gap:20px;align-items:end;margin-top:8px}
+.cd-e{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums}
+.cd-e b{font:300 clamp(2.6rem,4.6vw,4.6rem)/.86 var(--serif);letter-spacing:-.04em;font-variation-settings:"opsz" 144}
+.cd-e span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.cd dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;font-size:11px;letter-spacing:.08em;justify-self:end}
+.cd dt{color:var(--mute);text-transform:uppercase;letter-spacing:.14em;font-size:10px}
+.cd dd{text-align:right;font-variant-numeric:tabular-nums}
+.cd p.t{font-size:13px;line-height:1.5;margin-top:8px;max-width:42ch}
+.fb-rail{position:absolute;left:var(--gx);right:var(--gx);bottom:96px;z-index:2;display:flex;align-items:center;gap:18px;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--soft)}
+.fb-rail .bar{position:relative;flex:1;height:7px;border-top:1px solid var(--soft)}
+.fb-rail .bar i{position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--rose);transform:scaleX(0);transform-origin:left}
+.fb-rail .bar u{position:absolute;top:0;width:1px;height:7px;background:var(--soft);left:calc(var(--x)*1%)}
+html:not(.mo) .fb{height:auto;overflow:visible;padding:96px 0 96px}
+html:not(.mo) .fb-h,html:not(.mo) .fb-track{position:relative;left:auto;top:auto;bottom:auto;padding-left:var(--gx)}
+html:not(.mo) .fb-track{width:auto;flex-wrap:wrap;margin-top:6vh;padding-right:var(--gx)}
+html:not(.mo) .fb-rail{display:none}
+/* ---- route: pinned, scrubbed; the camera rides the line over the same terrain ---- */
+.rt{position:relative;height:100vh;height:100svh;overflow:hidden}
+.scene-h{position:absolute;left:var(--gx);top:84px;max-width:min(560px,70vw)}
+.scene-h .k{margin-bottom:24px}
+.scene-h h2{font-size:clamp(2.2rem,4.6vw,4.6rem)}
+.flag{position:absolute;left:0;top:0;width:min(31ch,72vw);padding:2px 14px 4px;opacity:0;transform:translateY(10px);transition:opacity .8s var(--ease),transform .9s var(--ease);pointer-events:none;z-index:2}
+.flag.on{opacity:1;transform:none}
+.flag small{display:block;font-size:10.5px;letter-spacing:.1em;white-space:nowrap;text-transform:uppercase;color:var(--mute);margin-bottom:6px}
+.flag h3{font:600 clamp(1.5rem,2.8vw,2.3rem)/1 var(--serif);letter-spacing:-.02em;margin-bottom:8px;font-variation-settings:"opsz" 72}
+.flag p{font-size:13px;line-height:1.55}
+.flag .el{margin-top:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink);font-variant-numeric:tabular-nums}
+.flag.r{border-right:1px solid var(--ink);text-align:right}.flag.l{border-left:1px solid var(--ink)}
+.flag,.flag h3,.flag p,.flag small,.flag .el{-webkit-text-stroke:3px var(--sea);paint-order:stroke fill}
+.hud{position:absolute;left:var(--gx);right:var(--gx);bottom:64px;display:grid;grid-template-columns:auto 1fr auto;column-gap:clamp(18px,3vw,48px);align-items:end}
+.odo{display:flex;align-items:baseline;gap:12px}
+.odo .big{font:300 clamp(3.6rem,9vw,8.2rem)/.8 var(--serif);letter-spacing:-.04em;font-variant-numeric:tabular-nums;font-variation-settings:"opsz" 144}
+.odo span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.hud .st-i{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);justify-self:start;padding-bottom:4px;line-height:1.7}
+.hud .st-i b{color:var(--ink);font-weight:500}
+.prof{width:clamp(180px,20vw,300px);display:block}
+.prof .pb{fill:none;stroke:var(--ink);stroke-width:1;opacity:.5}.prof .pr{fill:none;stroke:var(--redd);stroke-width:2}.prof circle{fill:var(--redd)}
+.prof text{font:400 10px var(--mono);fill:var(--mute);letter-spacing:.1em}
+.rail{grid-column:1/-1;position:relative;height:30px;margin-top:20px;border-top:1px solid var(--ink)}
+.rail i{position:absolute;top:0;width:1px;height:6px;background:var(--ink);left:calc(var(--k)/214*100%)}
+.rail i.m5{height:11px}.rail i.sp{height:18px;background:var(--redd);width:2px;margin-left:-1px}
+.rail em{position:absolute;top:15px;font:normal 400 10px var(--mono);letter-spacing:.1em;color:var(--mute);left:calc(var(--k)/214*100%);transform:translateX(-50%);white-space:nowrap}
+.rail em.sp{color:var(--ink);font-weight:500}
+.rail .fill{position:absolute;left:0;top:-1px;height:3px;width:100%;background:var(--red);transform:scaleX(var(--kf,0));transform-origin:left}
+/* ---- figures: the vermilion sheet. Profile computed from the field, read with a native range input ---- */
+.figs{position:relative;color:var(--paper);--halo:var(--verm)}
+.figs .sbx{padding:var(--sec) var(--gx)}
+.figs .k{color:var(--paper);margin-bottom:var(--s8)}
+.fg1{display:grid;grid-template-columns:repeat(12,1fr);column-gap:var(--g);align-items:end}
+.figs h2{grid-column:1/9;font-size:clamp(2.8rem,7.6vw,7.6rem)}
+.figs .lede{grid-column:9/13;padding-bottom:.9vw}
+.climb{margin-top:var(--s9);display:flex;align-items:flex-end;gap:clamp(16px,2.4vw,40px);flex-wrap:wrap}
+.climb b{font:300 clamp(5rem,19vw,19rem)/.78 var(--serif);letter-spacing:-.06em;font-variant-numeric:tabular-nums;font-variation-settings:"opsz" 144;white-space:nowrap}
+.climb p{max-width:28ch;font-size:12px;letter-spacing:.14em;text-transform:uppercase;line-height:1.7;padding-bottom:.6vw}
+.chart{margin-top:var(--s9);position:relative}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart text{font:400 10px var(--mono);fill:var(--paper);letter-spacing:.1em;paint-order:stroke;stroke:var(--verm);stroke-width:4px}
+.chart .ax{stroke:var(--paper);stroke-width:1;opacity:.5;fill:none}
+.chart .ax2{stroke:var(--paper);stroke-width:1;opacity:.22;fill:none}
+.chart .ar{fill:var(--paper);opacity:.14}
+.chart .ln2{fill:none;stroke:var(--paper);stroke-width:2.2;stroke-linejoin:round}
+.chart .stp2{stroke:var(--paper);stroke-width:1;stroke-dasharray:2 4;opacity:.8}
+.chart .dot{fill:var(--paper)}
+.chart .nm2{font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.chart .cur{stroke:var(--paper);stroke-width:1.5}
+.chart .curd{fill:var(--verm);stroke:var(--paper);stroke-width:2}
+.read{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--g);margin-top:var(--s6);border-top:1px solid var(--paper);font-variant-numeric:tabular-nums}
+.read div{padding:16px 0 0}
+.read dt{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase}
+.read dd{font:300 clamp(2rem,4vw,3.6rem)/1 var(--serif);letter-spacing:-.03em;margin-top:8px;font-variation-settings:"opsz" 144}
+.read dd small{font:400 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;margin-left:6px}
+.scrub{display:block;width:100%;margin-top:var(--s5);-webkit-appearance:none;appearance:none;background:none;height:44px;cursor:ew-resize}
+.scrub::-webkit-slider-runnable-track{height:1px;background:var(--paper)}
+.scrub::-moz-range-track{height:1px;background:var(--paper)}
+.scrub::-webkit-slider-thumb{-webkit-appearance:none;width:3px;height:40px;margin-top:-20px;background:var(--paper);border:0;border-radius:0}
+.scrub::-moz-range-thumb{width:3px;height:40px;background:var(--paper);border:0;border-radius:0}
+.scrub:focus-visible{outline:2px solid var(--paper);outline-offset:6px}
+.hint{font-size:11px;letter-spacing:.16em;text-transform:uppercase;margin-top:var(--s3);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.fine{margin-top:var(--s7);font-size:11px;letter-spacing:.14em;text-transform:uppercase;max-width:60ch;line-height:1.7}
+/* ---- outro + footer ---- */
+.outro{position:relative;color:var(--paper);min-height:100vh;min-height:100svh;overflow-x:clip;--halo:var(--ink)}
+.outro .sbx{padding:var(--sec) var(--gx);position:relative;z-index:1}
+.outro .rose{position:absolute;right:-8vw;top:50%;width:min(60vw,820px);aspect-ratio:1;translate:0 -50%;opacity:.34;pointer-events:none;z-index:0}
+.outro .rose svg{width:100%;height:100%;display:block}
+.outro .k{margin-bottom:var(--s8)}
+.outro h2{font-size:clamp(3.4rem,11vw,11rem);letter-spacing:-.045em}
+.outro-r{display:flex;flex-wrap:wrap;gap:24px 32px;align-items:center;margin-top:var(--s8)}
+.set{margin-top:var(--s9);max-width:560px;list-style:none;padding:0;border-top:1px solid var(--soft)}
+.set li{display:grid;grid-template-columns:auto 1fr auto;column-gap:12px;align-items:baseline;padding:12px 0;border-bottom:1px solid rgba(169,184,181,.35);font-size:13px;letter-spacing:.04em}
+.set li i{font-style:normal;color:var(--rose);font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.set li s{text-decoration:none;border-bottom:1px dotted var(--soft);height:.7em;align-self:end;opacity:.7}
+.set li span{color:var(--soft);font-variant-numeric:tabular-nums}
+.ghost{--gc:var(--paper);--gt:var(--ink);position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;height:40px;padding:0 20px;border:1px solid currentColor;border-radius:999px;text-decoration:none;font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;transition:color .45s var(--io)}
+.ghost::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--gc);transform:scaleY(0);transform-origin:50% 100%;transition:transform .45s var(--io)}
+.hero .ghost{--gc:var(--ink);--gt:var(--paper)}
+@media(hover:hover){.ghost:hover{color:var(--gt)}.ghost:hover::before{transform:none}}
+.foot{background:var(--ink);color:var(--soft);padding:0 var(--gx) 84px;position:relative;overflow:hidden}
+.foot .scale{position:relative;height:38px;border-top:1px solid var(--soft);margin-bottom:var(--s9)}
+.foot .scale i{position:absolute;top:0;width:1px;height:7px;background:var(--soft);left:calc(var(--x)*1%);transform-origin:top}
+.foot .scale i.m{height:13px}
+.foot .scale em{white-space:nowrap;position:absolute;top:19px;font:normal 400 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;left:calc(var(--x)*1%);transform:translateX(-50%)}
+.foot .scale em:first-of-type{transform:none}.foot .scale em:last-of-type{transform:translateX(-100%)}
+.fg{display:grid;grid-template-columns:1.5fr 1fr 1.2fr 1fr;gap:34px var(--g)}
+.fg .fn{font:300 clamp(1.9rem,3vw,2.7rem)/1 var(--serif);letter-spacing:-.03em;color:var(--paper);margin-bottom:14px}
+.fh{font:500 10.5px/1.4 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--paper);margin-bottom:14px}
+.fg p,.fg li{font-size:13px;line-height:1.7;max-width:36ch}
+.fg ul{list-style:none;padding:0}
+.fg a{text-decoration:none}.fg li a{display:inline-block;padding:3px 0}
+@media(hover:hover){.fg li a:hover{color:var(--paper)}}
+.wm{font:300 clamp(4rem,17.6vw,19rem)/.8 var(--serif);letter-spacing:-.06em;color:var(--paper);margin:11vh 0 -.05em -.04em;white-space:nowrap;font-variation-settings:"opsz" 144;opacity:.96}
+.fb2{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:6vh;padding-top:18px;border-top:1px solid rgba(169,184,181,.35);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+.fb2 a{display:inline-flex;gap:10px;align-items:center;text-decoration:none;color:var(--paper)}
+.fb2 svg{width:12px;height:12px}
+/* ---- request dialog ---- */
+dialog{border:1px solid var(--ink);background:var(--paper);color:var(--ink);padding:0;width:min(520px,calc(100vw - 32px));margin:auto;--ring:var(--redd)}
+dialog::backdrop{background:rgba(27,42,47,.78)}
+.dlg{padding:32px;display:grid;gap:20px;position:relative}
+.dlg h2{font-size:clamp(2rem,4vw,3rem);line-height:.95}
+.dlg label{display:grid;gap:6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
+.dlg input,.dlg select{font:400 15px var(--mono);color:var(--ink);background:var(--paper2);border:1px solid var(--ink);height:44px;padding:0 12px;border-radius:0;width:100%;letter-spacing:.02em}
+.dlg .row2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.dlg .act{display:flex;gap:16px 24px;align-items:center;flex-wrap:wrap}
+.dlg .bt{font:500 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;height:48px;padding:0 24px;border:1px solid var(--ink);background:var(--ink);color:var(--paper);cursor:pointer;transition:background-color .2s var(--ease),color .2s var(--ease)}
+.dlg .bt.g{background:none;color:var(--ink)}
+@media(hover:hover){.dlg .bt:hover{background:var(--redd);border-color:var(--redd);color:var(--paper)}.dlg .bt.g:hover{background:var(--ink);color:var(--paper);border-color:var(--ink)}}
+.dlg .note{font-size:13px;line-height:1.55;color:var(--mute);min-height:1.55em}
+/* ---- KIT: split pill CTA, roll text ---- */
+.pill{position:relative;display:inline-flex;align-items:stretch;height:52px;padding:0;text-decoration:none;font:600 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;transition:scale .25s cubic-bezier(.55,.085,.68,.53);background:none;border:0;cursor:pointer;color:inherit}
 .pill::before{content:"";position:absolute;inset:-20px}
 .pill:active{scale:.97}
 .pill .bg{position:absolute;inset:0;right:auto;width:calc(100% - 62px);background:var(--pb);border-radius:60px;pointer-events:none;transition:width .325s cubic-bezier(.86,0,.07,1)}
@@ -81,139 +341,635 @@ body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opa
 .pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:margin .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg.g{position:absolute;transform:translateX(-220%)}
-.pill:hover .bg{width:100%}.pill:hover .a{margin-left:0}
-.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}
-/* ROLL TEXT (torn down from Casa Momo Menu button): two stacked copies of the word, one span per letter, overflow hidden, letters roll with a stagger */
+@media(hover:hover){.pill:hover .bg{width:100%}.pill:hover .a{margin-left:0}
+.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}}
 .roll{position:relative;display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:bottom}
 .roll .w{display:block;white-space:pre}.roll .w2{position:absolute;left:0;top:0}
 .roll .l{display:inline-block;transition:transform .55s cubic-bezier(.23,1,.32,1);transition-delay:calc(var(--i)*18ms)}
 .roll .w2 .l{transform:translateY(110%)}
-:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}
-.pf{overflow:hidden;position:relative}
-.pf>[data-par]{will-change:transform;transform:scale(1.18)}
-[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-/* CHIP (Casa Momo): 7% tint of the text colour, 64px radius, 4px 12px padding, 13px, 28px tall, no blur */
-.chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:4px 12px;border-radius:64px;font-size:13px;font-weight:500;background:color-mix(in srgb,currentColor 7%,transparent)}
-.chip svg{width:15px;height:15px}
-.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
-.curl.on{opacity:1}
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}
+@media(hover:hover){:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}}
+/* ---- small screens: 390 is its own layout ---- */
+@media(max-width:900px){
+ .plates h2{grid-column:1/-1}.plates .lede{grid-column:1/-1;margin-top:24px}
+ .p1,.p2{grid-column:1/-1}.p2{margin-top:0}
+ .p3{display:block}.p3 figcaption{padding-top:16px;padding-right:0}
+ .pl{row-gap:var(--s9)}
+ .figs h2{grid-column:1/-1}.figs .lede{grid-column:1/-1;margin-top:24px}
+ .fg{grid-template-columns:1fr 1fr}
+ .tens-b{grid-template-columns:1fr;row-gap:16px}.tens-b .tprof{display:none}
+ .read{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:var(--s5)}
+}
+@media(max-width:700px){
+ .c-bl,.c-br{display:none}  /* corner chrome collides with the route ruler and copy at phone width */
+ .c-br,.c-bl .sb2{display:none}
+ .hero{padding-top:84px}
+ h1{font-size:25vw}
+ .hero-in{grid-template-columns:1fr}
+ .cart{width:100%;margin-top:48px}
+ .sub{margin-top:24px}
+ .hud{grid-template-columns:1fr;row-gap:10px}.prof{display:none}
+ .hud .st-i{order:-1}
+ .odo .big{font-size:4.6rem}
+ .scene-h,.tens-h,.fb-h{top:64px}.hud{bottom:70px}
+ .tens-h h2{font-size:15vw}
+ .tens-b{bottom:76px}
+ .fg{grid-template-columns:1fr}
+ .frame{padding:30px 16px 16px}.frame .pn{left:12px}.frame .sn{right:12px}
+ .cd{width:80vw}.cd-m{grid-template-columns:1fr;row-gap:6px}.cd dl{justify-self:start}
 
-.wrap{padding:0 clamp(24px,5vw,72px)}
-.plates{padding-top:14vh;padding-bottom:14vh}
-.ph{font-family:var(--serif);font-weight:300;font-size:clamp(2.4rem,7vw,6rem);letter-spacing:-.04em;line-height:.9;margin-bottom:6vh}
-.pl{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:clamp(14px,2.4vw,32px);align-items:start}
-.pl figure:nth-child(2){margin-top:8vh}.pl figure:nth-child(3){margin-top:2vh}
-.pl .pf{aspect-ratio:4/5;border-radius:2px}.pl svg{position:absolute;inset:0;width:100%;height:100%}
-.pl figcaption{margin-top:12px;font-family:var(--serif);font-size:20px;display:flex;flex-direction:column;gap:2px}
-.pl figcaption small{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute)}
-body::after{opacity:.06}
-
+ .outro .rose{right:-30vw;width:110vw}
+ .fb-rail{bottom:84px}
+ .dlg{padding:24px}.dlg .row2{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+ .spin,.march,#mk .rg,#ov .ping{animation:none!important}
+ .rl,.ch{opacity:1;transition:none}.rl{opacity:.55}
+ .flag,.stp rect,.tk{transition:none}
+}
 </style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="rule-t" aria-hidden="true"></div><div class="rule-l" aria-hidden="true"></div>
-<div class="xh" id="xh" aria-hidden="true"></div>
-<nav class="nav" aria-label="Primary"><a href="#">Meridian Atlas</a><a href="#end">Plan a route</a></nav>
-<div class="coord" aria-hidden="true">LAT <b id="lat">00.0000</b>°N<br>LON <b id="lon">000.0000</b>°E</div>
-<div class="curl" aria-hidden="true"><span></span></div>
+<div class="sheet" id="sheet" aria-hidden="true"><canvas class="gl" id="gl"></canvas></div>
+<svg id="ov" aria-hidden="true"><path id="ghost" d=""/><path id="rp" d=""/><g id="ovt"></g><g id="ovs"></g><g id="mk"><circle r="5"/><circle class="rg" r="11"/></g></svg>
+<div class="rl rl-t" aria-hidden="true"></div><div class="rl rl-l" id="rl" aria-hidden="true"></div>
+<div class="ch c-tl"><a href="#top" aria-label="Meridian Atlas, back to top"><svg viewBox="0 0 11 15" aria-hidden="true"><path d="M5.5 0L10.5 14 5.5 10.5 .5 14z" fill="currentColor"/></svg>Meridian Atlas</a></div>
+<nav class="ch c-tr" aria-label="Primary"><button type="button" data-open="dlg" data-roll>Plan a route</button></nav>
+<div class="ch c-bl" aria-hidden="true">Sheet <span class="ind" id="ind"><span>01 · Cover</span><span></span></span><i class="sb2" data-sb="80,4,2"></i></div>
+<div class="ch c-br" aria-hidden="true">Lat <b id="lat">58.4000</b>°N<br>Lon <b id="lon">006.0000</b>°E</div>
 <main id="main">
-<header class="hero">
-  <svg class="contours" id="contours" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
-  <p class="eyebrow">Demo brand · fictional · made with Ady's Design Skill</p>
-  <h1><span class="m"><span style="--d:0">Meri</span></span><span class="m"><span style="--d:.12"><em>dian</em> Atlas</span></span></h1>
-  <p class="sub">Hand-drawn expedition maps and the routes worth taking, plotted before you leave.</p>
-  <div class="scrollcue" aria-hidden="true"></div>
+<div class="scn" id="s-hero">
+<header class="hero" id="top">
+  <div class="hero-in">
+    <div class="hero-l">
+      <h1 data-split="chars" data-on="load" aria-label="Meridian Atlas"><span class="bl">Meridian</span><span class="bl a">Atlas</span></h1>
+      <p class="sub" data-hi>Expedition route maps. Every sheet is computed from one terrain model, then drawn by hand.</p>
+      <div class="cta" data-hi>
+        <button class="pill" type="button" data-open="dlg" style="--pb:#1B2A2F;--pf:#EFE9DB;--pa:#BC3720;--pc:#EFE9DB"><span class="t">Plan a route</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></button>
+        <a class="ghost" href="#plates">See the plates</a>
+      </div>
+    </div>
+    <aside class="cart" id="cart" aria-label="Sheet details">
+      <div class="cart-h"><svg viewBox="0 0 20 28" aria-hidden="true"><path d="M10 1L17 25 10 20 3 25z" fill="#1B2A2F"/><path d="M10 1v19L3 25z" fill="#F5F0E3" stroke="#1B2A2F" stroke-width="1"/></svg><div><b>Sheet 01</b><span>Cover · Series 04</span></div></div>
+      <dl><dt>Scale</dt><dd>1 : 50 000<i class="sb2" data-sb="112,4,2"></i></dd><dt>Datum</dt><dd>Invented</dd><dt>Source</dt><dd>One height field</dd></dl>
+      <p class="demo">Demo brand · fictional · made with Ady's Design Skill</p>
+    </aside>
+  </div>
 </header>
-<section class="plates wrap" aria-label="Three plates from the atlas">
-  <h2 class="ph">The plates</h2>
-  <div class="pl">
-   <figure data-tilt data-cur="View"><div class="pf" style="background:#D6432B"><svg data-par=".12" viewBox="0 0 400 500" aria-hidden="true"><g fill="none" stroke="#EFE9DB" stroke-width="1.4"><circle cx="200" cy="250" r="150"/><circle cx="200" cy="250" r="110"/><circle cx="200" cy="250" r="60" stroke-dasharray="2 6"/></g><path fill="#EFE9DB" d="M200 70l16 164 164 16-164 16-16 164-16-164-164-16 164-16z"/><path fill="#1B2A2F" d="M200 120l9 121 121 9-121 9-9 121-9-121-121-9 121-9z"/><g stroke="#EFE9DB" stroke-width="1.4"><line x1="200" y1="82" x2="200" y2="96" transform="rotate(0 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(15 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(30 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(45 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(60 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(75 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(90 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(105 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(120 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(135 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(150 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(165 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(180 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(195 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(210 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(225 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(240 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(255 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(270 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(285 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(300 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(315 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(330 200 250)"/><line x1="200" y1="82" x2="200" y2="96" transform="rotate(345 200 250)"/></g></svg></div><figcaption><small>Plate I</small>Compass rose</figcaption></figure>
-   <figure data-tilt data-cur="View"><div class="pf" style="background:#CFE0DC"><svg data-par=".16" viewBox="0 0 400 500" aria-hidden="true"><path fill="#EFE9DB" d="M-10 120C60 90 120 150 190 130s120-70 220-20v420H-10z"/><path fill="none" stroke="#1B2A2F" stroke-width="1.2" d="M-10 150C60 120 120 180 190 160s120-70 220-20M-10 185C60 155 120 215 190 195s120-70 220-20M-10 220C60 190 120 250 190 230s120-70 220-20M-10 255C60 225 120 285 190 265s120-70 220-20" opacity=".7"/><path fill="#1B2A2F" d="M120 330l45-80 38 50 30-36 55 66z"/><circle cx="318" cy="90" r="28" fill="#D6432B"/></svg></div><figcaption><small>Plate II</small>The northern coast</figcaption></figure>
-   <figure data-tilt data-cur="View"><div class="pf" style="background:#1B2A2F"><svg data-par=".1" viewBox="0 0 400 500" aria-hidden="true"><g fill="none" stroke="#CFE0DC" stroke-width="1.2"><path d="M-10 60 Q100 20 200 90 T410 50" opacity="0.90"/><path d="M-10 98 Q100 76 200 128 T410 108" opacity="0.83"/><path d="M-10 136 Q100 132 200 166 T410 126" opacity="0.76"/><path d="M-10 174 Q100 134 200 204 T410 184" opacity="0.69"/><path d="M-10 212 Q100 190 200 242 T410 202" opacity="0.62"/><path d="M-10 250 Q100 246 200 280 T410 260" opacity="0.55"/><path d="M-10 288 Q100 248 200 318 T410 278" opacity="0.48"/><path d="M-10 326 Q100 304 200 356 T410 336" opacity="0.41"/><path d="M-10 364 Q100 360 200 394 T410 354" opacity="0.34"/><path d="M-10 402 Q100 362 200 432 T410 412" opacity="0.27"/></g><rect x="150" y="205" width="100" height="100" fill="none" stroke="#D6432B" stroke-width="2"/><path d="M200 205v100M150 255h100" stroke="#D6432B" stroke-width="1"/></svg></div><figcaption><small>Plate III</small>Survey grid 4</figcaption></figure>
+<div class="band" id="band" data-marquee data-speed="55" aria-label="Fixes on the route"><span>Base camp <small>58.4000°N</small><i>+</i> North pass <small>59.1000°N</small><i>+</i> Salt flats <small>59.5000°N</small><i>+</i> The ridge <small>60.0000°N</small><i>+</i></span></div>
+</div>
+
+<div class="scn" id="s-tens">
+<section class="tens" id="tension" aria-labelledby="tens-h">
+  <div class="tens-h"><p class="k">02 · The problem</p><h2 id="tens-h" data-split="words"><span class="bl">A blue line</span><span class="bl">is not a route.</span></h2></div>
+  <div class="tens-b">
+    <div class="app" id="app" data-s="1">
+      <div class="ah"><span><span class="v1">Phone map</span><span class="v2">Meridian sheet</span></span><span id="app-t">Fastest</span></div>
+      <dl><dt>Distance</dt><dd><b id="app-d">48 km</b></dd><dt>Climb</dt><dd><b class="v1">Not shown</b><b class="v2 warn" id="app-c">+0 m</b></dd></dl>
+    </div>
+    <svg class="tprof" id="tprof" viewBox="0 0 560 120" aria-hidden="true"></svg>
+    <p class="lede" data-lm id="tens-l">A phone map turns a mountain into a distance and a time. It will send you over a pass that closes in October and never mention the climb.</p>
   </div>
 </section>
-<section class="pin" id="pin" aria-label="A route, plotted in four stops">
-  <div class="stick">
-    <svg id="map" viewBox="0 0 1000 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g class="grid" id="grid"></g>
-      <path id="ghost" d=""/>
-      <path id="route" pathLength="1" d=""/>
-    </svg>
-    <div id="stops"></div>
-    <div class="hud"><div class="big" id="km">0</div><span>km plotted</span></div>
+</div>
+
+<div class="scn" id="s-plates">
+<section class="plates" id="plates" aria-labelledby="plates-h">
+  <div class="sbx wrap">
+    <div class="sh">
+      <p class="k" data-in>03 · Plates</p>
+      <h2 id="plates-h" data-split="words"><span class="bl">Three sheets,</span><span class="bl">one terrain.</span></h2>
+      <p class="lede" data-lm id="pl-l">Plate I is the compass. Plates II and III are cut from the same height field the route crosses, each drawn at its own scale with its own grid and key.</p>
+    </div>
+    <div class="pl">
+      <figure class="sheetf p1">
+        <div class="frame"><span class="pn">Pl. I</span><span class="sn">Sheet 1 / 3</span>
+          <div class="pf" data-mask="up" style="background:#D6432B;--ar:1"><div class="pp" data-speed=".94"><svg data-plate="1" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Plate I, a 32-point compass rose in paper and ink on vermilion"></svg></div></div></div>
+        <figcaption data-in><p class="n">Plate I</p><h3>Compass rose</h3><dl><dt>Rhumbs</dt><dd>32 lines</dd><dt>Ring</dt><dd>Graduated to 1°</dd><dt>Variation</dt><dd>Invented</dd></dl></figcaption>
+      </figure>
+      <figure class="sheetf p2">
+        <div class="frame"><span class="pn">Pl. II</span><span class="sn">Sheet 2 / 3</span>
+          <div class="pf" data-mask="down" style="background:#CFE0DC;--ar:4/5"><div class="pp" data-speed=".9"><svg data-plate="2" viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Plate II, the western basin with depth lines, soundings and contours, cut from the height field"></svg></div></div></div>
+        <figcaption data-in><p class="n">Plate II</p><h3>The western basin</h3><dl><dt>Scale</dt><dd>1 : 25 000</dd><dt>Contours</dt><dd>Every 100 m</dd><dt>Soundings</dt><dd>In fathoms</dd></dl></figcaption>
+      </figure>
+      <figure class="sheetf p3">
+        <div class="frame"><span class="pn">Pl. III</span><span class="sn">Sheet 3 / 3</span>
+          <div class="pf" data-mask="left" style="background:#1B2A2F;--ar:16/9"><div class="pp" data-speed=".96"><svg data-plate="3" viewBox="0 0 960 540" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Plate III, a survey grid over the North pass with contours, a traverse of six stations and one marked cell"></svg></div></div></div>
+        <figcaption data-in><p class="n">Plate III</p><h3>Survey grid 4</h3><dl><dt>Grid</dt><dd>10 × 6 cells</dd><dt>Traverse</dt><dd>S1 to S6</dd><dt>Marked</dt><dd>Cell F4</dd></dl></figcaption>
+      </figure>
+    </div>
   </div>
 </section>
-<section class="outro" id="end">
-  <h2>Go where the <em>map</em><br>has not gone.</h2>
-  <a class="pill" data-mag="0.25" href="#" style="--pb:#D6432B;--pf:#fff;--pa:#EFE9DB;--pc:#1B2A2F;margin-top:5vh;justify-self:start"><span class="t">Plan a route</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
-  <p class="note">Fictional sample. No real company, claims or contact details.</p>
+</div>
+
+<div class="scn" id="s-book">
+<section class="fb" id="book" aria-labelledby="book-h">
+  <div class="fb-h"><p class="k">04 · Field book</p><h2 id="book-h" data-split="words">Four stops, one sheet each</h2></div>
+  <div class="fb-track" id="fbt"></div>
+  <div class="fb-rail" aria-hidden="true"><span>Sheet 04</span><div class="bar" id="fbbar"><i id="fbfill"></i></div><span id="fbn">01 / 04</span></div>
 </section>
+</div>
+
+<div class="scn" id="s-route">
+<section class="rt" id="route" aria-labelledby="route-h">
+  <div id="flags"></div>
+  <div class="scene-h"><p class="k">05 · Route</p><h2 id="route-h" data-split="words">Base camp to the ridge</h2></div>
+  <div class="hud">
+    <div class="odo"><div class="big" id="km">000</div><span>km</span></div>
+    <p class="st-i" aria-hidden="true">Stop <b id="si">01</b> / 04<br>Elev <b id="el">0 600 m</b></p>
+    <svg class="prof" id="prof" viewBox="0 0 300 60" aria-hidden="true"><path class="pb" d="M0 52H300" opacity=".35"/><g id="pdots"></g><path class="pb" id="pb" d=""/><path class="pr" id="pr" d=""/><circle id="pm" r="3.5" cx="0" cy="30"/><text x="0" y="58">0</text><text x="300" y="58" text-anchor="end">214 km</text></svg>
+    <div class="rail" id="rail" aria-hidden="true"><div class="fill" id="fill"></div></div>
+  </div>
+</section>
+</div>
+
+<div class="scn" id="s-figs">
+<section class="figs" id="figs" aria-labelledby="figs-h">
+  <div class="sbx">
+    <p class="k" data-in>06 · Figures</p>
+    <div class="fg1">
+      <h2 id="figs-h" data-split="words"><span class="bl">Computed,</span><span class="bl">then drawn.</span></h2>
+      <p class="lede" data-lm id="fg-l">The field that draws the contours also reads out the climb. Slide along the route and the numbers come from the ground under it, not from a table.</p>
+    </div>
+    <div class="climb"><b id="climb" aria-live="off">0 000</b><p>metres of climb<br>on a line a phone shows as flat</p></div>
+    <div class="chart" id="chart">
+      <svg id="cs" role="img" aria-label="Elevation profile of the route, 214 km, with the four stops marked"></svg>
+      <input class="scrub" id="scrub" type="range" min="0" max="214" step="1" value="0" aria-label="Read the profile at kilometre" aria-describedby="rd-hint">
+      <p class="hint" id="rd-hint"><span>Drag or use the arrow keys</span><span>Km 0 to 214</span></p>
+      <dl class="read" aria-live="polite">
+        <div><dt>Position</dt><dd><span id="r-km">0</span><small>km</small></dd></div>
+        <div><dt>Elevation</dt><dd><span id="r-el">0</span><small>m</small></dd></div>
+        <div><dt>Grade</dt><dd><span id="r-gr">0.0</span><small>%</small></dd></div>
+        <div><dt>Nearest stop</dt><dd><span id="r-st">01</span><small id="r-sn">Base camp</small></dd></div>
+      </dl>
+    </div>
+    <p class="fine">Demo values. The terrain is fictional and invented for this page; route length and days are demo figures, everything else is computed in your browser from the same height field the sheet draws.</p>
+  </div>
+</section>
+</div>
+
+<div class="scn" id="s-end">
+<section class="outro" id="end" aria-labelledby="end-h">
+  <div class="rose" aria-hidden="true"><svg id="rose" viewBox="0 0 400 400"></svg></div>
+  <div class="sbx">
+    <p class="k" data-in>07 · Plan a route</p>
+    <h2 id="end-h" data-split="chars"><span class="bl">Name a ridge.</span><span class="bl">We draw</span><span class="bl">the climb.</span></h2>
+    <div class="outro-r" data-in>
+      <button class="pill" type="button" data-open="dlg" style="--pb:#B3331D;--pf:#fff;--pa:#EFE9DB;--pc:#1B2A2F"><span class="t">Plan a route</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></button>
+      <a class="ghost" href="#plates">See the plates</a>
+    </div>
+    <ul class="set" data-in data-stagger aria-label="What a sheet set holds">
+      <li><i>Pl. 01</i><s></s><span>Cover and key</span></li>
+      <li><i>Pl. 02</i><s></s><span>Plan at 1 : 50 000</span></li>
+      <li><i>Pl. 03</i><s></s><span>Elevation profile</span></li>
+      <li><i>Pl. 04</i><s></s><span>One field page per stop</span></li>
+    </ul>
+  </div>
+</section>
+</div>
 </main>
+<footer class="foot" id="colophon">
+  <div class="scale" id="fscale" aria-hidden="true"></div>
+  <div class="fg" data-in data-stagger>
+    <div><p class="fn">Meridian Atlas</p><p>A fictional atlas house. Expedition route maps, computed and drawn before you leave.</p></div>
+    <nav aria-label="Sheets"><h2 class="fh" style="font-family:var(--mono);letter-spacing:.2em;font-variation-settings:normal;font-size:10.5px;line-height:1.4">Sheets</h2><ul><li><a href="#top">01 · Cover</a></li><li><a href="#tension">02 · The problem</a></li><li><a href="#plates">03 · Plates</a></li><li><a href="#book">04 · Field book</a></li><li><a href="#route">05 · Route</a></li><li><a href="#figs">06 · Figures</a></li><li><a href="#end">07 · Plan a route</a></li></ul></nav>
+    <div><h2 class="fh" style="font-family:var(--mono);letter-spacing:.2em;font-variation-settings:normal;font-size:10.5px;line-height:1.4">Colophon</h2><p>Set in Fraunces and IBM Plex Mono. The sheet behind the page is one fragment shader reading a 64 by 64 noise table; the same table drives every number you see.</p></div>
+    <div><h2 class="fh" style="font-family:var(--mono);letter-spacing:.2em;font-variation-settings:normal;font-size:10.5px;line-height:1.4">Datum</h2><p>Every sheet is drawn on an invented datum. No real place, company or contact details.</p></div>
+  </div>
+  <p class="wm" id="wm" aria-hidden="true">Meridian Atlas</p>
+  <div class="fb2"><p>Demo brand · fictional · made with Ady's Design Skill</p><a href="#top"><span data-roll>Back to top</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6 11V1M2 5l4-4 4 4"/></svg></a></div>
+</footer>
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <form class="dlg" id="dform" method="dialog" novalidate>
+    <h2 id="dlg-h">Plan a route</h2>
+    <label>Where<input id="f-where" name="where" type="text" autocomplete="off" placeholder="A ridge, a pass, a valley"></label>
+    <div class="row2">
+      <label>Days<select id="f-days" name="days"><option>3</option><option>5</option><option selected>9</option><option>14</option></select></label>
+      <label>Email<input id="f-mail" name="mail" type="email" autocomplete="off" placeholder="you@example.test"></label>
+    </div>
+    <p class="note" id="dnote" role="status">Demo brand: this form sends nothing.</p>
+    <div class="act"><button class="bt" type="submit">Request a sheet</button><button class="bt g" type="button" id="dclose">Close</button></div>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script src="../skill/adys-design-skill/templates/motion.js"></script>
+<script src="../skill/adys-design-skill/templates/shaders.js"></script>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-/* contour lines: nested noisy closed curves from one seed, so it is identical each visit */
-var seed=7,rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647};
-var ph=[rnd()*6,rnd()*6,rnd()*6],svg=$("contours"),out="";
-for(var k=0;k<15;k++){var r=40+k*26,pts=[];
-  for(var a=0;a<=64;a++){var t=a/64*Math.PI*2,n=1+.22*Math.sin(t*2+ph[0]+k*.12)+.13*Math.sin(t*3+ph[1]-k*.1)+.07*Math.sin(t*5+ph[2]);
-    pts.push((620+Math.cos(t)*r*n*1.5).toFixed(1)+" "+(330+Math.sin(t)*r*n*.95).toFixed(1))}
-  out+='<path pathLength="1" class="'+(k===9?'hi':'')+'" style="--i:'+k+'" d="M'+pts.join(" L")+'"/>'}
-svg.innerHTML=out;
-/* map grid */
-var g="";for(var x=0;x<=1000;x+=50)g+='<line x1="'+x+'" y1="0" x2="'+x+'" y2="600"/>';for(var y=0;y<=600;y+=50)g+='<line x1="0" y1="'+y+'" x2="1000" y2="'+y+'"/>';$("grid").innerHTML=g;
-/* route: one smooth path through 4 stops */
-var S=[{x:140,y:430,t:"Base camp",h:"Start",b:"Supplies checked, weather window agreed.",km:0},
-       {x:380,y:210,t:"North pass",h:"Day 3",b:"The only crossing that stays open in autumn.",km:48},
-       {x:640,y:380,t:"Salt flats",h:"Day 6",b:"Flat, bright and easy walking at dawn.",km:131},
-       {x:870,y:150,t:"The ridge",h:"Day 9",b:"A long climb. The view is the reason.",km:214}];
-var d="M"+S[0].x+" "+S[0].y;for(var i=1;i<S.length;i++){var a=S[i-1],b=S[i],cx=(a.x+b.x)/2;d+=" C"+cx+" "+a.y+" "+cx+" "+b.y+" "+b.x+" "+b.y}
-$("route").setAttribute("d",d);$("ghost").setAttribute("d",d);
-var stage=$("stops"),els=S.map(function(s){var st=document.createElement("div");st.className="stop";var tg=document.createElement("div");tg.className="tag";tg.innerHTML="<small>"+s.h+"</small><h2>"+s.t+"</h2><p>"+s.b+"</p>";stage.appendChild(st);stage.appendChild(tg);return{st:st,tg:tg}});
-var path=$("route"),L=path.getTotalLength(),pin=$("pin"),map=$("map"),root=document.documentElement,p=0,tp=0;
-/* position DOM stops over the svg ("slice" scaling) */
-function place(){var w=innerWidth,h=innerHeight,sc=Math.max(w/1000,h/600),ox=(w-1000*sc)/2,oy=(h-600*sc)/2;
-  S.forEach(function(s,i){var X=ox+s.x*sc,Y=oy+s.y*sc,e=els[i];
-    var right=X<w*.6,tx=right?X+22:X-22-Math.min(w*.7,240);
-    e.st.style.left=X+"px";e.st.style.top=Y+"px";e.tg.style.left=Math.max(16,tx)+"px";e.tg.style.top=Math.max(70,Y-30)+"px";})}
-function frame(){p+=(tp-p)*(RM?1:.1);root.style.setProperty("--p",p.toFixed(4));
-  $("km").textContent=Math.round(p*214);
-  S.forEach(function(s,i){var at=i/(S.length-1),on=p>=at-.02&&(i===0||p>.02);els[i].st.classList.toggle("on",on);els[i].tg.classList.toggle("on",on)});
-  requestAnimationFrame(frame)}
-function onScroll(){var r=pin.getBoundingClientRect();tp=Math.min(1,Math.max(0,-r.top/(r.height-innerHeight)))}
-addEventListener("scroll",onScroll,{passive:true});addEventListener("resize",function(){place();onScroll()});
-document.fonts&&document.fonts.ready.then(place);place();onScroll();frame();
-/* crosshair + live coordinates */
-var xh=$("xh");addEventListener("pointermove",function(e){if(e.pointerType==="touch")return;document.body.classList.add("hov");xh.style.transform="translate("+e.clientX+"px,"+e.clientY+"px)";
-  $("lat").textContent=(19+(1-e.clientY/innerHeight)*12).toFixed(4);$("lon").textContent=(72+e.clientX/innerWidth*14).toFixed(4)});
-})();
-/* ---- KIT js ---- */
+var $=function(i){return document.getElementById(i)},qs=function(s,r){return(r||document).querySelector(s)},qa=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},
+NS="http://www.w3.org/2000/svg",PI=Math.PI,fx=function(n){return n.toFixed(1)};
+var M=window.Motion||{ok:false,RM:false,ready:Promise.resolve(),release:function(){}},RM=M.RM||matchMedia("(prefers-reduced-motion:reduce)").matches,
+OK=!!(M.ok&&!RM),gs=window.gsap,ST=window.ScrollTrigger,H0=document.documentElement;
+if(OK)H0.classList.add("mo");
+var clamp=function(v,a,b){return Math.min(b,Math.max(a,v))},lerp=function(a,b,t){return a+(b-a)*t},sm=function(t){t=clamp(t,0,1);return t*t*(3-2*t)};
+var thou=function(n){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g," ")};
+var hexc=function(h){h=h.replace("#","");return[0,2,4].map(function(i){return parseInt(h.substr(i,2),16)/255})};
+var mix3=function(a,b,t){return[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]};
+var rgbs=function(c){return"rgb("+c.map(function(v){return Math.round(v*255)}).join(",")+")"};
+/* ============ THE HEIGHT FIELD: one table, one list of peaks, evaluated by the shader AND here ============ */
+var TAB=new Uint8Array(4096);(function(){var s=20261204;for(var i=0;i<4096;i++){s=(s*16807)%2147483647;TAB[i]=Math.floor(s/2147483647*256)}})();
+function th(x,y){return TAB[(((y%64)+64)%64)*64+(((x%64)+64)%64)]/255}
+function vn(x,y){var ix=Math.floor(x),iy=Math.floor(y),fx_=x-ix,fy=y-iy;fx_=fx_*fx_*(3-2*fx_);fy=fy*fy*(3-2*fy);
+ var a=th(ix,iy),b=th(ix+1,iy),c=th(ix,iy+1),d=th(ix+1,iy+1),t1=a+(b-a)*fx_,t2=c+(d-c)*fx_;return t1+(t2-t1)*fy}
+function fb(x,y){var a=.55,s=0,i;for(i=0;i<4;i++){s+=a*vn(x,y);x=x*1.9+13.1;y=y*1.9+7.3;a*=.36}return s}
+/* [x, y, height, sx, sy] in world units (1 unit = one screen height at zoom 1) */
+var PEAKS=[[0,.04,1.111,.435,.423],[.66,.44,.3,.34,.26],[-.75,-.62,.25,.32,.26],[-2.3,1.035,.86,.4,.565],[-2.15,-.081,.817,.38,.565],[-.9,.9,.15,.5,.35]];
+var DRIFT=.14,TSC=.07,AMP=1;
+function Hf(x,y){var ox=0,oy=DRIFT,qx=x*1.1,qy=y*1.1,w=fb(qx*.7-ox*.8,qy*.7-oy*.8),d=fb(qx+ox+.7*w,qy+oy+.7*w),h=.2+(d-.42)*AMP,i,p,dx,dy;
+ for(i=0;i<PEAKS.length;i++){p=PEAKS[i];dx=(x-p[0])/p[3];dy=(y-p[1])/p[4];h+=p[2]*Math.exp(-(dx*dx+dy*dy))}return h}
+var EL=2000,elev=function(h){return Math.round(h*EL/10)*10};
+var PEAKGLSL=PEAKS.map(function(p){return" h+=G(w,"+p.map(function(v){return(+v).toFixed(3)}).join(",")+");"}).join("\n");
+/* ============ marching squares (field-book sheets, plates II and III) ============ */
+function Iso(f,W,H,cell,L){var cols=Math.ceil(W/cell),rows=Math.ceil(H/cell),V=new Float32Array((cols+1)*(rows+1)),i,j,res=[];
+ for(j=0;j<=rows;j++)for(i=0;i<=cols;i++)V[j*(cols+1)+i]=f(i*cell,j*cell);
+ L.forEach(function(lv){var P={},segs=[];
+  function hz(i,j){var k="h"+i+","+j;if(!P[k]){var a=V[j*(cols+1)+i],b=V[j*(cols+1)+i+1];P[k]=[(i+(lv-a)/(b-a))*cell,j*cell]}return k}
+  function vt(i,j){var k="v"+i+","+j;if(!P[k]){var a=V[j*(cols+1)+i],b=V[(j+1)*(cols+1)+i];P[k]=[i*cell,(j+(lv-a)/(b-a))*cell]}return k}
+  for(j=0;j<rows;j++)for(i=0;i<cols;i++){
+   var a=V[j*(cols+1)+i]>lv,b=V[j*(cols+1)+i+1]>lv,c=V[(j+1)*(cols+1)+i+1]>lv,d=V[(j+1)*(cols+1)+i]>lv,x=(a?8:0)|(b?4:0)|(c?2:0)|(d?1:0);
+   if(x===0||x===15)continue;
+   var T=hz(i,j),R=vt(i+1,j),B=hz(i,j+1),Lf=vt(i,j);
+   switch(x){case 1:case 14:segs.push([Lf,B]);break;case 2:case 13:segs.push([B,R]);break;case 3:case 12:segs.push([Lf,R]);break;case 4:case 11:segs.push([T,R]);break;
+    case 5:segs.push([T,Lf],[B,R]);break;case 6:case 9:segs.push([T,B]);break;case 7:case 8:segs.push([Lf,T]);break;case 10:segs.push([T,R],[Lf,B]);break}}
+  var adj={},used=new Uint8Array(segs.length);
+  segs.forEach(function(s,n){(adj[s[0]]=adj[s[0]]||[]).push(n);(adj[s[1]]=adj[s[1]]||[]).push(n)});
+  segs.forEach(function(s0,n){if(used[n])return;used[n]=1;var line=[s0[0],s0[1]];
+   for(var dir=0;dir<2;dir++){var end=dir?line[0]:line[line.length-1];for(;;){var c=(adj[end]||[]).filter(function(m){return!used[m]})[0];if(c==null)break;used[c]=1;var s=segs[c],nx=s[0]===end?s[1]:s[0];if(dir)line.unshift(nx);else line.push(nx);end=nx}}
+   var closed=line[0]===line[line.length-1];if(closed)line.pop();
+   var pts=line.map(function(k){return P[k]}),len=0;for(var q=1;q<pts.length;q++)len+=Math.hypot(pts[q][0]-pts[q-1][0],pts[q][1]-pts[q-1][1]);
+   if(pts.length>5)res.push({lv:lv,pts:pts,closed:closed,len:len})})});
+ return res}
+function PD(p,closed){var n=p.length,m=function(a,b){return fx((a[0]+b[0])/2)+" "+fx((a[1]+b[1])/2)},d,i;
+ if(closed){d="M"+m(p[0],p[1]);for(i=1;i<=n;i++)d+="Q"+fx(p[i%n][0])+" "+fx(p[i%n][1])+" "+m(p[i%n],p[(i+1)%n]);return d+"Z"}
+ d="M"+fx(p[0][0])+" "+fx(p[0][1]);for(i=1;i<n-1;i++)d+="Q"+fx(p[i][0])+" "+fx(p[i][1])+" "+m(p[i],p[i+1]);return d+"L"+fx(p[n-1][0])+" "+fx(p[n-1][1])}
+function Lab(lines,o){var out='',placed=[];
+ lines.filter(function(l){return o.ix(l.lv)&&l.len>o.min}).sort(function(a,b){return b.len-a.len}).forEach(function(l){
+  var n=l.pts.length,tries=[.4,.62,.2,.8],k=0;
+  for(var t=0;t<tries.length&&k<(o.per||1);t++){var i=Math.floor(n*tries[t]),p=l.pts[i],a=l.pts[Math.max(0,i-3)],b=l.pts[Math.min(n-1,i+3)];
+   if(p[0]<40||p[1]<40||p[0]>o.W-40||p[1]>o.H-40)continue;
+   if(placed.some(function(q){return Math.hypot(q[0]-p[0],q[1]-p[1])<(o.gap||110)}))continue;
+   var ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+   placed.push(p);k++;out+='<text transform="translate('+fx(p[0])+' '+fx(p[1])+') rotate('+ang.toFixed(1)+')" style="'+o.st+'" text-anchor="middle" dominant-baseline="central">'+o.fmt(l.lv)+'</text>'}});
+ return out}
+function levels(a,b,s){var r=[];for(var v=a;v<=b+1e-9;v+=s)r.push(+v.toFixed(4));return r}
+/* a window onto the field: pixel (px,py) of a W x H sheet centred on world (cx,cy), span = world height */
+function win(cx,cy,span,W,Hh){return function(px,py){return Hf(cx+(px-W/2)/Hh*span,cy-(py-Hh/2)/Hh*span)}}
+/* ============ THE ROUTE: waypoints through the world, sampled once; every number below is read off the field ============ */
+var WP=[[-3.5,-.5],[-3.3,-.35],[-2.95,-.17],[-2.62,.12],[-2.2,.3],[-1.85,.1],[-1.55,-.33],[-1.1,-.4],[-.72,-.2],[-.36,.04],[0,.04]];
+var NAMES=[{t:"Base camp",b:"Supplies checked, weather window agreed."},{t:"North pass",b:"The only crossing that stays open in autumn."},{t:"Salt flats",b:"Flat, bright and easy walking at dawn."},{t:"The ridge",b:"A long climb. The view is the reason."}];
+var RP=[],RS=[0],RL=0,FR=[],KMT=214,ST_W=[],EP=[],KM=[],ED=[],DAYS=9,EV=[],STOPI=[];
+(function(){var n=WP.length,i,k,per=44;
+ var cr=function(a,b,c,d,t){var t2=t*t,t3=t2*t;return .5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t2+(-a+3*b-3*c+d)*t3)};
+ for(i=1;i<n;i++){var p0=WP[Math.max(0,i-2)],p1=WP[i-1],p2=WP[i],p3=WP[Math.min(n-1,i+1)];
+  for(k=0;k<per;k++){var t=k/per;RP.push([cr(p0[0],p1[0],p2[0],p3[0],t),cr(p0[1],p1[1],p2[1],p3[1],t)])}}
+ RP.push(WP[n-1].slice());
+ /* the first waypoint is only a lead-in for the spline: the route starts at base camp (waypoint 1) */
+ var cut=per;RP=RP.slice(cut);
+ RS=[0];RL=0;for(i=1;i<RP.length;i++){RL+=Math.hypot(RP[i][0]-RP[i-1][0],RP[i][1]-RP[i-1][1]);RS.push(RL)}
+ var wi=[1,4,7,10];STOPI=wi.map(function(w){var b=0,bd=1e9;RP.forEach(function(p,j){var d=Math.hypot(p[0]-WP[w][0],p[1]-WP[w][1]);if(d<bd){bd=d;b=j}});return b});
+ FR=STOPI.map(function(j){return RS[j]/RL});
+ EP=RP.map(function(p){return elev(Hf(p[0],p[1]))});
+ KM=FR.map(function(f){return Math.round(f*KMT)});
+ ST_W=STOPI.map(function(j){return RP[j]});EV=STOPI.map(function(j){return EP[j]});
+ ED=FR.map(function(f){return Math.round(f*DAYS)})})();
+function rPos(p){p=clamp(p,0,1);var t=p*RL,lo=0,hi=RS.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(RS[m]<=t)lo=m;else hi=m}
+ var u=(t-RS[lo])/Math.max(1e-9,RS[hi]-RS[lo]);return[lerp(RP[lo][0],RP[hi][0],u),lerp(RP[lo][1],RP[hi][1],u),lo+u]}
+function rElev(p){var r=rPos(p),j=Math.floor(r[2]),u=r[2]-j;return lerp(EP[j],EP[Math.min(EP.length-1,j+1)],u)}
+/* profile at 1 km steps: climb, steepest km */
+var PRK=[],CLIMB=0,STEEP={g:0,k:0},TOPE=0;
+(function(){var k,e0=rElev(0),e;PRK.push(e0);TOPE=e0;for(k=1;k<=KMT;k++){e=rElev(k/KMT);PRK.push(e);if(e>e0)CLIMB+=e-e0;var g=(e-e0)/10;if(Math.abs(g)>Math.abs(STEEP.g))STEEP={g:g,k:k};e0=e;TOPE=Math.max(TOPE,e)}CLIMB=Math.round(CLIMB/10)*10})();
+function gradeAt(k){k=clamp(Math.round(k),1,KMT);return(PRK[k]-PRK[k-1])/10}
+/* ============ opening: no loader (content first). The hero IS the opening: contours flood up, title rises. Own gate: waits for fonts, max 0.8 s ============ */
+var opened=false,hero=qs(".hero"),relRes;
+M.ready=new Promise(function(r){relRes=r});  /* own gate: M.init() would release the original promise as soon as fonts are ready */
+var PK;
+function openPage(){if(opened)return;opened=true;document.body.classList.add("in-page");hero.classList.add("in");relRes();
+ if(!OK)return;
+ gs.to("[data-hi]",{opacity:1,y:0,duration:1.2,ease:"expo.out",stagger:.14,delay:.25});
+ gs.to($("cart"),{clipPath:"inset(0% 0 0% 0)",duration:1.4,ease:"power4.inOut",delay:.4});
+ gs.to(PK.hero,{bd:1.3,duration:3.2,ease:"power2.inOut",delay:.05})}
+if(!OK)openPage();else Promise.race([document.fonts.ready,new Promise(function(r){setTimeout(r,800)})]).then(openPage);
+/* ============ scale bars ============ */
+function SB(w,n,k){var s=w/n,o='<svg width="'+(w+4)+'" height="'+(k?18:16)+'" viewBox="0 0 '+(w+4)+' '+(k?18:16)+'" aria-hidden="true" style="display:block;overflow:visible">';
+ for(var i=0;i<n;i++)o+='<rect x="'+(2+i*s)+'" y="2" width="'+s+'" height="5" fill="'+(i%2?'none':'currentColor')+'" stroke="currentColor" stroke-width="1"/>';
+ for(i=0;i<=n;i++)o+='<text x="'+(2+i*s)+'" y="16" font-family="IBM Plex Mono,monospace" font-size="8" letter-spacing=".08em" fill="currentColor" text-anchor="'+(i===0?'start':'middle')+'">'+(i?i*(k||1):0)+(i===n?' km':'')+'</text>';
+ return o+'</svg>'}
+qa("[data-sb]").forEach(function(e){var a=e.dataset.sb.split(",");e.outerHTML=SB(+a[0],+a[1],+a[2]).replace('<svg','<svg class="sb2"')});
+/* ============ plates: I compass (drawn), II basin and III survey grid (cut from the field) ============ */
+function plate1(pal){var c=200,R=138,o='',i,a,t=function(th_,r){return[c+Math.sin(th_)*r,c-Math.cos(th_)*r]},ps=function(p){return fx(p[0])+" "+fx(p[1])},P=pal||"#EFE9DB",Q="#1B2A2F";
+ var rh='';for(i=0;i<32;i++){a=i*PI/16;rh+='M'+c+' '+c+'L'+ps(t(a,560))}
+ o+='<path d="'+rh+'" stroke="'+P+'" stroke-width=".5" opacity=".4" fill="none"/>';
+ var tk='';for(i=0;i<360;i++){var l=i%10===0?11:i%5===0?7:4,a0=i*PI/180;tk+='M'+ps(t(a0,R))+'L'+ps(t(a0,R+l))}
+ o+='<g class="spin" fill="none" stroke="'+P+'"><circle cx="200" cy="200" r="'+R+'" stroke-width="1.2"/><circle cx="200" cy="200" r="'+(R-10)+'" stroke-width=".5"/><circle cx="200" cy="200" r="'+(R-36)+'" stroke-width=".5" stroke-dasharray="1.5 4"/><path d="'+tk+'" stroke-width=".6"/>';
+ for(i=0;i<12;i++){var d=i*30,p=t(d*PI/180,R+22);if(d)o+='<text x="'+fx(p[0])+'" y="'+fx(p[1])+'" font-size="7" fill="'+P+'" stroke="none" text-anchor="middle" dominant-baseline="central" letter-spacing=".08em" transform="rotate('+d+' '+fx(p[0])+' '+fx(p[1])+')">'+String(d).padStart(3,"0")+'</text>'}
+ o+='</g><circle cx="200" cy="200" r="30" fill="none" stroke="'+P+'" stroke-width=".5"/>';
+ var kite=function(th_,Rr,rs,sd){var ap=ps(t(th_,Rr)),l=ps(t(th_-sd,rs)),r=ps(t(th_+sd,rs));return '<path d="M'+ap+'L'+l+'L200 200Z" fill="'+P+'" stroke="'+Q+'" stroke-width=".5"/><path d="M'+ap+'L'+r+'L200 200Z" fill="'+Q+'"/>'};
+ for(i=0;i<16;i++)if(i%2)o+=kite(i*PI/8,74,14,PI/16);
+ for(i=0;i<4;i++)o+=kite(PI/4+i*PI/2,98,20,PI/4);
+ for(i=0;i<4;i++)o+=kite(i*PI/2,128,24,PI/4);
+ o+='<circle cx="200" cy="200" r="5" fill="'+P+'" stroke="'+Q+'"/><circle cx="200" cy="200" r="1.8" fill="#D6432B"/>';
+ o+='<text x="200" y="50" font-family="Fraunces,Georgia,serif" font-weight="300" font-size="20" fill="'+P+'" text-anchor="middle">N</text>';
+ return o}
+/* plate II: the western basin. Sea where the field falls under .24, shore line, depth lines, land contours, soundings from depth */
+function plate2(){var W=400,Hh=500,f=win(-3.78,-.62,1.5,W,Hh),SEA=.24,ds=levels(.05,.22,.03),ls=ds.concat([SEA],levels(.3,1.2,.06)),lines=Iso(f,W,Hh,5,ls),o='',r=11,
+ rn=function(){r=(r*16807)%2147483647;return r/2147483647};
+ lines.forEach(function(l){if(Math.abs(l.lv-SEA)<1e-6)o+='<path d="'+PD(l.pts,l.closed)+'" fill="#EFE9DB" stroke="#1B2A2F" stroke-width="1.6"/>'});
+ lines.forEach(function(l){if(l.lv<SEA-1e-6)o+='<path d="'+PD(l.pts,l.closed)+'" fill="none" stroke="#1B2A2F" stroke-width=".6" opacity="'+(.3+(SEA-l.lv)*2.2).toFixed(2)+'"/>';else if(l.lv>SEA+1e-6)o+='<path d="'+PD(l.pts,l.closed)+'" fill="none" stroke="#1B2A2F" stroke-width="'+(Math.round(l.lv*100)%12===0?1.1:.6)+'" opacity=".85"/>'});
+ o+=Lab(lines.filter(function(l){return l.lv>SEA+.01}),{W:W,H:Hh,min:70,ix:function(v){return Math.round(v*100)%12===0},fmt:function(v){return elev(v)},gap:80,per:1,st:"font-size:7.5px;fill:#1B2A2F;stroke:#EFE9DB;stroke-width:3px;paint-order:stroke"});
+ var n=0,tr=0;while(n<24&&tr<500){tr++;var x=40+rn()*320,y=40+rn()*420,h=f(x,y);if(h<SEA-.03){n++;o+='<text x="'+fx(x)+'" y="'+fx(y)+'" font-size="7" fill="#1B2A2F" opacity=".75" text-anchor="middle" dominant-baseline="central" style="font-style:italic">'+Math.round((SEA-h)*160)+'</text>'}}
+ var bx=0,by=0,bh=-9;for(var x2=0;x2<W;x2+=4)for(var y2=0;y2<Hh;y2+=4){var h2=f(x2,y2);if(h2>bh){bh=h2;bx=x2;by=y2}}
+ o+='<path d="M'+(bx-6)+' '+(by+5)+'L'+bx+' '+(by-7)+'L'+(bx+6)+' '+(by+5)+'Z" fill="#D6432B"/><text x="'+(bx+11)+'" y="'+(by+2)+'" font-size="8" fill="#B3331D" font-weight="500" dominant-baseline="central" style="paint-order:stroke;stroke:#EFE9DB;stroke-width:3px">'+elev(bh)+'</text>';
+ o+='<g transform="translate(332 70)"><path d="M0 -16L6 8 0 3 -6 8z" fill="#1B2A2F"/><path d="M0 -16V3L-6 8z" fill="#CFE0DC" stroke="#1B2A2F" stroke-width=".8"/><text y="22" font-size="8" text-anchor="middle" fill="#1B2A2F">N</text></g>';
+ o+='<g transform="translate(60 452)" stroke="#1B2A2F" fill="#1B2A2F" font-size="7"><rect width="30" height="4" stroke-width=".8"/><rect x="30" width="30" height="4" fill="none" stroke-width=".8"/><text x="0" y="14" stroke="none">0</text><text x="30" y="14" stroke="none" text-anchor="middle">1</text><text x="60" y="14" stroke="none" text-anchor="middle">2 km</text></g>';
+ return o}
+/* plate III: survey grid over the North pass, six stations taken along the real route inside the window */
+var PL3={cell:"F4"};
+function plate3(){var W=960,Hh=540,cx=-2.25,cy=.2,span=1.5,f=win(cx,cy,span,W,Hh),lines=Iso(f,W,Hh,6,levels(.1,1.3,.045)),o='',i,j,cw=80,ch=75,ox=80,oy=48;
+ lines.forEach(function(l){var ix=Math.round((l.lv-.1)/.045)%5===0;o+='<path d="'+PD(l.pts,l.closed)+'" fill="none" stroke="#CFE0DC" stroke-width="'+(ix?1.3:.6)+'" opacity="'+(ix?.85:.45)+'"/>'});
+ var g='';for(i=0;i<=10;i++)g+='M'+(ox+i*cw)+' 0V'+Hh;for(j=0;j<=6;j++)g+='M0 '+(oy+j*ch)+'H'+W;
+ o+='<path d="'+g+'" stroke="#EFE9DB" stroke-width=".6" opacity=".3" fill="none"/>';
+ var hl='font-size="11" fill="#EFE9DB" text-anchor="middle" dominant-baseline="central" letter-spacing=".12em" style="paint-order:stroke;stroke:#1B2A2F;stroke-width:5px"';
+ for(i=0;i<10;i++)o+='<text x="'+(ox+i*cw+cw/2)+'" y="'+(oy+11)+'" '+hl+'>'+"ABCDEFGHIJ"[i]+'</text>';
+ for(j=0;j<6;j++)o+='<text x="'+(ox+11)+'" y="'+(oy+j*ch+ch/2)+'" '+hl+'>'+(j+1)+'</text>';
+ var inw=[];RP.forEach(function(p){var px=W/2+(p[0]-cx)/span*Hh,py=Hh/2-(p[1]-cy)/span*Hh;if(px>60&&px<W-60&&py>40&&py<Hh-40)inw.push([px,py])});
+ var st=[];for(i=0;i<6;i++)st.push(inw[Math.round(i*(inw.length-1)/5)]||[100+i*120,300]);
+ o+='<path class="march" d="M'+st.map(function(p){return fx(p[0])+' '+fx(p[1])}).join('L')+'" fill="none" stroke="#F08C78" stroke-width="1.6" stroke-dasharray="7 5"/>';
+ st.forEach(function(p,i){o+='<path d="M'+fx(p[0]-7)+' '+fx(p[1]+6)+'L'+fx(p[0])+' '+fx(p[1]-8)+'L'+fx(p[0]+7)+' '+fx(p[1]+6)+'Z" fill="#1B2A2F" stroke="#F08C78" stroke-width="1.6"/><text x="'+fx(p[0]+11)+'" y="'+fx(p[1]+14)+'" font-size="10" fill="#F08C78" letter-spacing=".08em" style="paint-order:stroke;stroke:#1B2A2F;stroke-width:4px">S'+(i+1)+'</text>'});
+ var m=st[2],ci=clamp(Math.floor((m[0]-ox)/cw),0,9),cj=clamp(Math.floor((m[1]-oy)/ch),0,5),fx0=ox+ci*cw,fy0=oy+cj*ch;
+ o+='<rect x="'+fx0+'" y="'+fy0+'" width="'+cw+'" height="'+ch+'" fill="none" stroke="#D6432B" stroke-width="2.4"/><path d="M'+(fx0+cw/2)+' '+(fy0-10)+'v'+(ch+20)+'M'+(fx0-10)+' '+(fy0+ch/2)+'h'+(cw+20)+'" stroke="#D6432B" stroke-width="1"/><text x="'+(fx0+cw-6)+'" y="'+(fy0+ch-8)+'" font-size="10" text-anchor="end" fill="#F08C78" letter-spacing=".12em" style="paint-order:stroke;stroke:#1B2A2F;stroke-width:4px">'+"ABCDEFGHIJ"[ci]+(cj+1)+'</text>';
+ PL3.cell="ABCDEFGHIJ"[ci]+(cj+1);return o}
+var PL={1:plate1,2:plate2,3:plate3};
+qa("[data-plate]").forEach(function(s){s.innerHTML=PL[s.dataset.plate]()});
+(function(){var d=qs(".p3 figcaption dl");if(d)d.lastElementChild.textContent="Cell "+PL3.cell})();
+$("rose").innerHTML=plate1("#EFE9DB");
+/* ============ field book: four local sheets cut from the field (same peaks, same table) ============ */
+var cards=[];
+(function(){var tr=$("fbt"),AW=240,AH=150;
+ tr.innerHTML=NAMES.map(function(n,i){var f=win(ST_W[i][0],ST_W[i][1],.5,AW,AH),lines=Iso(f,AW,AH,3,levels(.1,1.4,.03)),o='';
+  lines.forEach(function(l){var ix=Math.round((l.lv-.1)/.03)%5===0;o+='<path class="c'+(ix?' ix':'')+'" pathLength="1" d="'+PD(l.pts,l.closed)+'"/>'});
+  var seg=[];RP.forEach(function(p){var px=AW/2+(p[0]-ST_W[i][0])/.5*AH,py=AH/2-(p[1]-ST_W[i][1])/.5*AH;if(px>-4&&px<AW+4&&py>-4&&py<AH+4)seg.push(fx(px)+' '+fx(py))});
+  if(seg.length>1)o+='<path class="dsh" d="M'+seg.join('L')+'"/>';
+  o+='<path class="rf" d="M'+(AW/2-7)+' '+(AH/2+6)+'L'+(AW/2)+' '+(AH/2-9)+'L'+(AW/2+7)+' '+(AH/2+6)+'Z"/><text x="'+(AW/2+12)+'" y="'+(AH/2+4)+'">'+thou(EV[i])+' m</text>';
+  return'<article class="cd frame"><span class="pn">Stop 0'+(i+1)+'</span><span class="sn">Day '+ED[i]+'</span><div class="cd-art"><svg viewBox="0 0 '+AW+' '+AH+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+o+'</svg></div><div><h3>'+n.t+'</h3><div class="cd-m"><div class="cd-e"><b>'+thou(EV[i])+'</b><span>m elev.</span></div><dl><dt>Day</dt><dd>'+ED[i]+'</dd><dt>Km</dt><dd>'+KM[i]+'</dd></dl></div><p class="t">'+n.b+'</p></div></article>'}).join("");
+ cards=[].slice.call(tr.children)})();
+/* ============ the sheet: one fixed canvas, own GLSL, noise table as a texture ============ */
+var NB=(M.shaders&&M.shaders.contour)?M.shaders.contour.split("void main")[0]:"";
+/* colours and numbers named in Motion.shader's options (uBgA.., uCam, uZoom, uEdge, uU, uPA, uPB, uGA, uGB, uBdA, uBdB) are declared by Motion.shader itself */
+var FRAG=NB+"\nuniform sampler2D uTab;\n"+
+"float th(vec2 i){return texture2D(uTab,(mod(i,64.)+.5)/64.).r;}\n"+
+"float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(th(i),th(i+vec2(1.,0.)),f.x),mix(th(i+vec2(0.,1.)),th(i+vec2(1.,1.)),f.x),f.y);}\n"+
+"float fb(vec2 p){float a=.55,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*1.9+vec2(13.1,7.3);a*=.36;}return s;}\n"+
+"float G(vec2 w,float x,float y,float h,float sx,float sy){vec2 d=(w-vec2(x,y))/vec2(sx,sy);return h*exp(-dot(d,d));}\n"+
+"float Hf(vec2 w){vec2 off=vec2("+DRIFT+"*sin(uTime*"+TSC+"*.9),"+DRIFT+"*cos(uTime*"+TSC+"*.7));vec2 q=w*1.1;float d=fb(q+off+.7*fb(q*.7-off*.8));float h=.2+(d-.42)*"+AMP+".;\n"+PEAKGLSL+"\n return h;}\n"+
+"void main(){\n"+
+" vec2 fc=gl_FragCoord.xy;float sc=uRes.y/uZoom;vec2 w=uCam+(fc-.5*uRes)/sc;float yT=uRes.y-fc.y;\n"+
+" float bl=step(uEdge,yT);\n"+
+" vec3 bg=mix(uBgA,uBgB,bl),ink=mix(uInkA,uInkB,bl),ac=mix(uAcA,uAcB,bl),pk=mix(uPA,uPB,bl);float gr=mix(uGA,uGB,bl),bd=mix(uBdA,uBdB,bl);\n"+
+" float h=Hf(w);float lv=h*pk.x;float f=fract(lv),idx=floor(lv),wd=aa(lv);\n"+
+" float k=1.-smoothstep(0.,wd*1.4,min(f,1.-f));\n"+
+" float hn=(idx+.5)/pk.x;k*=1.-smoothstep(bd-.14,bd,hn);\n"+
+" float major=step(mod(idx,5.),.5);\n"+
+" vec3 col=mix(bg,ink,k*mix(pk.z,pk.y,major));\n"+
+" float ak=(1.-smoothstep(0.,aa(h)*1.5,abs(h-.58)))*(1.-smoothstep(bd-.14,bd,.58));col=mix(col,ac,ak*.95);\n"+
+" vec2 g=(fract(w*4.+.5)-.5)*(.25*sc);vec2 a=abs(g);float arm=7.*uU;\n"+
+" float cr=max((1.-smoothstep(.5*uU,1.5*uU,a.x))*(1.-smoothstep(arm-uU,arm,a.y)),(1.-smoothstep(.5*uU,1.5*uU,a.y))*(1.-smoothstep(arm-uU,arm,a.x)));\n"+
+" col=mix(col,ink,cr*gr);\n"+
+" float de=yT-uEdge;float onE=step(uEdge,uRes.y)*step(-uRes.y,uEdge);\n"+
+" float px=fc.x/uU;float t10=1.-smoothstep(0.,1.,min(mod(px,10.),10.-mod(px,10.)));float t50=1.-smoothstep(0.,1.,min(mod(px,50.),50.-mod(px,50.)));\n"+
+" float tk=max(t10*step(de,6.*uU),t50*step(de,12.*uU))*step(0.,de);float base=1.-smoothstep(.5*uU,1.2*uU,abs(de));\n"+
+" col=mix(col,uInkB,onE*max(tk,base)*.7);\n"+
+" gl_FragColor=vec4(col,1.);}";
+/* packs: palette and line weight of each sheet. colours 0..1, n = contour levels per unit height, bd = build (levels flood up to bd) */
+var C={paper:hexc("#EFE9DB"),ink:hexc("#1B2A2F"),red:hexc("#D6432B"),rose:hexc("#F08C78"),sea:hexc("#CFE0DC"),verm:hexc("#BC3720"),app:hexc("#E2E5E3"),appInk:hexc("#8E9897"),blue:hexc("#3B6FD6")};
+var bd0=(RM||!OK)?1.3:0;
+PK={
+ hero:{bg:C.paper,ink:C.ink,ac:C.red,n:26,maj:.32,min:.11,gr:.34,bd:bd0},
+ tens:{bg:C.app,ink:C.appInk,ac:C.red,n:26,maj:.32,min:.11,gr:0,bd:bd0},
+ plates:{bg:C.paper,ink:C.ink,ac:C.red,n:22,maj:.26,min:.085,gr:0,bd:1.3},
+ book:{bg:C.ink,ink:C.paper,ac:C.rose,n:30,maj:.26,min:.085,gr:.3,bd:1.3},
+ route:{bg:C.sea,ink:C.ink,ac:C.red,n:24,maj:.3,min:.1,gr:.4,bd:1.3},
+ figs:{bg:C.verm,ink:C.paper,ac:C.ink,n:34,maj:.34,min:.12,gr:.3,bd:1.3},
+ outro:{bg:C.ink,ink:C.paper,ac:C.rose,n:40,maj:.28,min:.1,gr:.3,bd:1.3}};
+var PKS=[PK.hero,PK.tens,PK.plates,PK.book,PK.route,PK.figs,PK.outro],WR=qa(".scn");
+var sh=null;
+/* ============ state driven by the scenes ============ */
+var S={tu:0,tuT:(RM||!OK)?1:0,p:0,pT:(RM||!OK)?1:0,cx:0,cy:0,z:1};
+var vw=innerWidth,vh=innerHeight,port=false,TOP=[],HGT=[],STATICR=!OK,CLIM1=0,PEMAX=2600;
+/* camera: start frame of every wrapper; wrapper i runs K[i] -> K[i+1]; the route wrapper follows the line */
+function frameAt(p,z){var a=rPos(p),W_=vw/vh,lead=port?0:.1*W_*z,up=port?-.12*z:.06*z;return{x:a[0]+lead,y:a[1]+up,z:z}}
+var K=[],ZR=.8;
+function buildK(){port=vw/vh<.9;ZR=port?.62:.8;
+ var Z0=port?1.25:.95,ZT=port?1.5:1.25;
+ K=[{x:port?-.15:-.40,y:port?-.5:-.10,z:Z0},{x:-2.75,y:port?-.05:0,z:ZT},{x:-2.75,y:port?-.05:0,z:ZT},{x:-3.55,y:-.85,z:port?1.7:1.4},frameAt(0,ZR),frameAt(1,ZR),{x:0,y:.15,z:port?2.4:1.9},{x:0,y:.04,z:port?.9:.52}]}
+function camAt(y){var i=0,n=WR.length;for(var j=0;j<n;j++)if(y>=TOP[j]-1)i=j;
+ var u=clamp((y-TOP[i])/Math.max(1,HGT[i]),0,1),a=K[i],b=K[i+1];
+ if(i===4&&OK)return frameAt(S.p,ZR);
+ return{x:lerp(a.x,b.x,u),y:lerp(a.y,b.y,u),z:Math.exp(lerp(Math.log(a.z),Math.log(b.z),u))}}
+function measure(){vw=innerWidth;vh=innerHeight;buildK();TOP=[];HGT=[];WR.forEach(function(e){var r=e.getBoundingClientRect();TOP.push(r.top+scrollY);HGT.push(r.height)})}
+function w2s(x,y,c){var s=vh/c.z;return[vw/2+(x-c.x)*s,vh/2-(y-c.y)*s]}
+/* ---- overlay: world-anchored marks ---- */
+var ov=$("ov"),ovs=$("ovs"),ovt=$("ovt"),ghost=$("ghost"),rp=$("rp"),mkr=$("mk"),ANC=[];
+function mkEl(tag,attrs,html){var e=document.createElementNS(NS,tag);for(var k in attrs)e.setAttribute(k,attrs[k]);if(html)e.textContent=html;return e}
+function anchor(el,x,y,box){ANC.push({el:el,x:x,y:y,box:box||120,vis:null});return el}
+var STG=[],STL=[];
 (function(){
-/* build pill internals (bg layer + ghost arrow) and roll text letters */
-document.querySelectorAll(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
- var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}
- var t=p.querySelector(".t");if(t&&!t.querySelector(".roll")){t.dataset.roll=1}});
-document.querySelectorAll("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
- e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-if(fine&&!RM){
- document.querySelectorAll("[data-mag]").forEach(function(e){var k=+e.dataset.mag||.3;
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect();e.style.transition="transform .15s";e.style.transform="translate("+((ev.clientX-r.left-r.width/2)*k).toFixed(1)+"px,"+((ev.clientY-r.top-r.height/2)*k).toFixed(1)+"px)"});
-  e.addEventListener("pointerleave",function(){e.style.transition="transform .8s cubic-bezier(.23,1,.32,1)";e.style.transform=""})});
- document.querySelectorAll("[data-tilt]").forEach(function(e){var b=e.dataset.base||"";
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=b+" perspective(700px) rotateY("+(x*14).toFixed(1)+"deg) rotateX("+(-y*14).toFixed(1)+"deg) scale(1.03)"});
-  e.addEventListener("pointerleave",function(){e.style.transform=b})});
- var c=document.querySelector(".curl");if(c){var x=0,y=0,tx=0,ty=0;addEventListener("pointermove",function(ev){tx=ev.clientX;ty=ev.clientY;var h=ev.target.closest&&ev.target.closest("[data-cur]");if(h){c.firstChild.textContent=h.dataset.cur;c.classList.add("on");c.style.scale=1}else{c.classList.remove("on");c.style.scale=0}});
-  (function f(){x+=(tx-x)*.16;y+=(ty-y)*.16;c.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)";requestAnimationFrame(f)})()}
-}
-/* parallax frames: inner layer moves at a different speed than the page (Casa Momo: ~.82) */
-var P=[].slice.call(document.querySelectorAll("[data-par]"));
-function par(){var h=innerHeight;P.forEach(function(e){var r=e.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>h)return;var o=((r.top+r.height/2)-h/2)/h;e.style.transform="translate3d(0,"+(RM?0:(-o*(+e.dataset.par||.14)*r.height)).toFixed(1)+"px,0) scale(1.18)"})}
-addEventListener("scroll",par,{passive:true});addEventListener("resize",par);par();
+ ST_W.forEach(function(w,i){var g=mkEl("g",{"class":"stp"});g.appendChild(mkEl("rect",{x:-5.5,y:-5.5,width:11,height:11}));
+  var L=mkEl("g",{"class":"lblg"});L.appendChild(mkEl("path",{"class":"ld2",d:"M0 0L22 -22H112"}));
+  L.appendChild(mkEl("text",{"class":"nm",x:28,y:-30},"0"+(i+1)+" · "+NAMES[i].t));L.appendChild(mkEl("text",{"class":"el",x:28,y:5},thou(EV[i])+" m"));g.appendChild(L);STL.push(L);ovs.appendChild(g);anchor(g,w[0],w[1],200);STG.push(g)});
+ var spots=[PEAKS[1],PEAKS[3],PEAKS[4],PEAKS[2]];
+ spots.forEach(function(p){var h=elev(Hf(p[0],p[1])),g=mkEl("g",{});g.appendChild(mkEl("path",{"class":"spk",d:"M-5 4L0 -5 5 4Z"}));g.appendChild(mkEl("text",{"class":"sp",x:9,y:3},thou(h)));ovs.appendChild(g);anchor(g,p[0],p[1],60)});
+ var pg=mkEl("g",{});pg.appendChild(mkEl("circle",{"class":"ping",r:9}));ovs.appendChild(pg);anchor(pg,PEAKS[0][0],PEAKS[0][1],80);
+ for(var k=10;k<KMT;k+=10){var pf=k/KMT,r=rPos(pf),r2=rPos(Math.min(1,pf+.004)),r1=rPos(Math.max(0,pf-.004)),ang=Math.atan2(-(r2[1]-r1[1]),r2[0]-r1[0])+PI/2,m5=k%50===0,rr=m5?9:5;
+  if(FR.some(function(f){return Math.abs(f-pf)<.02}))continue;
+  var g2=mkEl("g",{});g2.appendChild(mkEl("line",{"class":"tk",x1:-Math.cos(ang)*rr,y1:-Math.sin(ang)*rr,x2:Math.cos(ang)*rr,y2:Math.sin(ang)*rr,"data-p":pf.toFixed(4)}));
+  if(m5)g2.appendChild(mkEl("text",{"class":"tl",x:Math.cos(ang)*(rr+17),y:Math.sin(ang)*(rr+17)},k+" km"));ovt.appendChild(g2);anchor(g2,r[0],r[1],40)}
 })();
-
+var TKS=qa(".tk",ovt);
+/* ============ per frame: camera, packs, edge, overlay ============ */
+var lastCam="",lastP=-1,lastRc="",lastHalo="",lastLat="",lastPd=-1;
+var latE=$("lat"),lonE=$("lon"),bodyEl=document.body;
+function lum(c){return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function step(){if(!sh)return;
+ var y=scrollY,i,ia=0;
+ for(i=0;i<WR.length;i++)if(WR[i].getBoundingClientRect().top<=1)ia=i;
+ var tu=S.tu,t=PK.tens,m=sm((tu-.2)/.4);
+ t.bg=mix3(C.app,C.paper,m);t.ink=mix3(C.appInk,C.ink,m);t.gr=.34*m;t.bd=bd0?1.3:1.3*m;
+ var A=PKS[ia],B=PKS[Math.min(WR.length-1,ia+1)],edge=ia<WR.length-1?WR[ia+1].getBoundingClientRect().top:1e6;if(edge>=vh)edge=1e6;
+ var cam=camAt(y);S.cx=cam.x;S.cy=cam.y;S.z=cam.z;
+ var cv=sh.canvas,U=cv.width/Math.max(1,vw);
+ sh.set("uBgA",A.bg);sh.set("uInkA",A.ink);sh.set("uAcA",A.ac);sh.set("uPA",[A.n,A.maj,A.min]);sh.set("uGA",A.gr);sh.set("uBdA",A.bd);
+ sh.set("uBgB",B.bg);sh.set("uInkB",B.ink);sh.set("uAcB",B.ac);sh.set("uPB",[B.n,B.maj,B.min]);sh.set("uGB",B.gr);sh.set("uBdB",B.bd);
+ sh.set("uCam",[cam.x,cam.y]);sh.set("uZoom",cam.z);sh.set("uEdge",edge>=1e5?1e6:edge*U);sh.set("uU",U);
+ var under=function(yy){var P=yy<edge?A:B;return lum(P.bg)<.34?"d":"l"};
+ var tt=under(34),tb=under(vh-28);if(bodyEl.dataset.tt!==tt)bodyEl.dataset.tt=tt;if(bodyEl.dataset.tb!==tb)bodyEl.dataset.tb=tb;
+ var hb=(edge<vh*.5?B:A).bg,hh=rgbs(hb);if(hh!==lastHalo){lastHalo=hh;ov.style.setProperty("--halo",hh)}
+ var pd=0,op=1;
+ if(!OK){pd=1;op=1}
+ else if(ia===1){pd=FR[1]*sm(tu/.2);op=1-sm((y-(TOP[1]+HGT[1]*.88))/(HGT[1]*.12))}
+ else if(ia===4){pd=S.p;op=1}
+ else if(ia>=5){pd=1;op=1}
+ else{pd=0;op=0}
+ var cm=ia===1&&OK?sm((tu-.5)/.15):1,rcs=rgbs(mix3(C.blue,C.verm,cm));if(rcs!==lastRc){lastRc=rcs;ov.style.setProperty("--rc",rcs)}
+ var ck=cam.x.toFixed(4)+"|"+cam.y.toFixed(4)+"|"+cam.z.toFixed(4)+"|"+vw+"|"+vh,ch=ck!==lastCam;lastCam=ck;
+ if(ch||pd!==lastP||ia!==step._ia){step._ia=ia;
+  var s=vh/cam.z,pts=[],n=RP.length,j;
+  for(j=0;j<n;j+=2)pts.push(fx(vw/2+(RP[j][0]-cam.x)*s)+" "+fx(vh/2-(RP[j][1]-cam.y)*s));
+  ghost.setAttribute("d","M"+pts.join("L"));
+  var rr=rPos(pd),jj=Math.floor(rr[2]),q=[];for(j=0;j<=jj;j++)q.push(fx(vw/2+(RP[j][0]-cam.x)*s)+" "+fx(vh/2-(RP[j][1]-cam.y)*s));
+  q.push(fx(vw/2+(rr[0]-cam.x)*s)+" "+fx(vh/2-(rr[1]-cam.y)*s));
+  rp.setAttribute("d",pd>.0005?"M"+q.join("L"):"");rp.style.opacity=op;
+  var mp=w2s(rr[0],rr[1],cam);mkr.setAttribute("transform","translate("+fx(mp[0])+" "+fx(mp[1])+")");mkr.style.opacity=pd>.0005?op:0;
+  ANC.forEach(function(a){var p=w2s(a.x,a.y,cam),v=p[0]>-a.box&&p[0]<vw+a.box&&p[1]>-a.box&&p[1]<vh+a.box;if(v!==a.vis){a.vis=v;a.el.style.display=v?"":"none"}if(v)a.el.setAttribute("transform","translate("+fx(p[0])+" "+fx(p[1])+")")});
+  lastP=pd}
+ var hl=ia===0?1:(ia===2||ia===3?2:0);if(hl!==step._hl){step._hl=hl;STG.forEach(function(L,i){L.style.opacity=hl===2||(hl===1&&i<3)?0:1})} /* stop labels never sit under body copy (plates, field book) */
+ if(pd!==lastPd){lastPd=pd;TKS.forEach(function(e){e.classList.toggle("on",pd>=+e.getAttribute("data-p")-.002)});STG.forEach(function(g,i){g.classList.toggle("on",pd>=FR[i]-.003&&pd>0)})}
+ var lat=(58.4+cam.y*.35).toFixed(4),lon=(6+(cam.x+4)*.55).toFixed(4).padStart(8,"0"),ll=lat+lon;if(ll!==lastLat){lastLat=ll;latE.textContent=lat;lonE.textContent=lon}
+ tickScenes()}
+function frame(){requestAnimationFrame(frame);step()}
+/* ============ smoothing of the scrubbed scenes + their DOM ============ */
+var lt=performance.now(),kmEl=$("km"),pm=$("pm"),pr=$("pr"),curS=-1,flagEls=[],app=$("app");
+function tickScenes(){var now=performance.now(),dt=Math.min(.05,(now-lt)/1000||.016);lt=now;var a=1-Math.exp(-dt*9);
+ S.tu+=(S.tuT-S.tu)*a;if(Math.abs(S.tuT-S.tu)<.0004)S.tu=S.tuT;
+ S.p+=(S.pT-S.p)*a;if(Math.abs(S.pT-S.p)<.00015)S.p=S.pT;
+ var tu=S.tu,st2=tu>.55?"2":"1";if(st2!==app.dataset.s){app.dataset.s=st2;$("app-t").textContent=st2==="2"?"Plotted":"Fastest"}
+ var cl=Math.round(CLIM1*sm((tu-.55)/.3)/10)*10,cs_="+"+thou(cl)+" m",ce=$("app-c");if(ce.textContent!==cs_)ce.textContent=cs_;
+ var tpr=$("tp-r");if(tpr)tpr.style.strokeDashoffset=(1-sm((tu-.62)/.3)).toFixed(4);
+ var tcl=$("tp-c");if(tcl)tcl.style.opacity=sm((tu-.85)/.1);
+ var p=S.p,k=Math.round(p*KMT);kmEl.textContent=String(k).padStart(3,"0");$("fill").style.setProperty("--kf",(k/KMT).toFixed(4));
+ $("el").textContent=thou(Math.round(rElev(p)/10)*10)+" m";
+ pr.style.strokeDashoffset=(1-p).toFixed(5);
+ var e=rElev(p),py=52-clamp(e/PEMAX,0,1)*44;pm.setAttribute("cx",fx(p*300));pm.setAttribute("cy",fx(py));
+ var c=0;FR.forEach(function(f,i){if(p>=f-.003)c=i});
+ if(c!==curS){curS=c;flagEls.forEach(function(e2,i){e2.classList.toggle("on",STATICR||i===c)});$("si").textContent="0"+(c+1)}
+ if(OK&&!STATICR){var fl=flagEls[c];if(fl){var cam={x:S.cx,y:S.cy,z:S.z},sp=w2s(ST_W[c][0],ST_W[c][1],cam),w_=fl.offsetWidth,h_=fl.offsetHeight;
+   if(port){fl.style.translate=Math.round(Math.max(24,vw*.05))+"px "+Math.round(vh*.46-h_/2)+"px"}
+   else{var right=sp[0]>vw*.5;fl.classList.toggle("r",right);fl.classList.toggle("l",!right);
+    var fxp=right?sp[0]-w_-26:sp[0]+26,fyp=clamp(sp[1]+22,150,vh-h_-190);fl.style.translate=Math.round(fxp)+"px "+Math.round(fyp)+"px"}}}}
+/* ============ route DOM: rail, flags, profile ============ */
+(function(){var rl=$("rail"),o='';for(var k=0;k<=KMT;k+=10){o+='<i style="--k:'+k+'" class="'+(k%50===0?'m5':'')+'"></i>';if(k%50===0)o+='<em style="--k:'+k+'">'+k+'</em>'}
+ KM.forEach(function(k,i){o+='<i class="sp" style="--k:'+k+'"></i><em class="sp" style="--k:'+k+';top:-20px">0'+(i+1)+'</em>'});rl.insertAdjacentHTML("beforeend",o);
+ PEMAX=Math.ceil(TOPE/200)*200;
+ var pb="",N=90,i;for(i=0;i<=N;i++){var q=i/N,e=rElev(q),px=q*300,py=52-clamp(e/PEMAX,0,1)*44;pb+=(i?"L":"M")+fx(px)+" "+fx(py)}
+ $("pb").setAttribute("d",pb);var prE=$("pr");prE.setAttribute("d",pb);prE.setAttribute("pathLength","1");prE.style.strokeDasharray="1 2";
+ $("pdots").innerHTML=FR.map(function(f){return'<path class="pb" d="M'+(f*300).toFixed(1)+' 46v8"/>'}).join("");
+ var fl=$("flags");flagEls=NAMES.map(function(n,i){var d=document.createElement("div");d.className="flag";d.innerHTML="<small>Stop 0"+(i+1)+" · Day "+ED[i]+" · "+KM[i]+" km</small><h3>"+n.t+"</h3><p>"+n.b+"</p><p class='el'>Elev "+thou(EV[i])+" m</p>";fl.appendChild(d);return d});
+ /* tension profile: the climb the line left out, base camp to north pass */
+ var f1=FR[1],N2=60,mn=1e9,mx=-1e9,es=[],j;for(j=0;j<=N2;j++){var v=rElev(f1*j/N2);es.push(v);mn=Math.min(mn,v);mx=Math.max(mx,v)}
+ CLIM1=Math.max(0,EV[1]-EV[0]);var d2="",lo=Math.floor(mn/200)*200,hi=Math.ceil(mx/200)*200;
+ es.forEach(function(v,j){d2+=(j?"L":"M")+(j/N2*560).toFixed(1)+" "+(96-(v-lo)/(hi-lo)*70).toFixed(1)});
+ $("tprof").innerHTML='<path class="pb" d="M0 96H560"/><path class="pb" d="'+d2+'" opacity=".35"/><path class="pr" id="tp-r" pathLength="1" style="stroke-dasharray:1 2;stroke-dashoffset:1" d="'+d2+'"/><text x="0" y="114">'+thou(EV[0])+' m</text><text x="560" y="114" text-anchor="end">'+thou(EV[1])+' m</text><text class="cl" id="tp-c" x="280" y="18" text-anchor="middle" style="opacity:0">The climb the line left out</text>';
+ $("app-d").textContent=KM[1]+" km";$("app-t").textContent=$("app").dataset.s==="2"?"Plotted":"Fastest"})();
+/* ============ figures: profile chart + range input ============ */
+var chW=0,chDone=false;
+function buildChart(){var el=$("chart"),W=el.clientWidth;if(!W||W===chW)return;chW=W;var Hh=Math.round(clamp(W*.3,200,420)),ph=Hh-34,pw=W,cs=$("cs"),o='',i,mx=Math.ceil(TOPE/500)*500;
+ cs.setAttribute("viewBox","0 0 "+W+" "+Hh);cs.setAttribute("height",Hh);
+ var X=function(k){return k/KMT*pw},Y=function(e){return ph-e/mx*(ph-14)};
+ for(i=0;i<=mx;i+=500){o+='<path class="'+(i?'ax2':'ax')+'" d="M0 '+Y(i).toFixed(1)+'H'+pw+'"/><text x="0" y="'+(Y(i)-6).toFixed(1)+'">'+thou(i)+' m</text>'}
+ var d="";for(i=0;i<=KMT;i++)d+=(i?"L":"M")+X(i).toFixed(1)+" "+Y(PRK[i]).toFixed(1);
+ o+='<path class="ar" d="'+d+'L'+pw+' '+ph+'L0 '+ph+'Z"/>';
+ for(i=0;i<=KMT;i+=10){var h=i%50===0?10:5;o+='<path class="ax" d="M'+X(i).toFixed(1)+' '+ph+'v'+h+'"/>';if(i%50===0)o+='<text x="'+X(i).toFixed(1)+'" y="'+(ph+26)+'" text-anchor="'+(i===0?'start':i===KMT?'end':'middle')+'">'+i+(i===KMT?' km':'')+'</text>'}
+ FR.forEach(function(f,i){var k=f*KMT,x=X(k),yy=Y(EV[i]);o+='<path class="stp2" d="M'+x.toFixed(1)+' '+ph+'V'+(yy-6).toFixed(1)+'"/><circle class="dot" cx="'+x.toFixed(1)+'" cy="'+yy.toFixed(1)+'" r="4"/><text class="nm2" x="'+(x+(i===3?-10:10)).toFixed(1)+'" y="'+(yy-14).toFixed(1)+'" text-anchor="'+(i===3?'end':'start')+'">0'+(i+1)+' '+NAMES[i].t+'</text>'});
+ o+='<path class="ln2" id="cl" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:'+((chDone||!OK)?0:1)+'" d="'+d+'"/><g id="cu"><path class="cur" d="M0 '+(ph+4)+'V10"/><circle class="curd" r="6" cx="0" cy="0"/></g>';
+ cs.innerHTML=o;readAt(+$("scrub").value)}
+function readAt(k){var cs=$("cs");if(!chW)return;var Hh=+cs.getAttribute("height"),ph=Hh-34,mx=Math.ceil(TOPE/500)*500,x=k/KMT*chW,e=rElev(k/KMT),yy=ph-e/mx*(ph-14),cu=$("cu");
+ if(cu){cu.setAttribute("transform","translate("+x.toFixed(1)+" 0)");cu.lastChild.setAttribute("cy",yy.toFixed(1))}
+ $("r-km").textContent=k;$("r-el").textContent=thou(Math.round(e/10)*10);var g=gradeAt(k);$("r-gr").textContent=(g>=0?"+":"")+g.toFixed(1);
+ var ni=0,bd=1e9;FR.forEach(function(f,i){var d=Math.abs(f*KMT-k);if(d<bd){bd=d;ni=i}});$("r-st").textContent="0"+(ni+1);$("r-sn").textContent=NAMES[ni].t}
+$("scrub").addEventListener("input",function(){readAt(+this.value)});
+$("climb").textContent=thou(CLIMB);
+/* ============ chrome: rulers and sheet index ============ */
+var rl=$("rl"),ind=$("ind"),indCur="01 · Cover";
+var secs=[[$("top"),"01 · Cover"],[$("tension"),"02 · The problem"],[$("plates"),"03 · Plates"],[$("book"),"04 · Field book"],[$("route"),"05 · Route"],[$("figs"),"06 · Figures"],[$("end"),"07 · Plan a route"],[$("colophon"),"07 · Colophon"]];
+function setInd(t){if(t===indCur)return;indCur=t;var s=ind.children,a=s[0],b=s[1];
+ if(RM||!a.animate){a.textContent=t;b.textContent="";return}
+ a.getAnimations().forEach(function(x){x.cancel()});b.getAnimations().forEach(function(x){x.cancel()});b.textContent=t;
+ var o={duration:600,easing:"cubic-bezier(.23,1,.32,1)",fill:"forwards"};a.animate([{transform:"none"},{transform:"translateY(-110%)"}],o);
+ b.animate([{transform:"translateY(110%)"},{transform:"none"}],o).onfinish=function(){if(indCur!==t)return;a.getAnimations().forEach(function(x){x.cancel()});b.getAnimations().forEach(function(x){x.cancel()});a.textContent=t;b.textContent=""}}
+var tickS=0;function chrome(){var y=scrollY;rl.style.setProperty("--sy",(-y%50)+"px");var mid=innerHeight*.5,c2=secs[0][1];secs.forEach(function(s){var r=s[0].getBoundingClientRect();if(r.top<=mid)c2=s[1]});setInd(c2)}
+addEventListener("scroll",function(){if(tickS)return;tickS=requestAnimationFrame(function(){tickS=0;chrome()})},{passive:true});
+var fsc=$("fscale");(function(){var o='';for(var i=0;i<=100;i+=2){o+='<i class="'+(i%10===0?'m':'')+'" style="--x:'+i+'"></i>'}[0,50,100,150,200,250].forEach(function(v,i){o+='<em style="--x:'+(i*20)+'">'+v+(i===5?' km':'')+'</em>'});fsc.innerHTML=o})();
+/* ============ dialog: the action ============ */
+var dlg=$("dlg"),lastOpener=null;
+qa("[data-open]").forEach(function(b){b.addEventListener("click",function(){lastOpener=b;if(dlg.showModal){$("dnote").textContent="Demo brand: this form sends nothing.";dlg.showModal();$("f-where").focus()}else location.hash="#end"})});
+$("dclose").addEventListener("click",function(){dlg.close()});
+dlg.addEventListener("close",function(){lastOpener&&lastOpener.focus()});
+dlg.addEventListener("click",function(e){if(e.target===dlg)dlg.close()});
+$("dform").addEventListener("submit",function(e){e.preventDefault();var w=$("f-where").value.trim();$("dnote").textContent=w?"Noted: a "+$("f-days").value+"-day sheet for "+w+". This is a demo, nothing was sent.":"Name a place first. This is a demo, nothing is sent."});
+/* ============ boot ============ */
+if(window.Motion)M.init({loader:false});
+/* TEARDOWN Vaonis Atlas (round 2, probe-motion --mode load on .atlas-animate-line, 7 lines): first start 1003 ms, 766 ms each, mean stagger 144 ms, best-fit ease power2.out */
+function lineMask(el){if(!el)return;var txt=el.textContent.replace(/\s+/g," ").trim(),done=false,inn;el.setAttribute("aria-label",txt);
+ function build(){el.innerHTML=txt.split(" ").map(function(w){return'<span class="lw">'+w+'</span>'}).join(" ");
+  var rows=[],tops=[];[].forEach.call(el.children,function(w){var t=Math.round(w.getBoundingClientRect().top),i=tops.indexOf(t);if(i<0){tops.push(t);rows.push([])}rows[tops.indexOf(t)].push(w.textContent)});
+  el.innerHTML=rows.map(function(r){return'<span class="ln" aria-hidden="true"><span>'+r.join(" ")+'</span></span>'}).join("");el.classList.add("rd");return el.querySelectorAll(".ln>span")}
+ if(!OK){el.classList.add("rd");return}
+ inn=build();gs.set(inn,{yPercent:112});
+ ST.create({trigger:el,start:"top 90%",once:true,onEnter:function(){done=true;gs.to(inn,{yPercent:0,duration:.77,ease:"power2.out",stagger:.144})}});
+ var w0=el.offsetWidth,rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(function(){if(Math.abs(el.offsetWidth-w0)<2)return;w0=el.offsetWidth;inn=build();gs.set(inn,{yPercent:done?0:112})},250)})}
+function startGL(){
+ var cvs=$("gl");if(!M.shader||!NB||!cvs)return;
+ var small=innerWidth<700;
+ sh=M.shader(cvs,FRAG,{colors:{uBgA:"#EFE9DB",uInkA:"#1B2A2F",uAcA:"#D6432B",uBgB:"#EFE9DB",uInkB:"#1B2A2F",uAcB:"#D6432B"},
+  uniforms:{uCam:[0,0],uZoom:1,uEdge:1e6,uU:1,uPA:[26,.3,.1],uPB:[26,.3,.1],uGA:0,uGB:0,uBdA:1.3,uBdB:1.3},scale:small?.75:1,dpr:1.25});
+ if(!sh)return;sh.canvas=cvs;
+ /* the noise table as a 64x64 texture (Motion.shader cannot declare samplers, so it is uploaded here on the same context) */
+ var gl=cvs.getContext("webgl"),tx=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tx);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,64,64,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,TAB);
+ [[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]].forEach(function(a){gl.texParameteri(gl.TEXTURE_2D,a[0],a[1])});
+ H0.classList.add("gl")}
+function statRoute(){/* no motion layer or reduced motion: the route scene shows the whole route, every stop flagged, from an overview camera */
+ var z=Math.max(2.4,3.9/(vw/vh));K[4]=K[5]={x:-1.75,y:.02,z:z};
+ flagEls.forEach(function(e){e.classList.add("on");e.style.position="static";e.style.width="auto";e.style.opacity=1});
+ var f=$("flags");f.style.cssText="position:absolute;right:var(--gx);top:84px;display:grid;gap:8px;z-index:2;max-width:34ch"}
+function start(){
+ measure();
+ if(!OK)statRoute();
+ if(!RM)requestAnimationFrame(frame);  /* registered BEFORE the shader loop, so uniforms are set in the same frame they are drawn */
+ startGL();
+ if(RM&&sh){var rf=function(){measure();step();sh.draw(6)};addEventListener("scroll",function(){step();sh.draw(6)},{passive:true});addEventListener("resize",rf);rf()}
+ buildChart();chrome();
+ lineMask($("tens-l"));lineMask($("pl-l"));lineMask($("fg-l"));
+ if(!OK){S.tu=1;S.p=1;chDone=true;return}
+ /* hero: layer lag on the title block (TEARDOWN Columbus Travel hero, round 2 probe: layers travel .06-.19 of the scroll while pinned) */
+ gs.to(".hero-in",{y:function(){return innerHeight*.12},ease:"none",scrollTrigger:{trigger:hero,start:"top top",end:"bottom top",scrub:true}});
+ /* tension: pinned, scrubbed. S.tuT is the raw target, smoothed in tickScenes() */
+ M.scene($("tension"),{length:"240%",onProgress:function(u){S.tuT=clamp(u,0,1)}});
+ /* field book: pinned horizontal travel */
+ var track=$("fbt"),fbf=$("fbfill"),fbn=$("fbn"),fbb=$("fbbar"),i;
+ var o="";for(i=1;i<4;i++)o+='<u style="--x:'+(i/3*100)+'"></u>';fbb.insertAdjacentHTML("beforeend",o);
+ gs.set(cards,{clipPath:"inset(0 0 100% 0)"});
+ var tw=M.hscroll($("book"),track,{pad:innerWidth*.06,onProgress:function(pg){fbf.style.transform="scaleX("+pg+")";var n=1+Math.min(3,Math.max(0,Math.floor(pg*4-.001)));fbn.textContent="0"+n+" / 04"}});
+ var open=function(c,d){gs.to(c,{clipPath:"inset(0% 0 0% 0)",duration:1.4,ease:"power4.inOut",delay:d});
+  gs.to(c.querySelectorAll(".cd-art path.c"),{strokeDashoffset:0,duration:1.6,ease:"power2.inOut",stagger:.025,delay:d+.5})};
+ var first=cards.filter(function(c){return c.offsetLeft<innerWidth*.9});
+ ST.create({trigger:$("book"),start:"top 60%",once:true,onEnter:function(){first.forEach(function(c,i){open(c,i*.16)})}});
+ cards.forEach(function(c){if(first.indexOf(c)>-1||!tw)return;ST.create({trigger:c,containerAnimation:tw,start:"left 90%",once:true,onEnter:function(){open(c,0)}})});
+ /* route: pinned, 520% of the viewport (four stops at ~1.2 viewport heights each plus a hold at both ends; Columbus gives each of its 3 services 3.2) */
+ M.scene($("route"),{length:"520%",onProgress:function(raw){S.pT=clamp((raw-.03)/.9,0,1)}});
+ /* figures: climb counts up (950 ms in the Columbus counters, longer here for 4 digits), the profile line draws once */
+ var cEl=$("climb"),co={v:0};cEl.textContent="0";
+ ST.create({trigger:cEl,start:"top 85%",once:true,onEnter:function(){gs.to(co,{v:CLIMB,duration:1.8,ease:"power3.out",onUpdate:function(){cEl.textContent=thou(Math.round(co.v/10)*10)}})}});
+ ST.create({trigger:$("chart"),start:"top 80%",once:true,onEnter:function(){chDone=true;var l=$("cl");if(l)gs.to(l,{strokeDashoffset:0,duration:2.2,ease:"power2.inOut"})}});
+ gs.to(".outro .rose svg",{rotation:90,ease:"none",scrollTrigger:{trigger:$("end"),start:"top bottom",end:"bottom top",scrub:true}});
+ gs.from(fsc.querySelectorAll("i"),{scaleY:0,duration:.9,ease:"power3.out",stagger:.014,scrollTrigger:{trigger:fsc,start:"top 96%",once:true}});
+ var wm=$("wm");gs.fromTo(wm,{yPercent:40,opacity:0},{yPercent:0,opacity:.96,duration:1.6,ease:"expo.out",scrollTrigger:{trigger:wm,start:"top 98%",once:true}});
+ ST.addEventListener("refresh",measure);ST.sort();ST.refresh()}
+var started=false;function go(){if(started)return;started=true;start();setTimeout(function(){OK&&ST.refresh();measure()},400)}
+(document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()).then(go);setTimeout(go,2500);
+addEventListener("load",function(){OK&&ST.refresh();measure();buildChart()});
+var rz=0;addEventListener("resize",function(){clearTimeout(rz);rz=setTimeout(function(){measure();buildChart();chrome()},180)});
+})();
+</script>
+<script>
+/* ---- KIT js: split pill internals (bg layer + ghost arrow) and roll text letters ---- */
+(function(){
+document.querySelectorAll(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
+ var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}});
+document.querySelectorAll("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
+ e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});
+})();
 </script>
 </body>
 </html>

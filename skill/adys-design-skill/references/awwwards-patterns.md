@@ -73,7 +73,7 @@ Probe results: Casa Momo = Lenis, 1 video, 28 images, 41 SVG, mix-blend, 16 elem
 - **Spec chips** (icon + value, pill shape, translucent) as small labelled facts.
 - **Floating blurred pill nav** (language + menu) instead of a bar.
 - **Wordmark that shrinks into the fixed logo** after the hero.
-- Cursor label bubbles, magnetic buttons, card tilt: in `templates/kit.css` and `kit.js`.
+- Cursor label bubbles, magnetic buttons, card tilt: seen on some winners but NOT in the kit. Removed because they were built from a screenshot, not a teardown. Add one back only with a teardown row of the exact component.
 
 ### Colour placement
 - Casa Momo: near-black olive (#0E1201) base, cream type and chips, photos carry all the colour.

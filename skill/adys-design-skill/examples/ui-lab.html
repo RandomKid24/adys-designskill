@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UI kit specimen sheet - Ady's Design Skill</title>
+<script>
+/* theme before paint: ?theme=dark|light|system, else saved choice, else OS */
+(function(){var q=new URLSearchParams(location.search).get('theme'),s=null;try{s=localStorage.getItem('ui-lab-theme')}catch(e){}
+var t=q||s;if(t==='dark'||t==='light')document.documentElement.dataset.theme=t;
+var qs=new URLSearchParams(location.search).get('style'),ss=null;try{ss=localStorage.getItem('ui-lab-style')}catch(e){}
+var st=qs||ss;if(st&&st!=='precision')document.documentElement.dataset.style=st;})();
+</script>
+<link rel="stylesheet" href="../templates/ui-kit.css">
+<link rel="stylesheet" href="../templates/ui-styles.css">
+<style>
+/* lab-only layout. Everything visual comes from ui-kit.css tokens. */
+:root{--serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,serif}
+html{scroll-padding-top:var(--sp-16);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;font:400 var(--fs-md)/var(--lh-md) var(--font-sans);letter-spacing:var(--tr-md);background:var(--ground);color:var(--text);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,p,dl,dd,figure{margin:0}
+.skip{position:absolute;left:var(--sp-4);top:-64px;z-index:200}.skip:focus{top:var(--sp-4)}
+.lab{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+.lab-index{position:sticky;top:0;align-self:start;height:100vh;overflow:auto;padding:var(--sp-6) var(--sp-3) var(--sp-6) var(--sp-4);box-shadow:inset -1px 0 0 var(--line);background:var(--ground)}
+.lab-index .brand{padding:0 var(--sp-2) var(--sp-4);font:600 var(--fs-sm)/var(--lh-sm) var(--font-sans);letter-spacing:var(--tr-sm)}
+.lab-index .brand small{display:block;font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);letter-spacing:0}
+.lab-index .nav{margin-bottom:var(--sp-4)}
+.lab-index .nav-item .no{font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);width:var(--sp-5)}
+.lab-main{min-width:0;padding:0 var(--sp-12) var(--sp-24)}
+.lab-top{position:sticky;top:0;z-index:40;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);height:var(--h-xl);margin:0 calc(var(--sp-12) * -1);padding:0 var(--sp-12);background:var(--ground);box-shadow:inset 0 -1px 0 var(--line)}
+.lab-top .t{font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);letter-spacing:0}
+.lab-top .tools{display:flex;align-items:center;gap:var(--sp-3)}
+.lab-hero{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:var(--sp-8) var(--sp-12);padding:var(--sp-16) 0 var(--sp-12);align-items:end}
+.lab-hero h1{font:400 clamp(36px,5.4vw,68px)/1.02 var(--serif);letter-spacing:-.035em;text-wrap:balance}
+.lab-hero h1 em{font-style:italic;color:var(--accent)}
+.lab-hero .lede{color:var(--text-2);font-size:var(--fs-lg);line-height:var(--lh-lg);letter-spacing:var(--tr-lg);max-width:46ch}
+.lab-hero dl{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-1) var(--sp-4);margin-top:var(--sp-4);font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3)}
+.lab-hero dt{color:var(--text)}
+.lab-h2{display:flex;align-items:baseline;gap:var(--sp-4);padding:var(--sp-12) 0 var(--sp-4);box-shadow:inset 0 -1px 0 var(--line-strong)}
+.lab-h2 h2{font:400 var(--fs-3xl)/var(--lh-3xl) var(--serif);letter-spacing:-.025em}
+.lab-h2 p{color:var(--text-3);font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);margin-left:auto;text-align:right;max-width:44ch}
+.plate{display:grid;grid-template-columns:200px minmax(0,1fr);gap:var(--sp-8);padding:var(--sp-8) 0;box-shadow:inset 0 1px 0 var(--line)}
+.plate:first-of-type{box-shadow:none}
+.plate-head .no{display:block;font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--accent);margin-bottom:var(--sp-1)}
+.plate-head h3{font:400 var(--fs-2xl)/var(--lh-2xl) var(--serif);letter-spacing:-.02em;margin-bottom:var(--sp-2)}
+.plate-head p{font:400 var(--fs-xs)/var(--lh-sm) var(--font-mono);color:var(--text-3);letter-spacing:0}
+.plate-body{display:grid;gap:var(--sp-6);min-width:0}
+.cap{font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);letter-spacing:0}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:var(--sp-5) var(--sp-4);align-items:start}
+.cell{display:grid;gap:var(--sp-2);align-content:start;justify-items:start;min-width:0}
+.cell>.cap{order:2}
+.cell.wide{grid-column:span 2}.cell.full{grid-column:1/-1}
+.scroll{overflow-x:auto;padding:var(--sp-1)}
+.scroll:focus-visible{outline:2px solid transparent;box-shadow:0 0 0 2px var(--ring-gap),0 0 0 4px var(--focus);border-radius:var(--r-sm)}
+.matrix{display:grid;grid-template-columns:var(--sp-24) repeat(var(--cols,6),minmax(112px,1fr));gap:var(--sp-4) var(--sp-3);align-items:center;min-width:760px}
+.matrix .rl{font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-2)}
+.matrix .hd{font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);padding-bottom:var(--sp-1)}
+.matrix>*{min-width:0;justify-self:start}
+.row{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center}
+.row.top{align-items:flex-start}
+.sub{font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-2);padding-bottom:var(--sp-2);box-shadow:inset 0 -1px 0 var(--line)}
+.stage{padding:var(--sp-6);border-radius:var(--r-lg);background:var(--surface);box-shadow:var(--e-ring);--ring-gap:var(--surface)}
+.stage.pad-lg{padding:var(--sp-8)}
+.hold{min-height:var(--sp-24)}
+/* ---- app frames ---- */
+.app{display:grid;grid-template-columns:240px minmax(0,1fr);height:700px;border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--e-ring);background:var(--ground);margin:var(--sp-6) 0}
+.app.rail{grid-template-columns:var(--sp-12) minmax(0,1fr);height:auto;min-height:620px}
+.app .sidebar{height:100%;overflow:auto}
+.app-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.app-head{padding:var(--sp-5) var(--sp-6) 0}
+.app-title{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-4);margin-top:var(--sp-2);flex-wrap:wrap}
+.app-title h3{font:600 var(--fs-2xl)/var(--lh-2xl) var(--font-sans);letter-spacing:var(--tr-2xl)}
+.app-tabs{padding:var(--sp-4) var(--sp-6) 0;flex:1;min-height:0;display:flex;flex-direction:column}
+.app-tabs .tabpanel{flex:1;min-height:0;overflow:auto;padding-bottom:var(--sp-6)}
+.toolbar{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-3)}
+.toolbar .search{flex:1 1 220px;max-width:320px}
+.bulk{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;padding:var(--sp-2) var(--sp-3);margin-bottom:var(--sp-3);border-radius:var(--r-md);background:var(--accent-tint);color:var(--text)}
+.bulk[hidden]{display:none}
+.side-top{display:grid;gap:var(--sp-3)}
+.ws{display:flex;align-items:center;gap:var(--sp-2);width:100%;height:var(--h-lg);padding:0 var(--sp-2);border:0;border-radius:var(--r-sm);background:transparent;color:var(--text);font:600 var(--fs-md)/var(--lh-md) var(--font-sans);cursor:pointer;text-align:left}
+@media (hover:hover){.ws:hover{background:var(--surface-2)}}
+.ws:focus-visible{outline:2px solid transparent;box-shadow:inset 0 0 0 2px var(--focus)}
+.ws:active{background:var(--surface-3)}
+.ws .grow{flex:1}
+.searchbtn{justify-content:flex-start;width:100%;color:var(--text-3);font-weight:400}
+.searchbtn .kbd{margin-left:auto}
+.side-foot{margin-top:auto;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2)}
+.side-foot b{display:block;font-weight:500;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.side-foot small{display:block;color:var(--text-3);font-size:var(--fs-xs);line-height:var(--lh-xs)}
+.settings{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:var(--sp-6);padding:var(--sp-6)}
+.settings h3{font:600 var(--fs-2xl)/var(--lh-2xl) var(--font-sans);letter-spacing:var(--tr-2xl)}
+.form2{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-4) var(--sp-4)}
+.form2 .span2{grid-column:1/-1}
+.side-col{display:grid;gap:var(--sp-4);align-content:start}
+.profile{display:grid;gap:var(--sp-3)}
+.profile .btn{justify-self:start}
+.profile .who{display:flex;gap:var(--sp-3);align-items:center}
+.profile b{display:block;font-weight:600}
+/* tokens */
+.tok{display:grid;gap:var(--sp-8)}
+.tok table{width:100%;border-collapse:collapse;font-size:var(--fs-sm);line-height:var(--lh-sm)}
+.tok th{font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3);text-align:left;padding:var(--sp-2) var(--sp-3) var(--sp-2) 0;box-shadow:inset 0 -1px 0 var(--line-strong)}
+.tok td{padding:var(--sp-2) var(--sp-3) var(--sp-2) 0;box-shadow:inset 0 -1px 0 var(--line);vertical-align:middle}
+.tok td.m,.tok .m{font-family:var(--font-mono);font-size:var(--fs-xs);letter-spacing:0}
+.sw{display:inline-flex;align-items:center;gap:var(--sp-2);font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono)}
+.sw i{width:var(--sp-6);height:var(--sp-6);border-radius:var(--r-xs);box-shadow:inset 0 0 0 1px var(--ring-line);display:inline-block}
+.pf{display:inline-flex;gap:var(--sp-1);align-items:center;font:500 var(--fs-xs)/var(--lh-xs) var(--font-mono)}
+.pf.ok{color:var(--success)}.pf.bad{color:var(--danger)}
+.bars{display:grid;gap:var(--sp-2)}
+.bars div{display:grid;grid-template-columns:var(--sp-16) 1fr;align-items:center;gap:var(--sp-3);font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-3)}
+.bars i{height:var(--sp-3);background:var(--accent);border-radius:var(--r-xs)}
+.shapes{display:flex;flex-wrap:wrap;gap:var(--sp-6);align-items:flex-end}
+.shapes figure{display:grid;gap:var(--sp-2);justify-items:start}
+.shapes i{display:block;background:var(--surface-3);box-shadow:inset 0 0 0 1px var(--control-line)}
+.typo{display:grid;gap:var(--sp-3)}
+.typo div{display:grid;grid-template-columns:calc(var(--sp-24) * 2) 1fr;gap:var(--sp-4);align-items:baseline}
+.elev{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-6)}
+.elev div{height:var(--sp-24);border-radius:var(--r-lg);background:var(--raised);display:grid;align-content:end;padding:var(--sp-3);font:400 var(--fs-xs)/var(--lh-xs) var(--font-mono);color:var(--text-2)}
+/* static previews of floating things */
+.static-dlg{position:static!important;margin:0!important;opacity:1!important;transform:none!important;display:block;width:100%!important;max-width:440px}
+.preview-cmdk{position:static!important;margin:0!important;opacity:1!important;transform:none!important;display:block;width:100%!important;max-width:640px}
+.stack{display:grid;gap:var(--sp-2);max-width:360px}
+.lab-foot{padding-top:var(--sp-12);color:var(--text-3);font:400 var(--fs-xs)/var(--lh-sm) var(--font-mono);max-width:70ch}
+@media (max-width:1100px){
+  .settings{grid-template-columns:minmax(0,1fr)}
+  .lab-hero{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .lab{display:block}.lab-index{display:none}
+  .lab-main{padding:0 var(--sp-4) var(--sp-16)}
+  .lab-top{margin:0 calc(var(--sp-4) * -1);padding:0 var(--sp-4)}
+  .lab-hero{padding:var(--sp-8) 0 var(--sp-6)}
+  .plate{grid-template-columns:1fr;gap:var(--sp-4)}
+  .app,.app.rail{grid-template-columns:1fr;height:auto}
+  .app .sidebar{width:auto;flex-direction:row;overflow-x:auto;align-items:center;padding:var(--sp-2);gap:var(--sp-2)}
+  .app .sidebar .side-top,.app .sidebar .side-foot,.app .sidebar .nav-group-label{display:none}
+  .app .sidebar .nav{flex-direction:row}.app .sidebar .nav-item{width:auto;white-space:nowrap}
+  .app .sidebar nav{display:flex;gap:var(--sp-2)}
+  .app .sidebar.is-rail{width:auto}
+  .app .sidebar.is-rail .nav-item{width:auto;padding:0 var(--sp-2)}
+  .app-head{padding:var(--sp-4) var(--sp-4) 0}.app-tabs{padding:var(--sp-3) var(--sp-4) 0}
+  .settings{padding:var(--sp-4)}.form2{grid-template-columns:1fr}
+  .lab-h2{flex-wrap:wrap}.lab-h2 p{margin-left:0;text-align:left}
+  .elev{grid-template-columns:1fr}
+  .lab-top .t{display:none}
+}
+</style>
+</head>
+<body class="ui">
+<a class="btn btn-primary skip" href="#main">Skip to the specimens</a>
+
+<!-- icon sprite: 16px, 1.75 stroke, takes currentColor -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+  <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2v8M5 7l3 3 3-3M3 13h10"/></symbol>
+  <symbol id="i-more" viewBox="0 0 16 16"><path d="M4 8h.01M8 8h.01M12 8h.01" stroke-width="2.4"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.5 8.5h6l.5-8.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 16 16"><path d="M2.5 5.5L8 2.5l5.5 3v5L8 13.5l-5.5-3zM2.5 5.5L8 8.5l5.5-3M8 8.5v5"/></symbol>
+  <symbol id="i-truck" viewBox="0 0 16 16"><path d="M1.5 4h8v6.5h-8zM9.5 6.5h3l2 2v2h-5"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="11.5" cy="12" r="1.2"/></symbol>
+  <symbol id="i-users" viewBox="0 0 16 16"><circle cx="6" cy="5.5" r="2.2"/><path d="M2 13c0-2.2 1.8-3.5 4-3.5s4 1.3 4 3.5M10.5 3.6a2.2 2.2 0 010 3.8M12 9.6c1.3.4 2 1.5 2 3.4"/></symbol>
+  <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 2h5l3 3v9H4zM9 2v3h3"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 16 16"><path d="M3 8h10M9 4l4 4-4 4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.6"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path d="M13 9.5A5.5 5.5 0 116.5 3a4.5 4.5 0 006.5 6.5z"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5V3.5a1 1 0 00-1-1h-6a1 1 0 00-1 1v6a1 1 0 001 1h2"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 16 16"><path d="M2.5 13.5l.5-3L10.5 3l2.5 2.5L5.5 13zM9 4.5L11.5 7"/></symbol>
+  <symbol id="i-help" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 113 1.3c-.7.5-1.3.8-1.3 1.8M8 11.6h.01"/></symbol>
+</svg>
+
+<div class="lab">
+<aside class="lab-index" aria-label="Contents">
+  <div class="brand">UI kit<small>specimen no. 01</small></div>
+  <p class="nav-group-label">Overview</p>
+  <ul class="nav" id="index-a">
+    <li><a class="nav-item" href="#context"><span class="no">00</span><span>In context</span></a></li>
+    <li><a class="nav-item" href="#tokens"><span class="no">01</span><span>Tokens</span></a></li>
+  </ul>
+  <p class="nav-group-label">Components</p>
+  <ul class="nav" id="index-b"></ul>
+</aside>
+
+<span id="spec-err" class="sr-only">Specimen of the error state: this field is marked invalid.</span>
+<main class="lab-main" id="main">
+<div class="lab-top">
+  <span class="t">templates/ui-kit.css + ui-kit.js</span>
+  <div class="tools">
+    <button type="button" class="btn btn-sm" data-cmdk-open aria-keyshortcuts="Control+K Meta+K"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg><span>Command menu</span><kbd class="kbd">&#8984;K</kbd></button>
+    <div class="segmented" role="radiogroup" aria-label="Style" id="style-seg">
+      <label><input type="radio" name="style" value="precision"><span>Precision</span></label>
+      <label><input type="radio" name="style" value="editorial"><span>Editorial</span></label>
+      <label><input type="radio" name="style" value="soft"><span>Soft</span></label>
+      <label><input type="radio" name="style" value="brutal"><span>Brutal</span></label>
+      <label><input type="radio" name="style" value="dense"><span>Dense</span></label>
+      <label><input type="radio" name="style" value="civic"><span>Civic</span></label>
+    </div>
+    <div class="segmented" role="radiogroup" aria-label="Theme" id="theme-seg">
+      <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+      <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+      <label><input type="radio" name="theme" value="system"><span>System</span></label>
+    </div>
+  </div>
+</div>
+
+<header class="lab-hero">
+  <div>
+    <h1>Twenty-four components, <em>every</em> state on the page.</h1>
+  </div>
+  <div>
+    <p class="lede">A warm paper ground, one ink, one teal accent. Hairline rings instead of shadows, radii chosen per role, no glass and no glow. Each plate shows rest, hover, focus, press, disabled and the states a control really has.</p>
+    <dl><dt>24</dt><dd>components</dd><dt>2</dt><dd>themes, contrast-checked</dd><dt>6</dt><dd>variables re-skin the lot</dd><dt>0</dt><dd>gradients, blurs, glows</dd></dl>
+  </div>
+</header>
+
+<!-- =========================== IN CONTEXT =========================== -->
+<div class="lab-h2" id="context"><h2>In context</h2><p>Two screens assembled only from the kit. Sort the table, select rows, press Cmd/Ctrl+K, break the form.</p></div>
+
+<div class="app" id="app-orders">
+  <aside class="sidebar" aria-label="Workspace">
+    <div class="side-top">
+      <div class="menu-wrap" id="ws-menu">
+        <button type="button" class="ws" aria-haspopup="menu"><span class="avatar avatar-sm" data-tone="1" aria-hidden="true">HB</span><span class="grow">Harbor Freight</span><span class="glyph" style="--g:var(--i-chev)" aria-hidden="true"></span></button>
+        <div class="menu pop" role="menu" aria-label="Workspace" id="ws-menu-list">
+          <div class="menu-label" role="presentation">Switch workspace</div>
+          <button type="button" role="menuitemradio" aria-checked="true" class="menu-item">Harbor Freight</button>
+          <button type="button" role="menuitemradio" aria-checked="false" class="menu-item">Harbor Cold Chain</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" role="menuitem" class="menu-item"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Create workspace</button>
+        </div>
+      </div>
+      <button type="button" class="btn btn-sm searchbtn" data-cmdk-open><span class="glyph" style="--g:var(--i-search)" aria-hidden="true"></span><span>Search</span><kbd class="kbd">&#8984;K</kbd></button>
+    </div>
+    <nav aria-label="Primary">
+      <p class="nav-group-label">Operations</p>
+      <ul class="nav" id="app-nav">
+        <li><a class="nav-item" href="#app-orders" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Orders</span></a></li>
+        <li><a class="nav-item" href="#app-orders"><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg><span>Shipments</span><span class="badge badge-accent">12</span></a></li>
+        <li><a class="nav-item" href="#app-orders"><svg class="ico" aria-hidden="true"><use href="#i-users"/></svg><span>Customers</span></a></li>
+        <li><a class="nav-item" href="#app-orders"><svg class="ico" aria-hidden="true"><use href="#i-file"/></svg><span>Invoices</span></a></li>
+      </ul>
+      <p class="nav-group-label" style="margin-top:var(--sp-4)">Workspace</p>
+      <ul class="nav">
+        <li><a class="nav-item" href="#app-settings"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></a></li>
+      </ul>
+    </nav>
+    <div class="side-foot"><span class="avatar" data-tone="2" aria-hidden="true">MK</span><span><b>Mara Kessler</b><small>Dispatch lead</small></span></div>
+  </aside>
+
+  <div class="app-main">
+    <div class="app-head">
+      <nav aria-label="Breadcrumb"><ol class="crumbs"><li>Harbor Freight</li><li aria-current="page">Orders</li></ol></nav>
+      <div class="app-title">
+        <h3>Orders</h3>
+        <div class="row">
+          <button type="button" class="btn" id="btn-sync"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg><span>Sync carriers</span></button>
+          <button type="button" class="btn" id="btn-export"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span>Export CSV</span></button>
+          <button type="button" class="btn btn-primary" id="btn-new"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg><span>New order</span><kbd class="kbd">N</kbd></button>
+        </div>
+      </div>
+    </div>
+    <div class="app-tabs tabs" id="app-tabs">
+      <div role="tablist" aria-label="Order status">
+        <button type="button" role="tab" class="tab" id="tab-all" aria-controls="pnl-all" aria-selected="true">All<span class="tab-count">128</span></button>
+        <button type="button" role="tab" class="tab" id="tab-transit" aria-controls="pnl-transit" aria-selected="false">In transit<span class="tab-count">34</span></button>
+        <button type="button" role="tab" class="tab" id="tab-delayed" aria-controls="pnl-delayed" aria-selected="false">Delayed<span class="tab-count">6</span></button>
+        <button type="button" role="tab" class="tab" id="tab-drafts" aria-controls="pnl-drafts" aria-selected="false">Drafts<span class="tab-count">0</span></button>
+      </div>
+      <div role="tabpanel" class="tabpanel" id="pnl-all" aria-labelledby="tab-all">
+        <div class="toolbar" id="toolbar">
+          <div class="input-icon search"><span class="glyph" style="--g:var(--i-search)" aria-hidden="true"></span><input class="input" type="text" aria-label="Search orders" placeholder="Search by order or customer" id="order-search" spellcheck="false" autocomplete="off"></div>
+          <div class="chip-set" aria-label="Active filters"><span class="chip">Carrier: Maersk<button type="button" class="chip-x" aria-label="Remove filter Carrier: Maersk"></button></span><span class="chip">This month<button type="button" class="chip-x" aria-label="Remove filter This month"></button></span></div>
+          <div class="menu-wrap" id="col-menu" style="margin-left:auto">
+            <button type="button" class="btn btn-sm" aria-haspopup="menu"><span>Columns</span><span class="glyph" style="--g:var(--i-chev)" aria-hidden="true"></span></button>
+            <div class="menu pop" role="menu" aria-label="Visible columns">
+              <button type="button" role="menuitemcheckbox" aria-checked="true" class="menu-item">Customer</button>
+              <button type="button" role="menuitemcheckbox" aria-checked="true" class="menu-item">Status</button>
+              <button type="button" role="menuitemcheckbox" aria-checked="true" class="menu-item">Amount</button>
+              <button type="button" role="menuitemcheckbox" aria-checked="false" class="menu-item">Carrier reference</button>
+            </div>
+          </div>
+        </div>
+        <div class="bulk" id="bulk" hidden>
+          <strong id="bulk-count" aria-live="polite">0 selected</strong>
+          <button type="button" class="btn btn-sm" id="bulk-ship">Mark as shipped</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-dialog-open="dlg-delete" id="bulk-del"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>Delete orders</button>
+        </div>
+        <div class="table-wrap" data-label="Orders table">
+          <table class="table" id="orders" data-select data-sortable>
+            <caption class="sr-only">Orders, sortable by order number and amount</caption>
+            <thead><tr>
+              <th scope="col" class="col-check"><input type="checkbox" class="check" aria-label="Select all orders" data-check-all="orders"></th>
+              <th scope="col" aria-sort="descending"><button type="button" class="th-sort">Order</button></th>
+              <th scope="col">Customer</th>
+              <th scope="col">Status</th>
+              <th scope="col" class="col-num"><button type="button" class="th-sort">Amount (EUR)</button></th>
+              <th scope="col">Updated</th>
+            </tr></thead>
+            <tbody>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4821"></td><th scope="row" data-v="4821"><a class="link" href="#app-orders">ORD-4821</a></th><td>Northwind Cold Chain</td><td><span class="badge badge-accent badge-dot">In transit</span></td><td class="col-num" data-v="12480">12,480.00</td><td>2 hours ago</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4820"></td><th scope="row" data-v="4820"><a class="link" href="#app-orders">ORD-4820</a></th><td>Halden &amp; Brandt</td><td><span class="badge badge-success badge-dot">Delivered</span></td><td class="col-num" data-v="3250.5">3,250.50</td><td>Yesterday</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4819"></td><th scope="row" data-v="4819"><a class="link" href="#app-orders">ORD-4819</a></th><td>Kestrel Provisions</td><td><span class="badge badge-warning badge-dot">Delayed</span></td><td class="col-num" data-v="8904">8,904.00</td><td>Yesterday</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4818"></td><th scope="row" data-v="4818"><a class="link" href="#app-orders">ORD-4818</a></th><td>Linden Pharma</td><td><span class="badge badge-dot">Draft</span></td><td class="col-num" data-v="21300">21,300.00</td><td>3 days ago</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4817"></td><th scope="row" data-v="4817"><a class="link" href="#app-orders">ORD-4817</a></th><td>Marrow Street Bakery</td><td><span class="badge badge-success badge-dot">Delivered</span></td><td class="col-num" data-v="640.25">640.25</td><td>3 days ago</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4816"></td><th scope="row" data-v="4816"><a class="link" href="#app-orders">ORD-4816</a></th><td>Okonkwo Textiles</td><td><span class="badge badge-accent badge-dot">In transit</span></td><td class="col-num" data-v="5118">5,118.00</td><td>4 days ago</td></tr>
+              <tr><td class="col-check"><input type="checkbox" class="check" data-check-item="orders" aria-label="Select ORD-4815"></td><th scope="row" data-v="4815"><a class="link" href="#app-orders">ORD-4815</a></th><td>Pallas Optics</td><td><span class="badge badge-success badge-dot">Delivered</span></td><td class="col-num" data-v="1980.75">1,980.75</td><td>5 days ago</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div role="tabpanel" class="tabpanel" id="pnl-transit" aria-labelledby="tab-transit" hidden>
+        <div class="state"><h4 class="state-title">34 orders are on the road</h4><p>Filtering by status is wired to the real list in the product. In this lab the All tab holds the live table.</p><div class="state-actions"><button type="button" class="btn" onclick="document.getElementById('tab-all').click()">Back to all orders</button></div></div>
+      </div>
+      <div role="tabpanel" class="tabpanel" id="pnl-delayed" aria-labelledby="tab-delayed" hidden>
+        <div class="state state-error"><h4 class="state-title">Carrier feed did not respond</h4><p>We could not load delayed orders from Maersk. Your other orders are unaffected.</p><div class="state-actions"><button type="button" class="btn btn-primary" id="retry-feed">Retry the feed</button><a class="link" href="#app-orders">Open status page</a></div></div>
+      </div>
+      <div role="tabpanel" class="tabpanel" id="pnl-drafts" aria-labelledby="tab-drafts" hidden>
+        <div class="state"><h4 class="state-title">No draft orders</h4><p>Drafts appear here while an order is being built and before it is sent to a carrier.</p><div class="state-actions"><button type="button" class="btn btn-primary"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>Create an order</button><a class="link" href="#app-orders">Read about drafts</a></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="app rail" id="app-settings">
+  <aside class="sidebar is-rail" aria-label="Workspace rail">
+    <ul class="nav">
+      <li><span data-tooltip="Orders" data-tooltip-side="right"><a class="nav-item" href="#app-settings"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg><span>Orders</span></a></span></li>
+      <li><span data-tooltip="Shipments" data-tooltip-side="right"><a class="nav-item" href="#app-settings"><svg class="ico" aria-hidden="true"><use href="#i-truck"/></svg><span>Shipments</span></a></span></li>
+      <li><span data-tooltip="Settings" data-tooltip-side="right"><a class="nav-item" href="#app-settings" aria-current="page"><svg class="ico" aria-hidden="true"><use href="#i-gear"/></svg><span>Settings</span></a></span></li>
+    </ul>
+  </aside>
+  <div class="app-main">
+    <div class="settings">
+      <div>
+        <nav aria-label="Breadcrumb"><ol class="crumbs"><li>Harbor Freight</li><li aria-current="page">Settings</li></ol></nav>
+        <h3 style="margin:var(--sp-2) 0 var(--sp-1)">Your profile</h3>
+        <p class="muted" style="margin-bottom:var(--sp-6)">Shown to teammates on orders you own.</p>
+        <form class="form" id="profile-form" data-validate novalidate>
+          <div data-errsum></div>
+          <div class="form2">
+            <div class="field"><label class="label" for="f-name">Full name</label><p class="hint" id="f-name-h">As it appears on your ID.</p><input class="input" id="f-name" name="name" type="text" required autocomplete="name" data-msg-missing="Enter your full name"></div>
+            <div class="field"><label class="label" for="f-email">Work email</label><p class="hint" id="f-email-h">We send shipment alerts here.</p><input class="input" id="f-email" name="email" type="email" required inputmode="email" autocomplete="email" spellcheck="false" data-msg-missing="Enter your work email" data-msg-type="Enter an email address in the format name@company.com"></div>
+            <div class="field"><label class="label" for="f-role">Role</label><div class="select-wrap"><select class="select" id="f-role" name="role"><option>Dispatch lead</option><option>Customs broker</option><option>Finance</option><option>Warehouse</option></select></div></div>
+            <div class="field"><label class="label" for="f-team">Team</label><p class="hint" id="f-team-h">Pick one or type a new name.</p>
+              <div class="combobox" data-allow-create id="team-cb"><input class="input" id="f-team" role="combobox" type="text" spellcheck="false" aria-describedby="f-team-h">
+                <ul class="listbox" role="listbox" aria-label="Teams"><li role="option">Dispatch</li><li role="option">Customs</li><li role="option">Finance</li><li role="option">Warehouse north</li><li role="option">Warehouse south</li><li role="option">Customer success</li></ul></div></div>
+            <div class="field span2"><label class="label" for="f-bio">About you</label><textarea class="textarea" id="f-bio" name="bio" rows="3" maxlength="160"></textarea><div class="counter" aria-live="polite" id="bio-count">0 of 160</div></div>
+            <div class="field"><span class="label" id="vol-l">Alert volume</span><div class="slider-row"><div class="slider" id="vol" tabindex="0" aria-labelledby="vol-l" data-min="0" data-max="100" data-step="5" data-page="20" data-unit="%" data-value="40"></div><output class="num" id="vol-out" for="vol">40%</output></div></div>
+            <fieldset class="group"><legend>Default view</legend>
+              <div class="segmented"><label><input type="radio" name="view" value="list" checked><span>List</span></label><label><input type="radio" name="view" value="board"><span>Board</span></label><label><input type="radio" name="view" value="map"><span>Map</span></label></div></fieldset>
+            <fieldset class="group span2" data-check-scope><legend>Email me about</legend>
+              <label class="check-row"><input type="checkbox" class="check" data-check-all="notify" aria-checked="mixed"><span>All activity</span></label>
+              <label class="check-row" style="padding-left:var(--sp-6)"><input type="checkbox" class="check" data-check-item="notify" checked><span>Delayed shipments</span></label>
+              <label class="check-row" style="padding-left:var(--sp-6)"><input type="checkbox" class="check" data-check-item="notify"><span>New invoices</span></label>
+              <label class="check-row" style="padding-left:var(--sp-6)"><input type="checkbox" class="check" data-check-item="notify"><span>Customer replies</span></label>
+            </fieldset>
+            <div class="switch-row span2"><span class="label" id="dg-l">Send the weekly digest</span><button type="button" class="switch" role="switch" aria-checked="true" aria-labelledby="dg-l"></button></div>
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-primary btn-lg" id="save-btn">Save changes</button><button type="reset" class="btn btn-lg btn-ghost">Discard changes</button></div>
+        </form>
+      </div>
+      <div class="side-col">
+        <div class="card profile"><div class="who"><span class="avatar avatar-lg" data-tone="2" aria-hidden="true">MK</span><div><b>Mara Kessler</b><span class="muted t-sm">Dispatch lead, Rotterdam</span></div></div>
+          <div class="row"><span class="badge badge-success badge-dot">Active</span><span class="badge">Owner</span></div>
+          <button type="button" class="btn btn-sm" data-popover="pop-why" id="why-btn"><svg class="ico" aria-hidden="true"><use href="#i-help"/></svg>Why we ask</button>
+          <div class="popover pop" id="pop-why" role="dialog" aria-modal="false" aria-label="Why we ask for your role"><h4 class="popover-title">Your role sets defaults</h4><p>Dispatch leads see delayed orders first. Finance sees invoices first. You can change this any time.</p><button type="button" class="btn btn-sm" data-popover-close>Got it</button></div>
+        </div>
+        <div class="accordion" data-accordion-single>
+          <details class="acc-item" open><summary>Who can see this?</summary><div class="acc-body"><p>Everyone in Harbor Freight can see your name, role and team. Your email is visible to admins only.</p></div></details>
+          <details class="acc-item"><summary>How are alerts sent?</summary><div class="acc-body"><p>By email, at most once per hour per order. Turn off a topic to stop it completely.</p></div></details>
+          <details class="acc-item"><summary>Delete my account</summary><div class="acc-body"><p>Ask an owner to remove you. Orders you own are reassigned first.</p></div></details>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =========================== TOKENS =========================== -->
+<div class="lab-h2" id="tokens"><h2>Tokens</h2><p>Colours and ratios are read from computed styles in this browser, for both themes.</p></div>
+<div class="tok" style="padding-top:var(--sp-6)">
+  <section aria-labelledby="tk-col"><h3 class="sub" id="tk-col">Colour roles</h3>
+    <div class="scroll" data-label="Colour roles table"><table id="t-colour"><thead><tr><th>Role</th><th>Light</th><th>Dark</th><th>Used for</th></tr></thead><tbody></tbody></table></div></section>
+  <section aria-labelledby="tk-con"><h3 class="sub" id="tk-con">Contrast pairs <span class="muted" style="font-weight:400" id="con-sum"></span></h3>
+    <div class="scroll" data-label="Contrast table"><table id="t-contrast"><thead><tr><th>Foreground on background</th><th>Min</th><th>Light</th><th>Dark</th></tr></thead><tbody></tbody></table></div></section>
+  <section aria-labelledby="tk-sp" class="cells" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:var(--sp-8)">
+    <div><h3 class="sub" id="tk-sp" style="margin-bottom:var(--sp-3)">Spacing, 4px base</h3><div class="bars" id="t-space"></div></div>
+    <div><h3 class="sub" style="margin-bottom:var(--sp-3)">Control heights</h3><div class="shapes" id="t-heights"></div><h3 class="sub" style="margin:var(--sp-6) 0 var(--sp-3)">Radii</h3><div class="shapes" id="t-radii"></div></div>
+  </section>
+  <section aria-labelledby="tk-ty"><h3 class="sub" id="tk-ty" style="margin-bottom:var(--sp-3)">Type, size / line / tracking set per size</h3><div class="typo" id="t-type"></div></section>
+  <section aria-labelledby="tk-mo" class="cells" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--sp-8)">
+    <div><h3 class="sub" id="tk-mo" style="margin-bottom:var(--sp-3)">Motion</h3>
+      <table><tbody id="t-motion"></tbody></table></div>
+    <div><h3 class="sub" style="margin-bottom:var(--sp-3)">Elevation: ring plus soft shadows</h3><div class="elev"><div style="box-shadow:var(--e-ring);background:var(--surface)">ring, rest</div><div style="box-shadow:var(--e-pop)">ring + 2 soft, popover</div><div style="box-shadow:var(--e-dialog)">ring + 2 soft, dialog</div></div></div>
+  </section>
+</div>
+
+<!-- =========================== COMPONENTS =========================== -->
+<div class="lab-h2" id="components"><h2>Components</h2><p>States are forced with .is-hover .is-focus .is-active so every frame is screenshot-verifiable.</p></div>
+
+<!-- 01 Button -->
+<section class="plate" id="p-button" aria-labelledby="h-button" data-name="Button">
+  <header class="plate-head"><span class="no">01</span><h3 id="h-button">Button</h3><p>h 24 / 28 / 32 / 40 / 48<br>r 6 (8 at 40+)<br>14/500, px 8 / 12 / 16<br>press scale .97, 80ms<br>Enter, Space</p></header>
+  <div class="plate-body">
+    <div class="scroll" data-label="Button states"><div class="matrix" style="--cols:6">
+      <span></span><span class="hd">rest</span><span class="hd">hover</span><span class="hd">focus-visible</span><span class="hd">active</span><span class="hd">disabled</span><span class="hd">loading</span>
+      <span class="rl">primary</span>
+        <button type="button" class="btn btn-primary">Deploy project</button><button type="button" class="btn btn-primary is-hover">Deploy project</button><button type="button" class="btn btn-primary is-focus">Deploy project</button><button type="button" class="btn btn-primary is-active">Deploy project</button><span data-tooltip="Connect a repository first"><button type="button" class="btn btn-primary" aria-disabled="true">Deploy project</button></span><button type="button" class="btn btn-primary" aria-busy="true"><span>Deploy project</span></button>
+      <span class="rl">secondary</span>
+        <button type="button" class="btn">Add member</button><button type="button" class="btn is-hover">Add member</button><button type="button" class="btn is-focus">Add member</button><button type="button" class="btn is-active">Add member</button><button type="button" class="btn" disabled>Add member</button><button type="button" class="btn" aria-busy="true"><span>Add member</span></button>
+      <span class="rl">ghost</span>
+        <button type="button" class="btn btn-ghost">Cancel</button><button type="button" class="btn btn-ghost is-hover">Cancel</button><button type="button" class="btn btn-ghost is-focus">Cancel</button><button type="button" class="btn btn-ghost is-active">Cancel</button><button type="button" class="btn btn-ghost" disabled>Cancel</button><button type="button" class="btn btn-ghost" aria-busy="true"><span>Cancel</span></button>
+      <span class="rl">destructive</span>
+        <button type="button" class="btn btn-danger">Delete project</button><button type="button" class="btn btn-danger is-hover">Delete project</button><button type="button" class="btn btn-danger is-focus">Delete project</button><button type="button" class="btn btn-danger is-active">Delete project</button><button type="button" class="btn btn-danger" disabled>Delete project</button><button type="button" class="btn btn-danger" aria-busy="true"><span>Delete project</span></button>
+    </div></div>
+    <div><p class="sub" style="margin-bottom:var(--sp-3)">Sizes, with icon and shortcut</p>
+    <div class="row">
+      <button type="button" class="btn btn-primary btn-xs">Invite</button>
+      <button type="button" class="btn btn-primary btn-sm">Invite</button>
+      <button type="button" class="btn btn-primary">Invite</button>
+      <button type="button" class="btn btn-primary btn-lg">Invite people</button>
+      <button type="button" class="btn btn-primary btn-xl">Invite people</button>
+      <button type="button" class="btn"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg>New order<kbd class="kbd">N</kbd></button>
+      <button type="button" class="btn" aria-pressed="true">Pinned</button>
+    </div></div>
+  </div>
+</section>
+
+<!-- 02 Icon button -->
+<section class="plate" id="p-iconbtn" aria-labelledby="h-iconbtn" data-name="Icon button">
+  <header class="plate-head"><span class="no">02</span><h3 id="h-iconbtn">Icon button</h3><p>28-32 visual<br>44 hit area on touch<br>aria-label = action + target<br>tooltip with shortcut</p></header>
+  <div class="plate-body"><div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(112px,1fr))">
+    <div class="cell"><button type="button" class="iconbtn" aria-label="Copy order link" data-tooltip="Copy link" data-tooltip-kbd="C"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button><span class="cap">rest, tip on hover</span></div>
+    <div class="cell"><button type="button" class="iconbtn is-hover" aria-label="Edit order"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button><span class="cap">hover</span></div>
+    <div class="cell"><button type="button" class="iconbtn is-focus" aria-label="Delete order"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg></button><span class="cap">focus-visible</span></div>
+    <div class="cell"><button type="button" class="iconbtn is-active" aria-label="More actions"><svg class="ico" aria-hidden="true"><use href="#i-more"/></svg></button><span class="cap">active</span></div>
+    <div class="cell"><button type="button" class="iconbtn" aria-label="Download invoice" disabled><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button><span class="cap">disabled</span></div>
+    <div class="cell"><button type="button" class="iconbtn" aria-label="Pin order" aria-pressed="true"><svg class="ico" aria-hidden="true"><use href="#i-box"/></svg></button><span class="cap">selected</span></div>
+  </div></div>
+</section>
+
+<!-- 03 Input -->
+<section class="plate" id="p-input" aria-labelledby="h-input" data-name="Text input">
+  <header class="plate-head"><span class="no">03</span><h3 id="h-input">Text input</h3><p>h 32 (40 large)<br>border 3:1<br>label always visible<br>error = red + icon + text<br>aria-invalid + describedby</p></header>
+  <div class="plate-body">
+    <div class="cells">
+      <div class="cell"><input class="input" aria-label="Rest" value="ORD-4821"><span class="cap">rest</span></div>
+      <div class="cell"><input class="input is-hover" aria-label="Hover" value="ORD-4821"><span class="cap">hover</span></div>
+      <div class="cell"><input class="input is-focus" aria-label="Focus" value="ORD-4821"><span class="cap">focus-visible</span></div>
+      <div class="cell"><input class="input is-active" aria-label="Active" value="ORD-4821"><span class="cap">active</span></div>
+      <div class="cell"><input class="input" aria-label="Empty" value=""><span class="cap">empty</span></div>
+      <div class="cell"><input class="input" aria-label="Disabled" value="ORD-4821" disabled><span class="cap">disabled</span></div>
+      <div class="cell"><input class="input" aria-label="Error" value="ORD-48" aria-invalid="true" aria-describedby="spec-err"><span class="cap">error</span></div>
+      <div class="cell"><div class="input-icon" style="width:100%"><span class="glyph" style="--g:var(--i-search)" aria-hidden="true"></span><input class="input" aria-label="With icon" value="Northwind"></div><span class="cap">with icon</span></div>
+      <div class="cell"><input class="input input-lg" aria-label="Large" value="Large, 40"><span class="cap">large 40</span></div>
+    </div>
+    <div class="row top" style="gap:var(--sp-8)">
+      <div class="field" style="width:280px"><label class="label" for="ex-email">Work email</label><p class="hint" id="ex-email-h">We send shipment alerts here.</p><input class="input" id="ex-email" type="email" value="mara@harbor" aria-invalid="true" aria-describedby="ex-email-h ex-email-e" inputmode="email" spellcheck="false"><p class="field-error" id="ex-email-e"><span class="sr-only">Error: </span>Enter an email address in the format name@company.com</p></div>
+      <div class="field" style="width:280px"><label class="label" for="ex-ref">Reference</label><p class="hint">Letters and numbers, up to 12.</p><input class="input" id="ex-ref" value="HF-20931"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 Textarea -->
+<section class="plate" id="p-textarea" aria-labelledby="h-textarea" data-name="Textarea">
+  <header class="plate-head"><span class="no">04</span><h3 id="h-textarea">Textarea</h3><p>min 3 rows<br>vertical resize<br>counter at 80% (polite)</p></header>
+  <div class="plate-body"><div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+    <div class="cell"><textarea class="textarea" aria-label="Rest" style="width:100%">Dock 4, ring twice.</textarea><span class="cap">rest</span></div>
+    <div class="cell"><textarea class="textarea is-hover" aria-label="Hover" style="width:100%">Dock 4, ring twice.</textarea><span class="cap">hover</span></div>
+    <div class="cell"><textarea class="textarea is-focus" aria-label="Focus" style="width:100%">Dock 4, ring twice.</textarea><span class="cap">focus-visible</span></div>
+    <div class="cell"><textarea class="textarea" aria-label="Error" aria-invalid="true" style="width:100%" aria-describedby="spec-err">Call before arrival.</textarea><span class="cap">error</span></div>
+    <div class="cell"><textarea class="textarea" aria-label="Disabled" disabled style="width:100%">Locked by dispatch.</textarea><span class="cap">disabled</span></div>
+    <div class="cell"><div style="width:100%"><textarea class="textarea" aria-label="With counter" style="width:100%" maxlength="40">Dock 4, gate code on the left post.</textarea><div class="counter">35 of 40</div></div><span class="cap">counter</span></div>
+  </div></div>
+</section>
+
+<!-- 05 Select -->
+<section class="plate" id="p-select" aria-labelledby="h-select" data-name="Select">
+  <header class="plate-head"><span class="no">05</span><h3 id="h-select">Select</h3><p>native &lt;select&gt;, styled<br>type-ahead and OS list for free<br>custom only for rich options</p></header>
+  <div class="plate-body"><div class="cells">
+    <div class="cell"><div class="select-wrap" style="width:100%"><select class="select" aria-label="Rest"><option>Dispatch lead</option><option>Finance</option></select></div><span class="cap">rest</span></div>
+    <div class="cell"><div class="select-wrap" style="width:100%"><select class="select is-hover" aria-label="Hover"><option>Dispatch lead</option></select></div><span class="cap">hover</span></div>
+    <div class="cell"><div class="select-wrap" style="width:100%"><select class="select is-focus" aria-label="Focus"><option>Dispatch lead</option></select></div><span class="cap">focus-visible</span></div>
+    <div class="cell"><div class="select-wrap" style="width:100%"><select class="select" aria-label="Disabled" disabled><option>Dispatch lead</option></select></div><span class="cap">disabled</span></div>
+    <div class="cell"><div class="select-wrap" style="width:100%"><select class="select" aria-label="Error" aria-invalid="true" aria-describedby="spec-err"><option>Choose a role</option></select></div><span class="cap">error</span></div>
+  </div></div>
+</section>
+
+<!-- 06 Combobox -->
+<section class="plate" id="p-combobox" aria-labelledby="h-combobox" data-name="Combobox">
+  <header class="plate-head"><span class="no">06</span><h3 id="h-combobox">Combobox</h3><p>role=combobox<br>aria-activedescendant<br>Down opens, Esc closes then clears, Enter accepts<br>empty row says what to do</p></header>
+  <div class="plate-body">
+    <div class="row top" style="gap:var(--sp-8)">
+      <div class="field" style="width:260px"><label class="label" for="cb-live">Carrier (live)</label><p class="hint" id="cb-live-h">Type to filter the list.</p>
+        <div class="combobox" id="cb-live-w"><input class="input" id="cb-live" role="combobox" spellcheck="false" aria-describedby="cb-live-h">
+          <ul class="listbox" role="listbox" aria-label="Carriers"><li role="option">Maersk</li><li role="option">Hapag-Lloyd</li><li role="option">MSC</li><li role="option">CMA CGM</li><li role="option">DB Schenker</li><li role="option">DHL Freight</li></ul></div></div>
+    </div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">
+      <div class="cell"><div class="pop listbox is-shown" style="position:static;width:100%" aria-hidden="true"><div class="opt">Maersk</div><div class="opt is-hover">Hapag-Lloyd</div><div class="opt is-focus" data-active="true">MSC</div><div class="opt" aria-selected="true">CMA CGM</div><div class="opt" aria-disabled="true">DHL Freight</div></div><span class="cap">option: rest, hover, active-descendant, selected, disabled</span></div>
+      <div class="cell"><div class="pop listbox is-shown" style="position:static;width:100%" aria-hidden="true"><div class="opt"><span class="opt-label"><mark>Ma</mark>ersk</span></div><div class="opt"><span class="opt-label"><mark>Ma</mark>rseille Fret</span></div></div><span class="cap">match highlight</span></div>
+      <div class="cell"><div class="pop listbox is-shown" style="position:static;width:100%" aria-hidden="true"><div class="opt-empty">No results for &ldquo;zz&rdquo;</div></div><span class="cap">empty row</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 Checkbox -->
+<section class="plate" id="p-check" aria-labelledby="h-check" data-name="Checkbox">
+  <header class="plate-head"><span class="no">07</span><h3 id="h-check">Checkbox</h3><p>16px, r 4<br>row hit 40, box hit 24<br>aria-checked=mixed<br>check draws in 120ms</p></header>
+  <div class="plate-body">
+    <div class="scroll" data-label="Checkbox states"><div class="matrix" style="--cols:6">
+      <span></span><span class="hd">rest</span><span class="hd">hover</span><span class="hd">focus-visible</span><span class="hd">active</span><span class="hd">disabled</span><span class="hd">error</span>
+      <span class="rl">unchecked</span><input type="checkbox" class="check" aria-label="Unchecked rest"><input type="checkbox" class="check is-hover" aria-label="Unchecked hover"><input type="checkbox" class="check is-focus" aria-label="Unchecked focus"><input type="checkbox" class="check is-active" aria-label="Unchecked active"><input type="checkbox" class="check" disabled aria-label="Unchecked disabled"><input type="checkbox" class="check" aria-invalid="true" aria-label="Unchecked error" aria-describedby="spec-err">
+      <span class="rl">checked</span><input type="checkbox" class="check" checked aria-label="Checked rest"><input type="checkbox" class="check is-hover" checked aria-label="Checked hover"><input type="checkbox" class="check is-focus" checked aria-label="Checked focus"><input type="checkbox" class="check is-active" checked aria-label="Checked active"><input type="checkbox" class="check" checked disabled aria-label="Checked disabled"><input type="checkbox" class="check" checked aria-invalid="true" aria-label="Checked error" aria-describedby="spec-err">
+      <span class="rl">mixed</span><input type="checkbox" class="check" aria-checked="mixed" aria-label="Mixed rest"><input type="checkbox" class="check is-hover" aria-checked="mixed" aria-label="Mixed hover"><input type="checkbox" class="check is-focus" aria-checked="mixed" aria-label="Mixed focus"><input type="checkbox" class="check is-active" aria-checked="mixed" aria-label="Mixed active"><input type="checkbox" class="check" aria-checked="mixed" disabled aria-label="Mixed disabled"><input type="checkbox" class="check" aria-checked="mixed" aria-invalid="true" aria-label="Mixed error" aria-describedby="spec-err">
+    </div></div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr))">
+      <fieldset class="group" data-check-scope><legend>Notify me about</legend>
+        <label class="check-row"><input type="checkbox" class="check" data-check-all="demo" aria-checked="mixed"><span>All updates</span></label>
+        <label class="check-row" style="padding-left:var(--sp-6)"><input type="checkbox" class="check" data-check-item="demo" checked><span>Delays</span></label>
+        <label class="check-row" style="padding-left:var(--sp-6)"><input type="checkbox" class="check" data-check-item="demo"><span>Invoices</span></label></fieldset>
+      <label class="check-row"><input type="checkbox" class="check" checked><span>Keep me signed in<small>On this device only.</small></span></label>
+    </div>
+  </div>
+</section>
+
+<!-- 08 Radio -->
+<section class="plate" id="p-radio" aria-labelledby="h-radio" data-name="Radio group">
+  <header class="plate-head"><span class="no">08</span><h3 id="h-radio">Radio group</h3><p>native radios: Tab enters on checked, arrows move and check, wrap<br>segmented for 2-4 short options</p></header>
+  <div class="plate-body">
+    <div class="scroll" data-label="Radio states"><div class="matrix" style="--cols:5">
+      <span></span><span class="hd">rest</span><span class="hd">hover</span><span class="hd">focus-visible</span><span class="hd">active</span><span class="hd">disabled</span>
+      <span class="rl">unchecked</span><input type="radio" class="radio" name="rs1" aria-label="Unchecked rest"><input type="radio" class="radio is-hover" name="rs2" aria-label="Unchecked hover"><input type="radio" class="radio is-focus" name="rs3" aria-label="Unchecked focus"><input type="radio" class="radio is-active" name="rs4" aria-label="Unchecked active"><input type="radio" class="radio" name="rs5" disabled aria-label="Unchecked disabled">
+      <span class="rl">checked</span><input type="radio" class="radio" name="rc1" checked aria-label="Checked rest"><input type="radio" class="radio is-hover" name="rc2" checked aria-label="Checked hover"><input type="radio" class="radio is-focus" name="rc3" checked aria-label="Checked focus"><input type="radio" class="radio is-active" name="rc4" checked aria-label="Checked active"><input type="radio" class="radio" name="rc5" checked disabled aria-label="Checked disabled">
+    </div></div>
+    <div class="row top" style="gap:var(--sp-12)">
+      <fieldset class="group"><legend>Shipping speed</legend>
+        <label class="check-row"><input type="radio" class="radio" name="speed" checked><span>Standard<small>5 to 7 days</small></span></label>
+        <label class="check-row"><input type="radio" class="radio" name="speed"><span>Express<small>2 days</small></span></label>
+        <label class="check-row"><input type="radio" class="radio" name="speed" disabled><span>Same day<small>Not available for this route</small></span></label></fieldset>
+      <div class="row top" style="gap:var(--sp-6)">
+        <div class="cell"><div class="segmented" role="radiogroup" aria-label="Segmented rest"><label><input type="radio" name="sg1" checked><span>Day</span></label><label><input type="radio" name="sg1"><span>Week</span></label><label><input type="radio" name="sg1"><span>Month</span></label></div><span class="cap">segmented</span></div>
+        <div class="cell"><div class="segmented" role="radiogroup" aria-label="Segmented forced"><label><input type="radio" name="sg2"><span>Day</span></label><label><input type="radio" name="sg2" class="is-hover"><span>Week</span></label><label><input type="radio" name="sg2" class="is-focus" checked><span>Month</span></label><label><input type="radio" name="sg2" disabled><span>Year</span></label></div><span class="cap">hover, focus, disabled</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 09 Switch -->
+<section class="plate" id="p-switch" aria-labelledby="h-switch" data-name="Switch">
+  <header class="plate-head"><span class="no">09</span><h3 id="h-switch">Switch</h3><p>36 x 20, thumb 16<br>role=switch, Space<br>label never changes<br>on-state shows a check<br>only for instant effects</p></header>
+  <div class="plate-body">
+    <div class="scroll" data-label="Switch states"><div class="matrix" style="--cols:5">
+      <span></span><span class="hd">rest</span><span class="hd">hover</span><span class="hd">focus-visible</span><span class="hd">active</span><span class="hd">disabled</span>
+      <span class="rl">off</span><button type="button" class="switch" role="switch" aria-checked="false" aria-label="Off rest"></button><button type="button" class="switch is-hover" role="switch" aria-checked="false" aria-label="Off hover"></button><button type="button" class="switch is-focus" role="switch" aria-checked="false" aria-label="Off focus"></button><button type="button" class="switch is-active" role="switch" aria-checked="false" aria-label="Off active"></button><button type="button" class="switch" role="switch" aria-checked="false" disabled aria-label="Off disabled"></button>
+      <span class="rl">on</span><button type="button" class="switch" role="switch" aria-checked="true" aria-label="On rest"></button><button type="button" class="switch is-hover" role="switch" aria-checked="true" aria-label="On hover"></button><button type="button" class="switch is-focus" role="switch" aria-checked="true" aria-label="On focus"></button><button type="button" class="switch is-active" role="switch" aria-checked="true" aria-label="On active"></button><button type="button" class="switch" role="switch" aria-checked="true" disabled aria-label="On disabled"></button>
+    </div></div>
+    <div class="stack" style="max-width:420px"><div class="switch-row"><span class="label" id="sw1-l">Email me when an order is delayed</span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="sw1-l" id="sw-live"></button></div>
+    <p class="cap" id="sw-out" aria-live="polite">Saved instantly. State: off.</p></div>
+  </div>
+</section>
+
+<!-- 10 Slider -->
+<section class="plate" id="p-slider" aria-labelledby="h-slider" data-name="Slider">
+  <header class="plate-head"><span class="no">10</span><h3 id="h-slider">Slider</h3><p>track 4, thumb 16, hit 44<br>arrows step, PgUp/PgDn page, Home/End<br>aria-valuenow + valuetext<br>value label on drag</p></header>
+  <div class="plate-body"><div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));padding-top:var(--sp-6)">
+    <div class="cell"><div class="slider" style="width:100%" tabindex="0" aria-label="Rest" data-value="40" data-unit="%"></div><span class="cap">rest</span></div>
+    <div class="cell"><div class="slider is-hover" style="width:100%" tabindex="0" aria-label="Hover" data-value="55" data-unit="%"></div><span class="cap">hover</span></div>
+    <div class="cell"><div class="slider is-focus" style="width:100%" tabindex="-1" aria-label="Focus" data-value="70" data-unit="%"></div><span class="cap">focus-visible</span></div>
+    <div class="cell"><div class="slider is-active" style="width:100%" tabindex="-1" aria-label="Active drag" data-value="85" data-unit="%"></div><span class="cap">active, value label</span></div>
+    <div class="cell"><div class="slider" style="width:100%" aria-disabled="true" aria-label="Disabled" data-value="30" data-unit="%"></div><span class="cap">disabled</span></div>
+    <div class="cell wide"><div class="slider-row" style="width:100%"><div class="slider" id="sl-live" tabindex="0" aria-label="Temperature limit" data-min="-30" data-max="30" data-step="1" data-page="5" data-unit=" C" data-value="-18"></div><output class="num" id="sl-out">-18 C</output></div><span class="cap">live: Tab, then arrows</span></div>
+  </div></div>
+</section>
+
+<!-- 11 Tabs -->
+<section class="plate" id="p-tabs" aria-labelledby="h-tabs" data-name="Tabs">
+  <header class="plate-head"><span class="no">11</span><h3 id="h-tabs">Tabs</h3><p>tablist / tab / tabpanel<br>Left/Right wrap, Home/End<br>indicator slides 200ms<br>one tab stop</p></header>
+  <div class="plate-body">
+    <div class="tabs" id="tabs-live">
+      <div role="tablist" aria-label="Shipment detail">
+        <button type="button" role="tab" class="tab" id="t1" aria-controls="tp1" aria-selected="true">Timeline</button>
+        <button type="button" role="tab" class="tab" id="t2" aria-controls="tp2" aria-selected="false">Documents</button>
+        <button type="button" role="tab" class="tab" id="t3" aria-controls="tp3" aria-selected="false">Customs</button>
+        <button type="button" role="tab" class="tab" id="t4" aria-controls="tp4" aria-selected="false" aria-disabled="true">Billing</button>
+      </div>
+      <div role="tabpanel" class="tabpanel" id="tp1" aria-labelledby="t1"><p>Gate-in at Rotterdam, 06:40. Vessel departs Thursday.</p></div>
+      <div role="tabpanel" class="tabpanel" id="tp2" aria-labelledby="t2" hidden><p>Bill of lading, packing list and the commercial invoice.</p></div>
+      <div role="tabpanel" class="tabpanel" id="tp3" aria-labelledby="t3" hidden><p>Declaration filed. Awaiting release from Gdansk customs.</p></div>
+      <div role="tabpanel" class="tabpanel" id="tp4" aria-labelledby="t4" hidden><p>Billing is handled by finance.</p></div>
+    </div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(112px,1fr))">
+      <div class="cell"><button type="button" class="tab" tabindex="-1">Rest</button><span class="cap">rest (60% to 100%)</span></div>
+      <div class="cell"><button type="button" class="tab is-hover" tabindex="-1">Hover</button><span class="cap">hover</span></div>
+      <div class="cell"><button type="button" class="tab is-focus" tabindex="-1">Focus</button><span class="cap">focus-visible</span></div>
+      <div class="cell"><button type="button" class="tab is-active" tabindex="-1">Active</button><span class="cap">active</span></div>
+      <div class="cell"><button type="button" class="tab" aria-selected="true" tabindex="-1" style="box-shadow:inset 0 -2px 0 var(--accent)">Selected</button><span class="cap">selected</span></div>
+      <div class="cell"><button type="button" class="tab" disabled>Disabled</button><span class="cap">disabled</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 Menu -->
+<section class="plate" id="p-menu" aria-labelledby="h-menu" data-name="Menu button">
+  <header class="plate-head"><span class="no">12</span><h3 id="h-menu">Menu button</h3><p>Enter/Space/Down opens first, Up last<br>arrows, Home/End, type-ahead<br>Esc closes and returns focus<br>opens scale .95 from the trigger</p></header>
+  <div class="plate-body">
+    <div class="row top" style="gap:var(--sp-12)">
+      <div class="menu-wrap" id="menu-live"><button type="button" class="btn" aria-haspopup="menu">Order actions<span class="glyph" style="--g:var(--i-chev)" aria-hidden="true"></span></button>
+        <div class="menu pop" role="menu" aria-label="Order actions">
+          <button type="button" role="menuitem" class="menu-item"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg>Edit order<kbd class="kbd">E</kbd></button>
+          <button type="button" role="menuitem" class="menu-item"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg>Duplicate<kbd class="kbd">D</kbd></button>
+          <button type="button" role="menuitem" class="menu-item"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg>Download invoice</button>
+          <button type="button" role="menuitem" class="menu-item" aria-disabled="true"><svg class="ico" aria-hidden="true"><use href="#i-arrow"/></svg>Reassign carrier</button>
+          <div class="menu-sep" role="separator"></div>
+          <button type="button" role="menuitem" class="menu-item is-danger"><svg class="ico" aria-hidden="true"><use href="#i-trash"/></svg>Delete order</button>
+        </div></div>
+      <div class="cells" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));flex:1 1 200px">
+        <div class="cell"><div class="menu pop is-shown" style="width:100%" aria-hidden="true">
+          <div class="menu-label">Items</div>
+          <div class="menu-item"><svg class="ico"><use href="#i-edit"/></svg>Rest</div>
+          <div class="menu-item is-hover"><svg class="ico"><use href="#i-edit"/></svg>Hover</div>
+          <div class="menu-item is-focus"><svg class="ico"><use href="#i-edit"/></svg>Focus-visible</div>
+          <div class="menu-item is-active"><svg class="ico"><use href="#i-edit"/></svg>Active</div>
+          <div class="menu-item" aria-disabled="true"><svg class="ico"><use href="#i-edit"/></svg>Disabled</div>
+          <div class="menu-sep"></div>
+          <div class="menu-item" role="menuitemcheckbox" aria-checked="true">Checked</div>
+          <div class="menu-item is-danger">Destructive</div></div><span class="cap">open menu, item states</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 Dialog -->
+<section class="plate" id="p-dialog" aria-labelledby="h-dialog" data-name="Dialog">
+  <header class="plate-head"><span class="no">13</span><h3 id="h-dialog">Dialog</h3><p>native &lt;dialog&gt; + showModal<br>r 16, pad 24<br>focus trapped, Esc, returns to trigger<br>initial focus = least destructive<br>bottom sheet under 560px</p></header>
+  <div class="plate-body">
+    <div class="row">
+      <button type="button" class="btn" data-dialog-open="dlg-info">Open dialog</button>
+      <button type="button" class="btn btn-danger" data-dialog-open="dlg-delete">Delete project&hellip;</button>
+    </div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(300px,440px))">
+      <div class="cell"><dialog open class="dialog static-dlg" aria-labelledby="sd-t" aria-describedby="sd-d">
+        <div class="dialog-head"><h4 class="dialog-title" id="sd-t">Delete project</h4></div>
+        <div class="dialog-body"><p id="sd-d">This removes 14 orders and cannot be undone. Invoices already sent stay with your customers.</p></div>
+        <div class="dialog-foot"><button type="button" class="btn btn-lg" tabindex="-1">Keep project</button><button type="button" class="btn btn-lg btn-danger" tabindex="-1">Delete project</button></div>
+      </dialog><span class="cap">surface, ring + 2 soft shadows</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 Popover -->
+<section class="plate" id="p-popover" aria-labelledby="h-popover" data-name="Popover">
+  <header class="plate-head"><span class="no">14</span><h3 id="h-popover">Popover</h3><p>non-modal dialog<br>Esc closes, focus returns<br>flips and shifts<br>scale .95 from trigger</p></header>
+  <div class="plate-body"><div class="row top" style="gap:var(--sp-12)">
+    <div><button type="button" class="btn" data-popover="pop-live" id="pop-btn">Delivery window</button>
+      <div class="popover pop" id="pop-live" role="dialog" aria-modal="false" aria-label="Delivery window"><h4 class="popover-title">Delivery window</h4><p>Carriers can arrive between these times.</p>
+        <div class="field"><label class="label" for="pw-from">From</label><div class="select-wrap"><select class="select" id="pw-from"><option>08:00</option><option>10:00</option><option>12:00</option></select></div></div>
+        <div class="row" style="margin-top:var(--sp-3)"><button type="button" class="btn btn-primary btn-sm" data-popover-close>Save window</button><button type="button" class="btn btn-sm btn-ghost" data-popover-close>Cancel</button></div></div></div>
+    <div class="popover pop is-shown" style="width:260px" aria-hidden="true"><h4 class="popover-title">Delivery window</h4><p>Carriers can arrive between these times.</p><span class="btn btn-sm">Got it</span></div>
+  </div></div>
+</section>
+
+<!-- 15 Tooltip -->
+<section class="plate" id="p-tooltip" aria-labelledby="h-tooltip" data-name="Tooltip">
+  <header class="plate-head"><span class="no">15</span><h3 id="h-tooltip">Tooltip</h3><p>700ms, then 0 within 300ms<br>opens on keyboard focus at once<br>role=tooltip + aria-describedby<br>never focusable, Esc dismisses<br>text only, one line</p></header>
+  <div class="plate-body">
+    <div class="row">
+      <button type="button" class="iconbtn" aria-label="Edit order" data-tooltip="Edit order" data-tooltip-kbd="E"><svg class="ico" aria-hidden="true"><use href="#i-edit"/></svg></button>
+      <button type="button" class="iconbtn" aria-label="Copy link" data-tooltip="Copy link"><svg class="ico" aria-hidden="true"><use href="#i-copy"/></svg></button>
+      <button type="button" class="iconbtn" aria-label="Download invoice" data-tooltip="Download invoice"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg></button>
+      <span data-tooltip="Add a carrier before you can book"><button type="button" class="btn" aria-disabled="true">Book shipment</button></span>
+      <span class="cap">hover the first, then move along: the rest open instantly</span>
+    </div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"><div class="cell"><div class="tooltip pop is-shown" style="display:inline-block" aria-hidden="true">Copy link<kbd class="kbd">C</kbd></div><span class="cap">12px, r 8, inverted</span></div></div>
+  </div>
+</section>
+
+<!-- 16 Toast -->
+<section class="plate" id="p-toast" aria-labelledby="h-toast" data-name="Toast">
+  <header class="plate-head"><span class="no">16</span><h3 id="h-toast">Toast</h3><p>role=status / alert<br>never takes focus<br>pauses on hover and focus<br>errors persist, undo included<br>max 3 on screen</p></header>
+  <div class="plate-body">
+    <div class="row">
+      <button type="button" class="btn" id="tt-info">Show info</button>
+      <button type="button" class="btn" id="tt-ok">Show success with Undo</button>
+      <button type="button" class="btn" id="tt-err">Show error</button>
+      <button type="button" class="btn btn-ghost" id="tt-many">Fire five</button>
+    </div>
+    <div class="stack"><div class="toast is-static" data-type="info"><span class="glyph" style="--g:var(--i-info)" aria-hidden="true"></span><div><div class="toast-title">Export started</div><div class="toast-msg">We will email the CSV when it is ready.</div></div><div class="toast-actions"><button type="button" class="iconbtn btn-sm" aria-label="Dismiss notification" tabindex="-1"><span class="glyph" style="--g:var(--i-x)" aria-hidden="true"></span></button></div></div>
+      <div class="toast is-static" data-type="success"><span class="glyph" style="--g:var(--i-ok)" aria-hidden="true"></span><div><div class="toast-title">2 orders marked as shipped</div></div><div class="toast-actions"><button type="button" class="btn btn-ghost btn-sm" tabindex="-1">Undo</button></div></div>
+      <div class="toast is-static" data-type="error"><span class="glyph" style="--g:var(--i-alert)" aria-hidden="true"></span><div><div class="toast-title">Sync failed</div><div class="toast-msg">Maersk did not respond. Your data is unchanged.</div></div><div class="toast-actions"><button type="button" class="btn btn-ghost btn-sm" tabindex="-1">Retry</button></div></div></div>
+  </div>
+</section>
+
+<!-- 17 Table -->
+<section class="plate" id="p-table" aria-labelledby="h-table" data-name="Table">
+  <header class="plate-head"><span class="no">17</span><h3 id="h-table">Table</h3><p>real &lt;table&gt;, scope, aria-sort<br>numbers right, tabular<br>sticky header with ring<br>row hover has no transition<br>empty, loading, error rows</p></header>
+  <div class="plate-body">
+    <div class="table-wrap scroll" data-label="Table states"><table class="table">
+      <caption class="sr-only">Row states</caption>
+      <thead><tr><th scope="col" class="col-check"><input type="checkbox" class="check" aria-checked="mixed" aria-label="Select all"></th><th scope="col" aria-sort="ascending"><button type="button" class="th-sort">Sorted ascending</button></th><th scope="col"><button type="button" class="th-sort is-hover">Sort hover</button></th><th scope="col"><button type="button" class="th-sort is-focus">Sort focus</button></th><th scope="col" class="col-num"><button type="button" class="th-sort">Amount</button></th></tr></thead>
+      <tbody>
+        <tr><td class="col-check"><input type="checkbox" class="check" aria-label="Row rest"></td><td>Row, rest</td><td>Northwind</td><td>In transit</td><td class="col-num">12,480.00</td></tr>
+        <tr class="is-hover"><td class="col-check"><input type="checkbox" class="check" aria-label="Row hover"></td><td>Row, hover</td><td>Halden &amp; Brandt</td><td>Delivered</td><td class="col-num">3,250.50</td></tr>
+        <tr aria-selected="true"><td class="col-check"><input type="checkbox" class="check" checked aria-label="Row selected"></td><td>Row, selected</td><td>Kestrel</td><td>Delayed</td><td class="col-num">8,904.00</td></tr>
+      </tbody></table></div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+      <div class="cell"><div class="table-wrap" style="width:100%;padding:var(--sp-3);display:grid;gap:var(--sp-3)" role="status" aria-label="Loading rows"><span class="skeleton skeleton-line" style="width:90%"></span><span class="skeleton skeleton-line" style="width:70%"></span><span class="skeleton skeleton-line" style="width:80%"></span></div><span class="cap">loading, after 300ms</span></div>
+      <div class="cell"><div class="table-wrap" style="width:100%"><div class="state" style="padding:var(--sp-6) var(--sp-4)"><h4 class="state-title">No orders match</h4><p>Try a shorter search or clear a filter.</p><div class="state-actions"><button type="button" class="btn btn-sm">Clear filters</button></div></div></div><span class="cap">empty</span></div>
+      <div class="cell"><div class="table-wrap" style="width:100%"><div class="state state-error" style="padding:var(--sp-6) var(--sp-4)"><h4 class="state-title">Orders did not load</h4><p>The server timed out. Nothing was lost.</p><div class="state-actions"><button type="button" class="btn btn-sm btn-primary">Try again</button></div></div></div><span class="cap">error</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 Card -->
+<section class="plate" id="p-card" aria-labelledby="h-card" data-name="Card">
+  <header class="plate-head"><span class="no">18</span><h3 id="h-card">Card</h3><p>r 12, ring, no shadow<br>pad 16-24<br>clickable = one link, ::after<br>hover lifts the border, not size<br>no card in card</p></header>
+  <div class="plate-body"><div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+    <div class="cell"><div class="card" style="width:100%"><h4 class="card-title">Static card</h4><p class="card-desc">Groups related facts. Not clickable.</p></div><span class="cap">rest</span></div>
+    <div class="cell"><div class="card card-link" style="width:100%"><h4 class="card-title"><a href="#p-card">Linked card</a></h4><p class="card-desc">Whole surface is one link.</p></div><span class="cap">link, rest</span></div>
+    <div class="cell"><div class="card card-link is-hover" style="width:100%"><h4 class="card-title"><a href="#p-card" tabindex="-1">Linked card</a></h4><p class="card-desc">Border darkens.</p></div><span class="cap">hover</span></div>
+    <div class="cell"><div class="card card-link is-focus" style="width:100%"><h4 class="card-title"><a href="#p-card" tabindex="-1">Linked card</a></h4><p class="card-desc">Ring around the card.</p></div><span class="cap">focus-visible</span></div>
+    <div class="cell"><div class="card card-link is-active" style="width:100%"><h4 class="card-title"><a href="#p-card" tabindex="-1">Linked card</a></h4><p class="card-desc">Pressed tone.</p></div><span class="cap">active</span></div>
+    <div class="cell"><div class="card card-link" aria-disabled="true" style="width:100%"><h4 class="card-title"><a href="#p-card" tabindex="-1">Linked card</a></h4><p class="card-desc">Unavailable.</p></div><span class="cap">disabled</span></div>
+  </div></div>
+</section>
+
+<!-- 19 Nav -->
+<section class="plate" id="p-nav" aria-labelledby="h-nav" data-name="Nav bar and sidebar">
+  <header class="plate-head"><span class="no">19</span><h3 id="h-nav">Nav bar and sidebar</h3><p>&lt;nav aria-label&gt;<br>aria-current=page<br>sidebar 240, item 28, r 6<br>hover is instant<br>rail shows tooltips</p></header>
+  <div class="plate-body">
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(180px,1fr));align-items:start">
+      <div class="cell"><ul class="nav" style="width:100%"><li><a class="nav-item" href="#p-nav" tabindex="-1">Rest</a></li><li><a class="nav-item is-hover" href="#p-nav" tabindex="-1">Hover</a></li><li><a class="nav-item is-focus" href="#p-nav" tabindex="-1">Focus-visible</a></li><li><a class="nav-item is-active" href="#p-nav" tabindex="-1">Active</a></li><li><a class="nav-item" href="#p-nav" aria-current="page" tabindex="-1">Current page</a></li><li><span class="nav-item" aria-disabled="true">Disabled</span></li></ul><span class="cap">sidebar item states</span></div>
+      <div class="cell wide"><nav aria-label="Example top bar" style="width:100%"><div class="navbar" style="border-radius:var(--r-lg);box-shadow:var(--e-ring)"><strong>Harbor</strong><ul class="nav"><li><a class="nav-item" href="#p-nav" aria-current="page">Orders</a></li><li><a class="nav-item" href="#p-nav">Shipments</a></li><li><a class="nav-item" href="#p-nav">Invoices</a></li></ul></div></nav><span class="cap">top bar, current has a 2px underline</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 20 Command palette -->
+<section class="plate" id="p-cmdk" aria-labelledby="h-cmdk" data-name="Command palette">
+  <header class="plate-head"><span class="no">20</span><h3 id="h-cmdk">Command palette</h3><p>Cmd/Ctrl+K<br>dialog &gt; combobox + listbox<br>640 wide, r 12, item 36<br>recent first, shortcut hints<br>200ms ease-out, no overshoot</p></header>
+  <div class="plate-body">
+    <div class="row"><button type="button" class="btn btn-primary" data-cmdk-open>Open command menu<kbd class="kbd">&#8984;K</kbd></button></div>
+    <dialog open class="cmdk preview-cmdk" aria-label="Command menu preview">
+      <div class="cmdk-head"><span class="glyph" style="--g:var(--i-search)" aria-hidden="true"></span><span class="cmdk-input" style="display:flex;align-items:center;color:var(--text-3)">Type a command or search</span></div>
+      <div class="cmdk-list"><div class="cmdk-group">Recent</div>
+        <div class="cmdk-item is-focus"><svg class="ico"><use href="#i-plus"/></svg><span>Create order</span><span class="cmdk-keys"><kbd class="kbd">N</kbd></span></div>
+        <div class="cmdk-group">Go to</div>
+        <div class="cmdk-item"><svg class="ico"><use href="#i-box"/></svg><span>Orders</span><span class="cmdk-keys"><kbd class="kbd">G</kbd><kbd class="kbd">O</kbd></span></div>
+        <div class="cmdk-item is-hover"><svg class="ico"><use href="#i-truck"/></svg><span>Shipments</span><span class="cmdk-keys"><kbd class="kbd">G</kbd><kbd class="kbd">S</kbd></span></div>
+        <div class="cmdk-item is-active"><svg class="ico"><use href="#i-gear"/></svg><span>Settings</span></div>
+        <div class="cmdk-item" aria-disabled="true"><svg class="ico"><use href="#i-file"/></svg><span>Invoices (no access)</span></div></div>
+      <div class="cmdk-foot"><span>rest, active-descendant, hover, pressed, disabled</span></div>
+    </dialog>
+  </div>
+</section>
+
+<!-- 21 Accordion -->
+<section class="plate" id="p-accordion" aria-labelledby="h-accordion" data-name="Accordion">
+  <header class="plate-head"><span class="no">21</span><h3 id="h-accordion">Accordion</h3><p>native &lt;details&gt;<br>Enter / Space<br>chevron turns, height 200ms ease-out<br>one open at a time (optional)</p></header>
+  <div class="plate-body"><div class="row top" style="gap:var(--sp-8)">
+    <div class="accordion" style="width:min(420px,100%)" id="acc-live" data-accordion-single>
+      <details class="acc-item" open><summary>What is a booking window?</summary><div class="acc-body"><p>The hours a carrier may arrive at your dock. Outside it, trucks wait or reschedule.</p></div></details>
+      <details class="acc-item"><summary>Can I change it after booking?</summary><div class="acc-body"><p>Yes, until 24 hours before pickup. After that, contact the carrier.</p></div></details>
+      <details class="acc-item"><summary>Who is charged for waiting?</summary><div class="acc-body"><p>The party that missed the window, as set in your carrier contract.</p></div></details>
+    </div>
+    <div class="accordion" style="width:min(300px,100%)"><details class="acc-item"><summary class="is-hover" style="background:var(--surface-2)">Hover</summary></details><details class="acc-item"><summary class="is-focus" style="box-shadow:inset 0 0 0 2px var(--focus)">Focus-visible</summary></details><details class="acc-item"><summary class="is-active" style="background:var(--surface-3)">Active</summary></details><details class="acc-item" aria-disabled="true"><summary>Disabled</summary></details></div>
+  </div></div>
+</section>
+
+<!-- 22 Badge / chip -->
+<section class="plate" id="p-badge" aria-labelledby="h-badge" data-name="Badge and chip">
+  <header class="plate-head"><span class="no">22</span><h3 id="h-badge">Badge and chip</h3><p>badge h 20, r 4, 12/500<br>tint + text step up<br>status = dot + text<br>chip h 24, r 6<br>remove target 24, Backspace removes</p></header>
+  <div class="plate-body">
+    <div class="row"><span class="badge">Draft</span><span class="badge badge-accent badge-dot">In transit</span><span class="badge badge-success badge-dot">Delivered</span><span class="badge badge-warning badge-dot">Delayed</span><span class="badge badge-danger badge-dot">Failed</span></div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(132px,1fr))">
+      <div class="cell"><button type="button" class="chip">Filter</button><span class="cap">rest</span></div>
+      <div class="cell"><button type="button" class="chip is-hover" tabindex="-1">Filter</button><span class="cap">hover</span></div>
+      <div class="cell"><button type="button" class="chip is-focus" tabindex="-1">Filter</button><span class="cap">focus-visible</span></div>
+      <div class="cell"><button type="button" class="chip is-active" tabindex="-1">Filter</button><span class="cap">active</span></div>
+      <div class="cell"><button type="button" class="chip" aria-pressed="true">Filter</button><span class="cap">selected</span></div>
+      <div class="cell"><button type="button" class="chip" disabled>Filter</button><span class="cap">disabled</span></div>
+    </div>
+    <div class="chip-set" id="chips-live" aria-label="Removable chips"><span class="chip">Carrier: Maersk<button type="button" class="chip-x" aria-label="Remove Carrier: Maersk"></button></span><span class="chip">Port: Rotterdam<button type="button" class="chip-x" aria-label="Remove Port: Rotterdam"></button></span><span class="chip">Reefer<button type="button" class="chip-x" aria-label="Remove Reefer"></button></span></div>
+  </div>
+</section>
+
+<!-- 23 Avatar + skeleton -->
+<section class="plate" id="p-avatar" aria-labelledby="h-avatar" data-name="Avatar and skeleton">
+  <header class="plate-head"><span class="no">23</span><h3 id="h-avatar">Avatar and skeleton</h3><p>avatar 24 / 32 / 40, circle<br>image fades in 150ms<br>group overlaps with a 2px ring<br>skeleton = final geometry,<br>appears after 300ms, pulse<br>static under reduced motion</p></header>
+  <div class="plate-body">
+    <div class="row"><span class="avatar avatar-sm" aria-hidden="true">AB</span><span class="avatar" data-tone="1" aria-hidden="true">MK</span><span class="avatar avatar-lg" data-tone="2" aria-hidden="true">JO</span><span class="avatar" data-tone="3" aria-hidden="true">TV</span>
+      <span class="avatar avatar-lg" aria-hidden="true"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23b6c9c4'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23fbfaf7'/%3E%3Cpath d='M6 40c2-9 9-12 14-12s12 3 14 12z' fill='%23fbfaf7'/%3E%3C/svg%3E"></span>
+      <span class="avatar-group" role="img" aria-label="Four reviewers"><span class="avatar" data-tone="1">MK</span><span class="avatar" data-tone="2">JO</span><span class="avatar" data-tone="3">TV</span><span class="avatar">+3</span></span></div>
+    <div class="card" style="max-width:360px" role="status" aria-label="Loading shipment card"><div class="row" style="flex-wrap:nowrap;gap:var(--sp-3)"><span class="skeleton skeleton-circle" style="width:var(--h-lg);height:var(--h-lg)"></span><div style="flex:1;display:grid;gap:var(--sp-2)"><span class="skeleton skeleton-line" style="width:60%"></span><span class="skeleton skeleton-line" style="width:40%"></span></div></div><div style="display:grid;gap:var(--sp-2);margin-top:var(--sp-4)"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line" style="width:85%"></span></div></div>
+  </div>
+</section>
+
+<!-- 24 Empty / error / form states -->
+<section class="plate" id="p-states" aria-labelledby="h-states" data-name="States">
+  <header class="plate-head"><span class="no">24</span><h3 id="h-states">Empty, error and form states</h3><p>empty: title, one line why, one action<br>error: what happened, how to fix<br>summary at top links to fields<br>same words inline and in the summary<br>input kept, no &ldquo;please&rdquo;</p></header>
+  <div class="plate-body">
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+      <div class="cell"><div class="card" style="width:100%;padding:0"><div class="state"><h4 class="state-title">No invoices yet</h4><p>Invoices appear after an order is delivered and approved.</p><div class="state-actions"><button type="button" class="btn btn-primary">Review delivered orders</button><a class="link" href="#p-states">How invoicing works</a></div></div></div><span class="cap">empty</span></div>
+      <div class="cell"><div class="card" style="width:100%;padding:0"><div class="state state-error"><h4 class="state-title">We could not save your changes</h4><p>The connection dropped. Your edits are still here: check your network and save again.</p><div class="state-actions"><button type="button" class="btn btn-primary">Save again</button></div></div></div><span class="cap">error</span></div>
+    </div>
+    <div class="cells" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--sp-8)">
+      <div class="cell"><form class="form" style="width:100%" novalidate onsubmit="return false">
+        <div class="errsum" role="group" aria-labelledby="es-t"><h4 class="errsum-title" id="es-t">There is a problem</h4><ul><li><a href="#sf-name">Enter your full name</a></li><li><a href="#sf-email">Enter an email address in the format name@company.com</a></li></ul></div>
+        <div class="field"><label class="label" for="sf-name">Full name</label><input class="input" id="sf-name" aria-invalid="true" aria-describedby="sf-name-e"><p class="field-error" id="sf-name-e"><span class="sr-only">Error: </span>Enter your full name</p></div>
+        <div class="field"><label class="label" for="sf-email">Work email</label><input class="input" id="sf-email" value="mara@harbor" aria-invalid="true" aria-describedby="sf-email-e"><p class="field-error" id="sf-email-e"><span class="sr-only">Error: </span>Enter an email address in the format name@company.com</p></div>
+      </form><span class="cap">error summary + inline, value kept</span></div>
+      <div class="cell"><div class="stack" style="width:100%"><div class="toast is-static" data-type="success"><span class="glyph" style="--g:var(--i-ok)" aria-hidden="true"></span><div><div class="toast-title">Profile saved</div><div class="toast-msg">Teammates see the change now.</div></div><div class="toast-actions"><button type="button" class="btn btn-ghost btn-sm" tabindex="-1">Undo</button></div></div></div><span class="cap">success: confirm in place, undo over confirm dialogs</span></div>
+    </div>
+  </div>
+</section>
+
+<p class="lab-foot">Rules enforced in this sheet: states side by side, hover only under (hover:hover), 4px spacing scale, radii 4/6/8/12/16/full, every text pair at or above 4.5:1, field borders at or above 3:1, no gradient, blur or glow. Contrast values above are computed live, not typed in.</p>
+</main>
+</div>
+
+<!-- dialogs used by the app and the plates -->
+<dialog class="dialog" id="dlg-info" aria-labelledby="di-t" aria-describedby="di-d">
+  <div class="dialog-head"><h2 class="dialog-title" id="di-t">Invite a teammate</h2></div>
+  <div class="dialog-body"><p id="di-d">They get an email with a link that works for seven days.</p>
+    <div class="field"><label class="label" for="di-email">Email address</label><input class="input" id="di-email" type="email" inputmode="email" spellcheck="false" autocomplete="off"></div></div>
+  <div class="dialog-foot"><button type="button" class="btn btn-lg" data-dialog-close>Cancel</button><button type="button" class="btn btn-lg btn-primary" data-dialog-close="sent" id="di-send">Send invite</button></div>
+</dialog>
+<dialog class="dialog" id="dlg-delete" aria-labelledby="dd-t" aria-describedby="dd-d">
+  <div class="dialog-head"><h2 class="dialog-title" id="dd-t">Delete 2 orders</h2></div>
+  <div class="dialog-body"><p id="dd-d">The orders and their documents are removed from Harbor. Carriers already notified keep their copy.</p></div>
+  <div class="dialog-foot"><button type="button" class="btn btn-lg" data-dialog-close autofocus>Keep orders</button><button type="button" class="btn btn-lg btn-danger" data-dialog-close="delete" id="dd-go">Delete orders</button></div>
+</dialog>
+
+<script src="../templates/ui-kit.js"></script>
+<script>
+(function(){
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+
+/* theme toggle */
+const seg=$('#theme-seg');
+const cur=document.documentElement.dataset.theme||'system';
+$(`input[value="${cur}"]`,seg).checked=true;
+seg.addEventListener('change',e=>{const v=e.target.value;UI.theme.set(v);try{localStorage.setItem('ui-lab-theme',v)}catch(_){};render()});
+
+/* style presets (ui-styles.css): same components, different radii, density, borders, type, motion */
+const sseg=$('#style-seg');
+$(`input[value="${document.documentElement.dataset.style||'precision'}"]`,sseg).checked=true;
+sseg.addEventListener('change',e=>{const v=e.target.value;if(v==='precision')delete document.documentElement.dataset.style;else document.documentElement.dataset.style=v;try{localStorage.setItem('ui-lab-style',v)}catch(_){};
+  Object.values(probes).forEach(p=>{if(v==='precision')delete p.dataset.style;else p.dataset.style=v});render()});
+
+/* forced-state specimens are for looking, not tabbing */
+$$('.is-hover,.is-focus,.is-active').forEach(el=>{if(el.matches('button,a,input,select,textarea,[tabindex],summary'))el.tabIndex=-1;});
+$$('.slider.is-focus,.slider.is-active,.slider.is-hover').forEach(el=>el.tabIndex=-1);
+$$('[aria-hidden=true] .menu-item,.is-shown .menu-item').forEach(el=>{el.removeAttribute('tabindex')});
+
+/* plates index */
+const idx=$('#index-b');
+$$('.plate').forEach(p=>{const li=document.createElement('li');const a=document.createElement('a');a.className='nav-item';a.href='#'+p.id;a.innerHTML=`<span class="no">${$('.no',p).textContent}</span><span>${p.dataset.name}</span>`;li.appendChild(a);idx.appendChild(li)});
+const links=$$('.lab-index .nav-item');
+const spy=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.removeAttribute('aria-current'));const l=links.find(x=>x.getAttribute('href')==='#'+e.target.id);if(l)l.setAttribute('aria-current','true')}})},{rootMargin:'-20% 0px -70% 0px'});
+$$('.plate,#context,#tokens').forEach(s=>spy.observe(s));
+$$('.lab-index .nav-item').forEach(a=>a.addEventListener('click',()=>{}));
+
+/* scroll regions that actually overflow become keyboard-reachable */
+function regions(){$$('[data-label]').forEach(s=>{const o=s.scrollWidth>s.clientWidth+1;if(o){s.tabIndex=0;s.setAttribute('role','region');s.setAttribute('aria-label',s.dataset.label||'Scrollable content')}else{s.removeAttribute('tabindex');s.removeAttribute('role');s.removeAttribute('aria-label')}})}
+
+/* ---------- tokens from computed styles ---------- */
+const cv=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+function rgb(css){cv.clearRect(0,0,1,1);cv.fillStyle='#000';cv.fillStyle=css;cv.fillRect(0,0,1,1);const d=cv.getImageData(0,0,1,1).data;return[d[0],d[1],d[2]]}
+const hex=c=>'#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');
+const lum=c=>{const f=v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4};return .2126*f(c[0])+.7152*f(c[1])+.0722*f(c[2])};
+const ratio=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const probes={};
+['light','dark'].forEach(t=>{const p=document.createElement('div');p.dataset.theme=t;if(document.documentElement.dataset.style)p.dataset.style=document.documentElement.dataset.style;p.style.cssText='position:absolute;visibility:hidden;pointer-events:none';p.innerHTML='<i></i>';document.body.appendChild(p);probes[t]=p});
+function val(t,v){const i=probes[t].firstChild;i.style.color='';i.style.color=`var(${v})`;return rgb(getComputedStyle(i).color)}
+const roles=[['--ground','ground','page'],['--surface','surface','cards, sidebar'],['--surface-2','surface-2','row and item hover'],['--surface-3','surface-3','pressed, selected item'],['--raised','raised','popover, dialog, field fill'],['--ink','ink','text, derived greys'],['--text-2','text-2','secondary text'],['--text-3','text-3','muted text, placeholder'],['--control-line','control-line','field and control borders'],['--line-strong','line-strong','button ring'],['--line','line','dividers (decoration only)'],['--accent','accent','the one brand colour'],['--on-accent','on-accent','text on accent'],['--accent-tint','accent-tint','badge, selected chip'],['--danger','danger','errors, destructive'],['--success','success','success status'],['--warning','warning','warning status']];
+const pairs=[['--ink','--ground','Text on ground',4.5],['--ink','--surface','Text on surface',4.5],['--ink','--surface-3','Text on pressed surface',4.5],['--ink','--raised','Text on popover, dialog',4.5],['--text-2','--ground','Secondary text on ground',4.5],['--text-2','--surface','Secondary text on surface',4.5],['--text-3','--ground','Muted text, placeholder on ground',4.5],['--text-3','--surface','Muted text on surface',4.5],['--text-3','--surface-2','Muted text on row hover',4.5],['--text-3','--raised','Muted text and placeholder on field',4.5],['--on-accent','--accent','Primary button label',4.5],['--on-accent','--accent-hover','Primary button label, hover',4.5],['--on-accent','--accent-active','Primary button label, active',4.5],['--accent','--ground','Link text on ground',4.5],['--accent','--accent-tint','Accent badge, selected chip',4.5],['--accent','--accent-row','Accent text on selected row',4.5],['--ink','--accent-row','Text on selected row',4.5],['--on-danger','--danger','Destructive button label',4.5],['--danger','--ground','Error text on ground',4.5],['--danger','--danger-tint','Danger badge, error summary',4.5],['--danger','--raised','Error text in dialog',4.5],['--success','--ground','Success text on ground',4.5],['--success','--success-tint','Success badge',4.5],['--warning','--ground','Warning text on ground',4.5],['--warning','--warning-tint','Warning badge',4.5],['--ground','--ink','Tooltip text on tooltip',4.5],['--control-line','--ground','Field border on ground',3],['--control-line','--surface','Field border on surface',3],['--control-line','--surface-2','Field border on hover surface',3],['--control-line','--raised','Field border on raised field fill',3],['--focus','--ground','Focus ring on ground',3],['--focus','--surface','Focus ring on surface',3],['--accent','--ground','Checked box, slider fill on ground',3],['--danger','--ground','Error border on ground',3]];
+function render(){
+  const tb=$('#t-colour tbody');tb.innerHTML='';
+  roles.forEach(([v,n,use])=>{const l=val('light',v),d=val('dark',v);const tr=document.createElement('tr');
+    tr.innerHTML=`<td class="m">${v}</td><td><span class="sw"><i style="background:${hex(l)}"></i>${hex(l)}</span></td><td><span class="sw"><i style="background:${hex(d)}"></i>${hex(d)}</span></td><td>${use}</td>`;tb.appendChild(tr)});
+  const cb=$('#t-contrast tbody');cb.innerHTML='';let bad=0;
+  pairs.forEach(([f,b,label,min])=>{const r=['light','dark'].map(t=>ratio(val(t,f),val(t,b)));
+    const cell=x=>{const ok=x>=min;if(!ok)bad++;return`<td><span class="pf ${ok?'ok':'bad'}">${x.toFixed(2)} ${ok?'pass':'FAIL'}</span></td>`};
+    const tr=document.createElement('tr');tr.innerHTML=`<td>${label}</td><td class="m">${min}:1</td>${cell(r[0])}${cell(r[1])}`;cb.appendChild(tr)});
+  $('#con-sum').textContent=`${pairs.length*2} pairs, ${bad} failing`;
+  regions();
+}
+const sp=[2,4,6,8,12,16,20,24,32,48,64,96];$('#t-space').innerHTML=sp.map(v=>`<div><span>${v}px</span><i style="width:${v*3}px"></i></div>`).join('');
+$('#t-heights').innerHTML=[24,28,32,40,48].map(v=>`<figure><i style="width:${v}px;height:${v}px;border-radius:var(--r-sm)"></i><span class="cap">${v}</span></figure>`).join('');
+$('#t-radii').innerHTML=[4,6,8,12,16,9999].map(v=>`<figure><i style="width:48px;height:48px;border-radius:${v}px"></i><span class="cap">${v===9999?'full':v}</span></figure>`).join('');
+$('#t-type').innerHTML=[['xs','12 / 16 / +0.012em'],['sm','13 / 20 / +0.004em'],['md','14 / 20 / 0'],['lg','16 / 24 / -0.006em'],['xl','20 / 28 / -0.014em'],['2xl','24 / 32 / -0.02em'],['3xl','32 / 40 / -0.028em']].map(([k,m])=>`<div><span class="cap">${k} &middot; ${m}</span><span class="t-${k}" style="${['xl','2xl','3xl'].includes(k)?'':'font-weight:500'}">Gate-in confirmed at Rotterdam, 06:40</span></div>`).join('');
+$('#t-motion').innerHTML=[['instant','0ms','sidebar rows, menu items, table rows'],['press','80ms','button :active scale .97'],['hover','120ms','colour, ring, background; ease-out'],['enter','160-200ms','popover, dialog, toast: scale .95 + fade, ease-out'],['exit','80-160ms','faster than enter, ease-in'],['max','240ms','nothing above 300ms']].map(r=>`<tr><td class="m">${r[0]}</td><td class="m">${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+render();addEventListener('resize',regions);
+
+/* ---------- app wiring ---------- */
+const orders=$('#orders'),bulk=$('#bulk');
+orders.addEventListener('ui:change',e=>{
+  if(!e.detail.selected)return;const n=e.detail.selected.length;
+  bulk.hidden=n===0;$('#bulk-count').textContent=`${n} selected`;$('#dd-t').textContent=`Delete ${n||2} order${(n||2)>1?'s':''}`;$('#dd-go').textContent=`Delete order${(n||2)>1?'s':''}`;
+});
+$('#bulk-ship').addEventListener('click',()=>{const n=$$('tbody tr[aria-selected=true]',orders).length;UI.toast({type:'success',title:`${n} order${n>1?'s':''} marked as shipped`,action:{label:'Undo',onClick:()=>UI.announce('Undone')}})});
+$('#dlg-delete').addEventListener('close',e=>{if(e.target.returnValue==='delete'){const rows=$$('tbody tr[aria-selected=true]',orders);const n=rows.length||2;rows.forEach(r=>r.remove());bulk.hidden=true;UI.toast({type:'success',title:`${n} order${n>1?'s':''} deleted`,action:{label:'Undo'}})}});
+$('#dlg-info').addEventListener('close',e=>{if(e.target.returnValue==='sent')UI.toast({type:'success',title:'Invite sent',message:$('#di-email').value||'to your teammate'})});
+$('#btn-export').addEventListener('click',()=>UI.toast({title:'Export started',message:'We will email the CSV when it is ready.'}));
+$('#btn-new').addEventListener('click',()=>UI.dialog('dlg-info').open($('#btn-new')));
+$('#btn-sync').addEventListener('click',e=>{const b=e.currentTarget;UI.busy(b,true);setTimeout(()=>{UI.busy(b,false);UI.toast({type:'error',title:'Sync failed',message:'Maersk did not respond. Your data is unchanged.',action:{label:'Retry'}})},1400)});
+$('#retry-feed').addEventListener('click',e=>{const b=e.currentTarget;UI.busy(b,true);setTimeout(()=>UI.busy(b,false),1200)});
+$('#order-search').addEventListener('input',e=>{const q=e.target.value.toLowerCase();$$('tbody tr',orders).forEach(r=>r.hidden=q&&!r.textContent.toLowerCase().includes(q))});
+$$('#app-nav .nav-item,#app-settings .nav-item').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const nav=a.closest('.nav');$$('.nav-item',nav).forEach(x=>x.removeAttribute('aria-current'));a.setAttribute('aria-current','page')}));
+$('#bio-count').parentElement.querySelector('textarea').addEventListener('input',e=>{const n=e.target.value.length;$('#bio-count').textContent=`${n} of 160`});
+$('#vol').addEventListener('ui:input',e=>{$('#vol-out').textContent=e.detail.value+'%'});
+$('#sl-live').addEventListener('ui:input',e=>{$('#sl-out').textContent=e.detail.value+' C'});
+$('#sw-live').addEventListener('ui:change',e=>{$('#sw-out').textContent='Saved instantly. State: '+(e.detail.checked?'on':'off')+'.'});
+$('#profile-form').addEventListener('ui:submit',()=>{const b=$('#save-btn');UI.busy(b,true);setTimeout(()=>{UI.busy(b,false);UI.toast({type:'success',title:'Profile saved',message:'Teammates see the change now.',action:{label:'Undo'}})},900)});
+$('#tt-info').addEventListener('click',()=>UI.toast({title:'Export started',message:'We will email the CSV when it is ready.'}));
+$('#tt-ok').addEventListener('click',()=>UI.toast({type:'success',title:'2 orders marked as shipped',action:{label:'Undo'}}));
+$('#tt-err').addEventListener('click',()=>UI.toast({type:'error',title:'Sync failed',message:'Maersk did not respond. Your data is unchanged.',action:{label:'Retry'}}));
+$('#tt-many').addEventListener('click',()=>{for(let i=1;i<=5;i++)UI.toast({title:`Notification ${i} of 5`,duration:6000})});
+
+/* command palette items */
+const go=id=>()=>{const a=$(`#${id}`);a&&a.scrollIntoView({behavior:'smooth'})};
+UI.cmdk.register([
+  {id:'new',label:'Create order',group:'Actions',icon:'i-plus',hint:'N',run:()=>UI.dialog('dlg-info').open()},
+  {id:'export',label:'Export orders as CSV',group:'Actions',icon:'i-download',run:()=>$('#btn-export').click()},
+  {id:'sync',label:'Sync carriers',group:'Actions',icon:'i-arrow',run:()=>$('#btn-sync').click()},
+  {id:'toast',label:'Show a notification',group:'Actions',icon:'i-help',run:()=>UI.toast({title:'Hello from the palette'})},
+  {id:'orders',label:'Go to Orders',group:'Go to',icon:'i-box',hint:'G O',run:go('app-orders')},
+  {id:'settings',label:'Go to Settings',group:'Go to',icon:'i-gear',hint:'G S',run:go('app-settings')},
+  {id:'tokens',label:'Go to Tokens',group:'Go to',icon:'i-file',run:go('tokens')},
+  {id:'theme',label:'Toggle dark mode',group:'Preferences',icon:'i-moon',run:()=>{UI.theme.toggle();$(`input[value="${UI.theme.get()}"]`,seg).checked=true;render()}}
+]);
+UI.init();
+})();
+</script>
+</body>
+</html>

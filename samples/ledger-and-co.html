@@ -1,174 +1,857 @@
 <!DOCTYPE html>
+<!-- PROCESS NOTES (ledger-and-co, round 3: rebuilt 5 Dec 2026 with Ady's Design Skill v2 = strategy brief + motion layer + audit gate; brief in docs/briefs/ledger-and-co.md, approved, executed not re-litigated)
+STRATEGY (from the brief): studio owner dreading month-end books a first call. Dial 3 (calm, exact), no gates, one living object. One action "Open a book" in nav, hero, entries end, close.
+WHY ROUND 3: the owner's note was that Meridian has a living background in every section and Ledger did not. Round 2 had one wavy engraving behind the hero only, hidden behind paper after that, plus a second WebGL canvas for the seal.
+P1 RESEARCH (round 2, kept; headless Chrome 1440x900 + 390, hero + 4 scroll frames each, all frames viewed). Rated /40 with the rubric: Walton Family Foundation 33 | Mercury 30 | Stripe 29 | Pictet 28 | hole.money 28 (low conf.) | Pennylane 25 | Ramp 25 | Coutts 24 (low conf., stylesheet did not apply headless). Lombard Odier (403) and Rothschild (Cloudflare) blocked. Not re-researched in round 3: no new site was opened.
+P1b TEARDOWN (round 2 measurements, own sampler + probe-motion.mjs; reproduced as the comments next to each component): Walton h1 and index rows, Walton collage parallax, Pictet key facts, Coutts footer. Mercury hero pin and Stripe h1 returned nothing and are NOT claimed.
+  New in round 3 (no site teardown behind them, so no measurement is claimed): the guilloche rosette is derived geometry (below), the loose-leaf receipt slips are drawn from a paper receipt, the verification numbers come from audit.mjs / capture.mjs / probe-motion.mjs runs recorded in the report.
+P3 CONCEPT (one sentence): Ledger & Co's exactness, shown as an engraved banknote field that settles into ruled ledger paper, so the visitor feels their money is held with care and opens a book.
+  LIVING OBJECT: one fixed full-viewport WebGL canvas (own GLSL, below) behind every cream section. Banknote rosettes (families of rotated rose curves, solved per pixel, no loops) breathe over a ground of ruled lines that undulate like lathe-work and relax toward straight ledger rules as you leave the hero (never fully: 18% stays alive). A faint rosette ring frames the drawn ledger plate. In the green close a brass seal is built from two counter-rotating canvas-2D rosettes (moire as the breathing) and the footer carries a third. Everything is the same two inks, brass and green, hairlines only.
+P4 STORYBOARD: no loader (removed 5 Dec: it only delayed the page) > hero (rosettes breathe, figure counts up in fixed digit cells) > Loose leaves (pinned: four receipt slips fly into line while three disagreeing totals converge, spread counts to 0.00) > Entries (pinned: the table sums itself) > ticker > the close (plate) > green close with seal > footer.
+P5 BUILD: only this file; motion.css / motion.js / shaders.js by relative path, GSAP 3.12.5 + Lenis 1.1.14 pinned CDN. The engraving runner is this page's own (motion.js shader helper cannot pause a fixed canvas or take vec4 uniforms: listed as skill gaps in the report). No cursor effects, tilt, magnets, glow, glass, emoji.
+  Layout stability: every moving number is built from fixed-width digit cells (Instrument Serif digit cell .46em, measured), the hero figure size is a pure ratio of its container width (container query units), fonts have size-adjusted fallbacks (Instrument Serif vs Times New Roman 82.5%, Inter Tight vs Arial 98.7%, both measured with canvas measureText on a 160-character pangram).
+P6 VERIFY: see the report that came with this file (audit verdicts, capture frames read, probe-motion on hero and a scrubbed scene). Not verified: real GPU timing, retina hairline sharpness, Safari/Firefox, real touch scrolling, slow real networks. -->
+
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ledger &amp; Co · demo (fictional brand)</title>
+<meta name="description" content="Ledger & Co is a fictional brand: private bookkeeping for small studios. A design demo made with Ady's Design Skill.">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../skill/adys-design-skill/templates/motion.css">
 <style>
-/* Design: LEDGER. World = bookkeeping. Details: ruled lines that draw across, tabular figures that count, a running balance, double-underline totals. Editorial serif, one brass accent. */
-:root{--cream:#F3EFE4;--green:#10392C;--brass:#B8892B;--line:#10392C;--mute:#5F7168;--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);
---serif:"Instrument Serif",Georgia,serif;--sans:"Inter Tight",system-ui,sans-serif}
+/* size-adjusted fallbacks: the swap moves the text by less than a pixel instead of reflowing the page */
+@font-face{font-family:"IS Fb";src:local("Times New Roman"),local("Times");size-adjust:82.5%}
+@font-face{font-family:"IS Fb";font-style:italic;src:local("Times New Roman Italic"),local("Times-Italic");size-adjust:82.5%}
+@font-face{font-family:"IT Fb";src:local("Arial"),local("Helvetica");size-adjust:98.7%}
+@font-face{font-family:"IT Fb";font-weight:500 600;src:local("Arial Bold"),local("Helvetica Bold");size-adjust:98.7%}
+/* =====================================================================
+   LEDGER & CO. World = a bookkeeper's desk and a banknote engraver's bench. ONE visual language everywhere:
+   hairline rules that draw across, folio numbers, tick marks, a ledger stamp, a double underline under every total,
+   a double margin rule down the left of the paper, and an engraving (rosettes + lathe-work ruling) that is alive behind every cream section.
+   Palette: cream paper, deep green ink, one brass accent. Instrument Serif for figures and headlines, tabular Inter Tight for numerals.
+   Radius logic: none (0) except the chip (64px) and the round pill CTA. Easing family: expo-out for entrances, (.86,0,.07,1) for big moves, (.4,0,.2,1) for colour.
+   ===================================================================== */
+:root{--cream:#F3EFE4;--paper:#FBF8EF;--green:#10392C;--deep:#0B2C21;--brass:#B8892B;--brass-lt:#E1BB6A;--brass-big:#946A18;--brass-ink:#7A5714;--mute:#455A50;--lite:#B4C6BC;
+--hair:color-mix(in srgb,var(--green) 26%,transparent);--line:var(--green);--ring:var(--brass-ink);
+--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--tone:cubic-bezier(.4,0,.2,1);
+--serif:"Instrument Serif","IS Fb",Georgia,serif;--sans:"Inter Tight","IT Fb",system-ui,sans-serif;--pad:clamp(20px,5vw,72px);--nav:62px}
 *{box-sizing:border-box;margin:0}
-body{background:var(--cream);color:var(--green);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-a{color:inherit}:focus-visible{outline:2px solid var(--brass);outline-offset:4px}
-.skip{position:absolute;left:-999px;top:8px;background:var(--green);color:var(--cream);padding:8px 12px;z-index:99}.skip:focus{left:8px}
-.wrap{padding:0 clamp(20px,5vw,72px)}
-/* ruled lines draw in */
-.ln{display:block;height:1px;background:var(--line);transform:scaleX(0);transform-origin:left;transition:transform 1.4s var(--io);transition-delay:var(--dl,0s)}
-.in .ln,.ln.in{transform:none}
-.dbl{display:block;height:5px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);transform:scaleX(0);transform-origin:left;transition:transform 1.2s var(--io) .5s}
-.in .dbl,.dbl.in{transform:none}
-/* nav */
-.nav{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0 14px;font-size:13px;font-weight:500}
-.nav b{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.01em}
-.nav a{text-decoration:none}.nav a:hover{text-decoration:underline;text-underline-offset:5px}
-/* hero */
-.hero{min-height:88vh;display:grid;align-content:space-between;padding-bottom:5vh}
-.cf{display:flex;justify-content:space-between;gap:20px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);padding:14px 0}
-.fig{font-family:var(--serif);font-size:clamp(3.6rem,17.5vw,19rem);line-height:.85;letter-spacing:-.04em;white-space:nowrap}
-.fig sup{font-size:.34em;vertical-align:top;position:relative;top:.12em;margin-right:.06em;color:var(--brass)}
-.m{display:block;overflow:hidden;padding-bottom:.1em}.m>*{display:block;transform:translateY(120%);transition:transform 1.3s var(--ease);transition-delay:var(--dl,0s)}
-.in .m>*,.m.in>*{transform:none}
-.lede{display:grid;grid-template-columns:1fr;gap:18px;max-width:46ch;font-size:clamp(1rem,1.5vw,1.2rem);line-height:1.5;margin-top:4vh}
-.lede em{font-family:var(--serif);font-size:1.25em}
-/* ledger table */
-.sec{padding-top:14vh;padding-bottom:4vh}
-.sec h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,6vw,5.4rem);line-height:.95;letter-spacing:-.03em;max-width:14ch;margin-bottom:6vh}
-.row{display:grid;grid-template-columns:3.2rem 1fr auto;gap:12px 20px;align-items:baseline;padding:20px 0 18px;position:relative}
-.row .ln{position:absolute;left:0;right:0;top:0}
-.row .n{font-size:12px;color:var(--mute)}
-.row h3{font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,3vw,2.4rem);letter-spacing:-.02em;line-height:1}
-.row p{grid-column:2;font-size:14px;line-height:1.55;color:var(--mute);max-width:44ch;opacity:0;transform:translateY(8px);transition:opacity 1s var(--ease) .5s,transform 1s var(--ease) .5s}
-.row.in p{opacity:1;transform:none}
-.row .amt{grid-row:1;grid-column:3;font-family:var(--serif);font-size:clamp(1.5rem,3vw,2.4rem);text-align:right;min-width:5.5ch}
-.total{display:grid;grid-template-columns:3.2rem 1fr auto;gap:20px;padding:22px 0 10px;align-items:baseline}
-.total span:nth-child(2){font-size:12px;letter-spacing:.12em;text-transform:uppercase}
-.total .amt{font-family:var(--serif);font-size:clamp(2rem,5vw,4rem);text-align:right}
-/* closing */
-.end{background:var(--green);color:var(--cream);margin-top:12vh;padding:14vh 0 8vh;--line:var(--cream)}
-.end h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.6rem,10vw,9.5rem);line-height:.88;letter-spacing:-.04em}
-.end h2 em{color:#E1BB6A}
-.btn{display:inline-flex;align-items:center;gap:16px;margin-top:6vh;background:var(--brass);color:var(--green);padding:18px 28px;text-decoration:none;font-weight:600;font-size:15px;transition:background .3s,gap .5s var(--ease)}
-.btn:hover{background:#D3A545;gap:26px}
-.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:12vh;font-size:12px;color:#A9BDB3;padding-top:14px;position:relative}
-.foot .ln{position:absolute;left:0;right:0;top:0;opacity:.5}
-@media(max-width:620px){.row{grid-template-columns:2.2rem 1fr auto}.cf span:last-child{display:none}}
-@media(prefers-reduced-motion:reduce){.ln,.dbl,.m>*,.row p{transition:none;transform:none;opacity:1}}
-/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, grain, cursor label, tilt, parallax frames, spec chips) ---- */
-body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
-/* PILL (torn down from Delta Cafés a.cta): bg pill + separate round tile; bg width .325s (.86,0,.07,1); arrow swap via ghost arrow parked left; 20px hit area; scale .25s on press */
-.pill{position:relative;display:inline-flex;align-items:stretch;height:52px;text-decoration:none;font-weight:600;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;transition:scale .25s cubic-bezier(.55,.085,.68,.53)}
+html{background:var(--cream);scrollbar-gutter:stable}
+html.m-loading{overflow:hidden}
+body{background:transparent;color:var(--green);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;overflow-x:hidden}
+/* no WebGL: the engraving falls back to the plain ruled paper the shader relaxes into */
+html.no-gl{background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,color-mix(in srgb,#10392C 12%,transparent) 31px,color-mix(in srgb,#10392C 12%,transparent) 32px);background-attachment:local}
+a{color:inherit}ul,ol{list-style:none;padding:0}
+/* focus ring: one colour per panel so it keeps >=3:1 on every ground (cream/paper: brass-ink, green panels: brass-lt) */
+:focus-visible{outline:2px solid var(--ring);outline-offset:4px}
+.end,.foot{--ring:var(--brass-lt)}
+.skip{position:absolute;left:-999px;top:8px;background:var(--green);color:var(--cream);padding:12px;min-height:44px;z-index:99}.skip:focus{left:8px}
+.wrap{padding:0 var(--pad)}
+.lab{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);font-weight:500}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* --- digit cells: every moving number is built from fixed-width cells, so counting never changes layout (CLS). Serif cells measured: widest digit 46/100 em --- */
+.num{white-space:nowrap}
+html.js .num:not(.on){visibility:hidden}
+.dg{display:inline-block;width:var(--dw,.6em);text-align:center;letter-spacing:0}
+.pc{display:inline-block;text-align:center;letter-spacing:0}
+.sx{--dw:.44em}.sx .pc{width:.17em}
+.mn .pc{width:.3em}
+.z{opacity:0}
+
+/* --- drawn rules: hairline, solid, double underline (the total mark). GSAP draws them (scaleX); the markup is the final state --- */
+.ln{display:block;height:1px;background:var(--line);transform-origin:left}
+.ln.h{background:var(--hair)}
+.dbl{display:block;height:6px;position:relative}
+.dbl i{position:absolute;left:0;right:0;height:1px;background:var(--line);transform-origin:left}
+.dbl i:first-child{top:0}.dbl i:last-child{bottom:0}
+
+/* --- SIGNATURE OBJECT: one fixed engraving canvas behind every cream section (sections are transparent; paper only where it is a sheet) --- */
+canvas#gl-stage{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block;pointer-events:none}
+main,.foot{position:relative;z-index:1}
+
+/* --- NAV (sticky chrome). Progress = brass 2px on the nav rule, scroll-linked --- */
+.bar{position:sticky;top:0;z-index:50;background:var(--cream)}
+.nav{display:flex;justify-content:space-between;align-items:center;height:var(--nav);font-size:14px;font-weight:500}
+.brand{display:inline-flex;align-items:center;min-height:44px;font-family:var(--serif);font-size:26px;letter-spacing:-.01em;text-decoration:none;line-height:1}
+.nav nav{display:flex;align-items:center;gap:clamp(14px,3vw,36px)}
+.nav nav a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}
+.nb{border:1px solid var(--green);padding:0 14px;transition:background-color .5s var(--tone),color .5s var(--tone)}
+@media(hover:hover){.nb:hover{background:var(--green);color:var(--cream)}}
+.bar>.ln{position:absolute;left:0;right:0;bottom:0}
+.pg{position:absolute;left:0;right:0;bottom:-.5px;height:2px;background:var(--brass-ink);transform-origin:left;transform:scaleX(var(--p,0))}
+:is(a,button):focus-visible .roll .w1 .l{transform:translateY(-110%)}:is(a,button):focus-visible .roll .w2 .l{transform:none}
+
+/* --- PAPER: ledger double margin rule down the left edge (drawn top to bottom on load) --- */
+.paper{position:relative}
+.paper::before,.paper::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--hair);pointer-events:none;transform-origin:top;transform:scaleY(var(--mr,1))}
+.paper::before{left:calc(var(--pad) - 14px)}.paper::after{left:calc(var(--pad) - 11px)}
+
+/* --- HERO. Column-head strip, the brought-forward figure on a double underline, headline + lede + the one action, Pictet-style stat columns --- */
+.hero{min-height:calc(100svh - var(--nav) - 1px);display:flex;flex-direction:column;justify-content:space-between;gap:clamp(20px,4vh,48px);padding-top:18px;padding-bottom:clamp(28px,5vh,56px)}
+.hhead{position:relative;display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding-top:14px}
+.hhead .ln{position:absolute;left:0;right:0;top:0}
+.hhead .lab{padding:3px 12px 3px 0}
+.hhead .lab,.hhead .chip.tag,.fcap span,.plate figcaption span{background:var(--cream)}
+.chip.tag{border:1px solid var(--hair);background:none;height:auto;min-height:28px;text-transform:uppercase;letter-spacing:.1em;font-size:11px;line-height:1.3;color:var(--mute);padding:5px 12px;font-weight:500}
+/* TEARDOWN Walton "Where Opportunity Takes Root" h1 (1440x900, headless Chrome): 4 lines, each a span.overflow-clip wrapping a span that starts at opacity 0; SerrifCompressed 212.43px = 14.75vw, line-height 191.18px (.9), letter-spacing -3.83px, uppercase.
+   MEASURED (own per-frame sampler, 3 runs): the 4 line spans fade 0 to 1 in about 417ms each (t50 about 134ms after start), start 2.0-2.2s after navigation (after their intro), stagger 150ms between lines, NO transform on the inner span. The probe script returned ease "?" so I do not claim an ease.
+   Taken: figure sized as a share of the viewport, tight leading, per-line mask, hero blocks arrive 150ms apart (the hero timeline below steps .15s). Changed: Instrument Serif, right aligned like an amount in a money column, rises out of its mask and counts up instead of fading. Its size is now a ratio of its container (4.25 em of digit cells), not a measured fit, so a font swap cannot resize it. */
+.figrow{position:relative;container-type:inline-size}
+.fig{text-align:right;font-family:var(--serif);font-size:min(calc(100cqw/4.7),30rem);line-height:.8;white-space:nowrap}
+.fig .mk{display:block;overflow:hidden;padding:.14em 0 .12em}
+.fig .mk>span{display:block;will-change:transform}
+.fig .cur{display:inline-block;width:.22em;text-align:left;font-size:.32em;vertical-align:top;position:relative;top:.5em;color:var(--brass-big)}
+.fig .cts{font-size:.3em;color:var(--brass-big);margin-left:.04em}
+.figrow .dbl{margin-top:2px}
+.fcap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.hfoot{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:32px clamp(24px,6vw,96px);align-items:end}
+h1{font-family:var(--serif);font-weight:400;font-size:clamp(2.4rem,4.6vw,4.2rem);line-height:.98;letter-spacing:-.03em;max-width:15ch;text-wrap:balance}
+.lede{margin-top:20px;max-width:40ch;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.55}
+.acts{display:flex;align-items:center;flex-wrap:wrap;gap:12px 28px;margin-top:24px}
+.go{display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:14px;text-decoration:none}
+.go span.roll{border-bottom:1px solid currentColor}
+/* TEARDOWN Pictet "Who we are" key facts (pictet.com, headless Chrome 1440x900): .text-numbers-big = Lardy Serif 44.34px/44.34px weight 400, letter-spacing -.443px (-.01em), colour rgb(147,100,93); .text-numbers-caption = Lardy Sans 13.27px/16.59px, colour rgb(128,73,64), sentence case; four columns.
+   MEASURED: sampled every frame while scrolling them into view: opacity stays 1.00, text never changes (no count-up), probe scroll ratio 0.000 (moves 1:1 with the page, no parallax). Their number treatment is pure typography, zero motion.
+   Taken: serif figure at 3.08vw (= 44.3px at 1440) with -.01em tracking and a 13px/16.6px caption, a hairline above each column. Changed: figures count up and the hairline draws (Pictet has neither); colours are ours. */
+.stats{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}
+.stat{position:relative;padding:16px 0 18px;display:flex;flex-direction:column-reverse;justify-content:flex-end}
+.stat .ln{position:absolute;left:0;right:0;top:0;background:var(--hair)}
+.sn{display:block;font:400 clamp(2rem,3.08vw,3rem)/1 var(--serif);letter-spacing:-.01em}
+.sn i{font-style:normal;font-size:.5em;color:var(--mute);margin-left:.18em;letter-spacing:0}
+.cap{display:block;margin-top:8px;font-size:13px;line-height:1.28;color:var(--mute)}
+
+/* --- LOOSE LEAVES (tension): pinned, scrubbed. Four receipt slips fly into line, three disagreeing totals converge, the spread counts to 0.00 --- */
+.tens{min-height:calc(100svh - var(--nav));display:flex;align-items:center;padding-top:clamp(40px,8vh,90px);padding-bottom:clamp(24px,5vh,56px)}
+.tin{width:100%;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,88px);align-items:center}
+.sech{position:relative;display:flex;justify-content:space-between;gap:12px;padding-top:14px;margin-bottom:clamp(14px,3vh,30px)}
+.sech .ln{position:absolute;left:0;right:0;top:0}
+.h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.5vw,4.2rem);line-height:.96;letter-spacing:-.03em}
+.tc>p{margin-top:18px;max-width:36ch;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.55}
+.tri{margin-top:clamp(18px,3.4vh,34px)}
+.tri>div{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:12px;padding:12px 0 8px}
+.tri .ln{position:absolute;left:0;right:0;top:0}
+.tri .ln.h{background:var(--hair)}
+.tri .sx{font-family:var(--serif);font-size:clamp(1.5rem,2.3vw,2.1rem);line-height:1;letter-spacing:-.01em}
+.tri .sp{padding-top:14px}
+.tri .sp .lab{color:var(--green)}
+.tri .sp .dbl{grid-column:1/-1;margin-top:4px}
+.desk{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2.2vw,30px)}
+.slip{position:relative;background:var(--paper);border:1px solid var(--hair);border-bottom:1px dashed var(--green);padding:14px 16px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:baseline;min-height:clamp(104px,17vh,156px);background-image:repeating-linear-gradient(to bottom,transparent 0,transparent 25px,color-mix(in srgb,#10392C 10%,transparent) 25px,color-mix(in srgb,#10392C 10%,transparent) 26px);background-position:0 8px}
+.slip b{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.slip em{font-family:var(--serif);font-size:clamp(1.1rem,1.6vw,1.45rem);line-height:1.1;grid-column:1/-1;align-self:end}
+.slip .d{font-size:12px;color:var(--mute);text-align:right}
+.slip .a{grid-column:1/-1;text-align:right;font-weight:500;font-size:clamp(1.05rem,1.4vw,1.25rem)}
+.slip svg{position:absolute;left:14px;bottom:14px;width:18px;height:18px;color:var(--brass-ink)}
+.slip svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+
+/* --- ENTRIES: the pinned, scrubbed ledger. Everything inside is driven by one timeline (see script) --- */
+.ent{height:calc(100svh - var(--nav));display:flex;align-items:center}
+.entin{width:100%;padding-top:6px}
+.etop{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:20px clamp(24px,6vw,96px);align-items:end;margin-bottom:clamp(14px,3.4vh,34px)}
+.run{text-align:right}
+.run .lab{display:block;margin-bottom:6px}
+.runn{display:block;font-family:var(--serif);font-size:clamp(1.9rem,3.8vw,3.4rem);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.runn .cur{font-size:.5em;vertical-align:top;position:relative;top:.1em;margin-right:.1em;color:var(--brass-big);letter-spacing:0}
+.led{--g:16px;--cn:3rem;--cam:9.5rem;--cols:var(--cn) 5rem minmax(0,1fr) 6rem 1.6rem var(--cam)}
+.sheet{position:relative;background:var(--paper);border:1px solid var(--hair);padding:0 clamp(12px,1.8vw,26px)}
+.rows{position:relative}
+.vr{position:absolute;top:0;bottom:0;width:1px;background:var(--hair);transform-origin:top}
+.vr.a{left:calc(var(--cn) + var(--g)/2)}.vr.b{right:calc(var(--cam) + var(--g)/2)}
+.row,.hd,.tot{display:grid;grid-template-columns:var(--cols);column-gap:var(--g);align-items:baseline;position:relative}
+.hd{padding:11px 0 9px}
+.row{padding:clamp(9px,1.9vh,18px) 0 clamp(8px,1.7vh,16px)}
+.row .ln{position:absolute;left:0;right:0;top:0}.row .ln.h{background:var(--hair)}
+.hd .ln{position:absolute;left:0;right:0;bottom:0}
+/* TEARDOWN Walton menu index row (a.flex.flex-1, 402x128px at 1440): index "01" Mona Sans 13.9px #8D8D8D in a 28-30px column; title 23.6px/28.3px rgb(18,17,14); descriptor 11.9px/16.6px #8D8D8D.
+   REAL HOVER (mouse moved over the row, computed styles before and after): index and descriptor go #8D8D8D to #000, transition .5s cubic-bezier(.4,0,.2,1); the title colour does not change. Used below: folio/date/ref/description go mute to green on row hover, .5s same curve, title stays. */
+.n,.d,.x{font-size:13px;color:var(--mute);transition:color .5s var(--tone)}
+.x{font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.p h3{font-family:var(--serif);font-weight:400;font-size:clamp(1.35rem,2.2vw,2rem);line-height:1;letter-spacing:-.02em}
+.p p{margin-top:5px;font-size:13px;line-height:1.4;color:var(--mute);max-width:42ch;transition:color .5s var(--tone)}
+.amt{text-align:right;font-weight:500;font-size:clamp(1.05rem,1.5vw,1.25rem)}
+.hd .amt{font-size:12px;font-weight:500}
+.tk{width:16px;height:16px;align-self:center;justify-self:end;color:var(--brass-ink)}
+.tk path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+@media(hover:hover){.row:hover :is(.n,.d,.x,.p p){color:var(--green)}}
+.tot{padding:clamp(10px,2vh,18px) 0 8px}
+.tot .ln{position:absolute;left:0;right:0;top:0}
+.tot .tl{grid-column:3;align-self:center}
+.tot .tl small{display:block;margin-top:4px;font-size:13px;color:var(--mute);letter-spacing:0;text-transform:none}
+.tot .sum{grid-column:4/-1;text-align:right;font-family:var(--serif);font-size:clamp(2rem,4.2vw,3.6rem);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.sheet>.dbl{margin-bottom:12px}
+.eq{margin-top:12px;font-size:13px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:8px 24px;flex-wrap:wrap;line-height:1.6}
+.eq b{font-weight:500;color:var(--green)}
+.eq .acts{margin:0;gap:12px 24px}
+.bal{display:inline-flex;align-items:center;gap:8px}
+.bal svg{width:15px;height:15px;color:var(--brass-ink)}.bal svg path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square}
+
+/* --- MARQUEE of ledger terms (velocity: the strip speeds up and skews with scroll; motion.js) --- */
+.mqw{position:relative;padding:clamp(18px,3.5vh,34px) 0;margin-top:clamp(40px,8vh,90px)}
+.mqw::before,.mqw::after{content:"";position:absolute;left:0;right:0;height:1px;background:var(--green)}
+.mqw::before{top:0}.mqw::after{bottom:0;height:6px;background:none;border-top:1px solid var(--green);border-bottom:1px solid var(--green)}
+.mqw .mq>*{font-family:var(--serif);font-size:clamp(3rem,8.5vw,8.5rem);line-height:1;letter-spacing:-.035em;white-space:nowrap;display:inline-flex;align-items:center}
+.mqw .mq em{color:var(--brass-ink)}
+.mqw .mq svg{width:.5em;height:.5em;margin:0 .45em;color:var(--brass-ink)}.mqw .mq svg path{fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:square}
+
+/* --- THE CLOSE: drawn ledger book on a plate (the engraving frames it as a rosette ring) --- */
+.sec{padding-top:clamp(88px,15vh,160px)}
+.book{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center}
+.plate{position:relative}
+.plate .pf{position:relative;aspect-ratio:10/7;border:1px solid var(--green);background:#E7E0CB}
+.plx{position:absolute;inset:0}
+.plx svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ct{position:absolute;width:12px;height:12px;border:0 solid var(--green)}
+.ct.a{left:-7px;top:-7px;border-width:1px 0 0 1px}.ct.b{right:-7px;top:-7px;border-width:1px 1px 0 0}.ct.c{left:-7px;bottom:34px;border-width:0 0 1px 1px}.ct.d{right:-7px;bottom:34px;border-width:0 1px 1px 0}
+.plate figcaption{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.plate figcaption b{color:var(--green);font-weight:600;margin-right:10px}
+.bc .h2{font-size:clamp(2.4rem,5vw,4.6rem);margin-bottom:20px}.bc .h2 em{color:var(--brass-ink)}
+.bc>p{max-width:36ch;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.55}
+.leg{margin:28px 0 24px;font-size:15px}
+.leg li{position:relative;display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:center;padding:12px 0}
+.leg .ln{position:absolute;left:0;right:0;top:0}
+.leg i{font-style:normal;width:22px;height:22px;border:1px solid var(--brass-ink);border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;color:var(--brass-ink)}
+.bc .chip{background:rgba(16,57,44,.09)}
+.stamp{transform-box:fill-box;transform-origin:center}
+
+/* --- CLOSING CTA: the surface turns to ink green (colour change = new chapter); the brass seal inks in radially, two rosettes counter-rotate (the moire is the breathing) --- */
+.end{position:relative;overflow:hidden;background:var(--green);color:var(--cream);--line:var(--cream);--hair:color-mix(in srgb,var(--cream) 28%,transparent);margin-top:clamp(96px,16vh,176px);padding:0 0 clamp(72px,12vh,128px)}
+.end .lab{color:var(--lite)}
+.endin{position:relative;z-index:1}
+.end .sech{padding-top:14px;margin-bottom:clamp(48px,10vh,112px)}
+.end h2{font-family:var(--serif);font-weight:400;font-size:clamp(3rem,12vw,12rem);line-height:.86;letter-spacing:-.04em}
+.end h2 .sp-m{padding-bottom:.12em;margin-bottom:-.12em}
+.end em{color:var(--brass-lt);position:relative;display:inline-block;font-style:italic}
+.end em::after{content:"";position:absolute;left:0;right:.04em;bottom:.02em;height:.07em;min-height:5px;border-top:1px solid var(--brass-lt);border-bottom:1px solid var(--brass-lt);transform-origin:left;transform:scaleX(var(--u,1))}
+.cta{display:flex;justify-content:flex-start;align-items:center;gap:24px clamp(32px,5vw,72px);flex-wrap:wrap;margin-top:clamp(36px,7vh,72px)}
+.cta p{max-width:30ch;color:#C9D6CE;font-size:clamp(1rem,1.3vw,1.15rem);line-height:1.55}
+.seal{position:absolute;z-index:0;right:calc(var(--pad)*.6);top:clamp(96px,15vh,160px);width:min(54vh,36vw,500px);aspect-ratio:1;clip-path:circle(72% at 50% 50%);pointer-events:none}
+.seal canvas,.seal svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.seal canvas{will-change:transform}
+.seal .c1{animation:spin 160s linear infinite}.seal .c2{animation:spin 210s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.seal canvas,.fbd canvas{animation:none!important}}
+
+/* --- FOOTER (colophon, links, small print, giant wordmark). Rhythm after Coutts footer: 24/31 column heads, 16/21 links on a 45px row pitch, one 1px rule above the regulatory strip --- */
+/* TEARDOWN Coutts footer (coutts.com, 1440x900, earlier measured session): bg rgb(64,7,24), 680px tall; column heads CouttsSienaLight 24px/31px white; links 16px/21px; link column x = 139 / 378 (pitch ~239px), link rows at y = 139/184/229/274 inside the footer (pitch 45px); one 1px rule at y=517 under the links; below it a 16px/21px legal paragraph. Their consent wall covers the first screen: not copied. Re-opened 4 Dec in headless Chrome: their stylesheet did not apply (unstyled Times h1), so I rate the hero low confidence. */
+.foot{position:relative;overflow:hidden;background:var(--deep);color:var(--cream);--line:var(--cream);--hair:color-mix(in srgb,var(--cream) 22%,transparent)}
+.fbd{position:absolute;z-index:0;right:-9vw;bottom:-22vw;width:min(54vw,760px);aspect-ratio:1;pointer-events:none;opacity:.5}
+.fbd canvas{position:absolute;inset:0;width:100%;height:100%;animation:spin 240s linear infinite}
+.fln,.fgrid,.fsmall,.wmx{position:relative;z-index:1}
+.fln{position:relative}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr) minmax(0,.9fr) minmax(0,1.6fr);gap:40px clamp(24px,4vw,64px);padding:clamp(40px,7vh,72px) 0 clamp(40px,6vh,64px)}
+.fgrid .wm{font-family:var(--serif);font-size:34px;line-height:1;letter-spacing:-.01em;margin-bottom:16px;color:var(--cream)}
+.fgrid p{font-size:16px;line-height:1.6;color:var(--lite);max-width:52ch}
+.fgrid h2{font-family:var(--serif);font-weight:400;font-size:24px;line-height:31px;margin-bottom:12px}
+.fgrid li{font-size:16px;line-height:21px;padding:12px 0 12px;color:var(--lite)}
+.fgrid li a{text-decoration:none;color:var(--lite);transition:color .5s var(--tone)}
+@media(hover:hover){.fgrid li a:hover{color:var(--brass-lt)}}
+.fsmall{position:relative;display:flex;justify-content:space-between;align-items:flex-start;gap:16px 32px;flex-wrap:wrap;padding:22px 0 28px;font-size:13px;line-height:1.6;color:var(--lite)}
+.fsmall .ln{position:absolute;left:0;right:0;top:0}
+.fsmall p{max-width:62ch}
+.fsmall .up{display:inline-flex;align-items:center;min-height:44px;color:var(--cream);font-weight:600;font-size:14px;text-decoration:none}
+.fsmall .chip.tag{color:var(--lite);border-color:var(--hair)}
+.wmx{font-family:var(--serif);font-size:clamp(3.4rem,17.6vw,24rem);line-height:.8;letter-spacing:-.05em;color:var(--cream);white-space:nowrap;padding:.06em 0 0;overflow:hidden;user-select:none}
+.wmx span{display:block;padding-bottom:.14em;margin-bottom:-.14em;will-change:transform}
+
+@media(max-width:900px){
+.hfoot,.etop,.book,.tin{grid-template-columns:minmax(0,1fr)}
+.run{text-align:left}
+.fgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.fgrid>.fb{grid-column:1/-1}
+.tens{padding-top:clamp(40px,8vh,90px)}
+}
+@media(max-width:700px){
+.led{--g:12px;--cn:2.7rem;--cam:6.9rem;--cols:var(--cn) minmax(0,1fr) var(--cam)}
+.hd .d,.hd .x,.hd .k,.hd .tkh,.row .d,.row .x,.row .p p{display:none}
+.row .p{grid-column:2}.row .n{grid-row:1}.row .amt{grid-column:3;grid-row:1}.row .tk{grid-column:3;grid-row:2;align-self:start;margin-top:2px}
+.tot .tl{grid-column:2}.tot .sum{grid-column:2/-1;font-size:clamp(2rem,10vw,2.8rem);margin-top:4px}
+.tot .tl small{display:none}
+.hd .p{grid-column:2}
+.nav nav{gap:12px}.nav nav a[href="#month"]{display:none}
+.ct.c,.ct.d{bottom:60px}
+.etop{margin-bottom:12px}.eq>span:first-child{display:none}
+.seal{width:84vw;right:-22vw;bottom:auto;top:clamp(120px,22vh,200px);opacity:.55}
+.fbd{width:110vw;right:-40vw;bottom:-30vw;opacity:.3}
+.slip{min-height:100px;padding:12px 12px 14px}
+.hero{gap:18px}
+.stat{padding:12px 0 12px}
+}
+@media(max-width:480px){.fgrid>.fb,.fgrid>.col{grid-column:1/-1}.sech{flex-wrap:wrap}}
+
+/* ---- KIT: micro-interactions (split pill CTA, roll text, chips, grain), inlined as the skill requires. Hover rules are inside (hover:hover); the pill moves with clip-path and transform only ---- */
+body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+/* PILL (torn down from Delta Cafés a.cta): bg pill + separate round tile; bg opens .325s (.86,0,.07,1); arrow swap via ghost arrow parked left; 20px hit area; scale .25s on press. Round 3: bg width -> clip-path inset, tile margin -> translate (paint/compositor only, same look) */
+.pill{position:relative;display:inline-flex;align-items:stretch;height:52px;text-decoration:none;font-weight:600;--pb:#10392C;--pf:#F3EFE4;--pa:#E1BB6A;--pc:#10392C;transition:scale .25s cubic-bezier(.55,.085,.68,.53)}
 .pill::before{content:"";position:absolute;inset:-20px}
 .pill:active{scale:.97}
-.pill .bg{position:absolute;inset:0;right:auto;width:calc(100% - 62px);background:var(--pb);border-radius:60px;pointer-events:none;transition:width .325s cubic-bezier(.86,0,.07,1)}
+.pill .bg{position:absolute;inset:0;background:var(--pb);border-radius:60px;pointer-events:none;clip-path:inset(0 62px 0 0 round 60px);transition:clip-path .325s cubic-bezier(.86,0,.07,1)}
 .pill .t{position:relative;display:flex;align-items:center;padding:0 24px;color:var(--pf)}
-.pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:margin .45s cubic-bezier(.86,0,.07,1)}
+.pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:transform .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg.g{position:absolute;transform:translateX(-220%)}
-.pill:hover .bg{width:100%}.pill:hover .a{margin-left:0}
-.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}
+.pill:focus-visible{outline-offset:6px}
+.pill:focus-visible .bg{clip-path:inset(0 0 0 0 round 60px)}.pill:focus-visible .a{transform:translateX(-10px)}
+.pill:focus-visible .a svg:not(.g){transform:translateX(220%)}.pill:focus-visible .a svg.g{transform:none}
+@media(hover:hover){.pill:hover .bg{clip-path:inset(0 0 0 0 round 60px)}.pill:hover .a{transform:translateX(-10px)}
+.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}}
 /* ROLL TEXT (torn down from Casa Momo Menu button): two stacked copies of the word, one span per letter, overflow hidden, letters roll with a stagger */
 .roll{position:relative;display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:bottom}
 .roll .w{display:block;white-space:pre}.roll .w2{position:absolute;left:0;top:0}
 .roll .l{display:inline-block;transition:transform .55s cubic-bezier(.23,1,.32,1);transition-delay:calc(var(--i)*18ms)}
 .roll .w2 .l{transform:translateY(110%)}
-:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}
-.pf{overflow:hidden;position:relative}
-.pf>[data-par]{will-change:transform;transform:scale(1.18)}
-[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
+@media(hover:hover){:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}}
+@media(prefers-reduced-motion:reduce){.roll .l{transition:none}}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 /* CHIP (Casa Momo): 7% tint of the text colour, 64px radius, 4px 12px padding, 13px, 28px tall, no blur */
 .chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:4px 12px;border-radius:64px;font-size:13px;font-weight:500;background:color-mix(in srgb,currentColor 7%,transparent)}
 .chip svg{width:15px;height:15px}
-.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
-.curl.on{opacity:1}
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}
-
-.book{display:grid;grid-template-columns:1.2fr 1fr;gap:clamp(24px,5vw,80px);align-items:center;padding-top:6vh;padding-bottom:6vh}
-.book .pf{aspect-ratio:10/7;border-radius:4px}.book .pf svg{position:absolute;inset:0;width:100%;height:100%}
-.bc h2{font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,5vw,4.6rem);line-height:.95;letter-spacing:-.03em;margin-bottom:2.5vh}.bc h2 em{color:var(--brass)}
-.bc p{max-width:36ch;line-height:1.55;margin-bottom:3vh}.bc .chip{background:rgba(16,57,44,.09)}
-@media(max-width:760px){.book{grid-template-columns:1fr}}
-body::after{opacity:.07}
-
 </style>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to content</a>
-<div class="curl" aria-hidden="true"><span></span></div>
+
+<canvas id="gl-stage" aria-hidden="true"></canvas>
+
+<header class="bar">
+  <div class="wrap nav">
+    <a class="brand" href="#top" aria-label="Ledger &amp; Co, back to top">Ledger &amp; Co</a>
+    <nav aria-label="Primary"><a data-roll href="#entries">Entries</a><a data-roll href="#month">The close</a><a class="nb" data-roll href="#open">Open a book</a></nav>
+  </div>
+  <span class="ln" aria-hidden="true"></span><span class="pg" aria-hidden="true"></span>
+</header>
+
 <main id="main">
-<div class="wrap in" id="top">
-  <nav class="nav" aria-label="Primary"><b>Ledger &amp; Co</b><span><a href="#entries">Entries</a> &nbsp;·&nbsp; <a href="#close">Open a book</a></span></nav>
-  <span class="ln" style="--dl:.1s"></span>
-  <header class="hero">
-    <div class="cf"><span>Brought forward</span><span>Demo brand · fictional · made with Ady's Design Skill</span></div>
-    <div>
-      <h1 class="fig" aria-label="Bookkeeping, balanced"><span class="m" style="--dl:.3s"><span aria-hidden="true"><sup>$</sup><span id="big">0</span></span></span></h1>
-      <div class="lede" style="margin-top:3vh"><p>Private bookkeeping for small studios. <em>Every line accounted for</em>, every month closed on time.</p></div>
+<div class="paper">
+
+  <!-- FOLIO 001: HERO (the engraving breathes behind it) -->
+  <section class="hero wrap" aria-labelledby="h1">
+    <div class="hhead">
+      <span class="ln" aria-hidden="true"></span>
+      <span class="lab fd">Folio 001 &nbsp;·&nbsp; Brought forward</span>
+      <span class="chip tag fd">Demo brand · fictional · made with Ady's Design Skill</span>
     </div>
-  </header>
+
+    <div>
+      <div class="figrow">
+        <p class="fig" role="img" aria-label="Brought forward: 1,284,309 dollars (sample figure)"><span class="mk" aria-hidden="true"><span><span class="cur">$</span><span class="num sx" id="big" data-f="1,284,309">1,284,309</span><span class="cts">.00</span></span></span></p>
+        <span class="dbl" id="hdbl" aria-hidden="true"><i></i><i></i></span>
+      </div>
+      <p class="fcap fd"><span>Carried over from February</span><span>Sample figure, fictional</span></p>
+    </div>
+
+    <div class="hfoot">
+      <div>
+        <h1 id="h1" data-split="chars" data-on="load">Bookkeeping that balances to the cent.</h1>
+        <p class="lede" data-split="lines" data-on="load" data-delay=".85">Private books for small studios. Every line traced to a receipt, every month closed by the fifth.</p>
+        <div class="acts fd">
+          <a class="pill" href="#open"><span class="t">Open a book</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+          <a class="go" href="#loose" data-roll>See how it adds up</a>
+        </div>
+      </div>
+      <dl class="stats" aria-label="This month at a glance (sample figures)">
+        <div class="stat"><span class="ln" aria-hidden="true"></span><dt class="cap">Entries this month</dt><dd class="sn"><b class="num sx" style="font-weight:400" data-n="4" data-f="04">04</b></dd></div>
+        <div class="stat"><span class="ln" aria-hidden="true"></span><dt class="cap">Reconciled</dt><dd class="sn"><b class="num sx" style="font-weight:400" data-n="4" data-f="04">04</b><i>of 04</i></dd></div>
+        <div class="stat"><span class="ln" aria-hidden="true"></span><dt class="cap">Open items</dt><dd class="sn"><b class="num sx" style="font-weight:400" data-n="0" data-f="00">00</b></dd></div>
+        <div class="stat"><span class="ln" aria-hidden="true"></span><dt class="cap">Month closed on day</dt><dd class="sn"><b class="num sx" style="font-weight:400" data-n="5" data-f="05">05</b><i>th</i></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- FOLIO 002: LOOSE LEAVES. Tension made felt: four slips and three totals that disagree; scroll and the slips find their lines (Motion.scene) -->
+  <section class="tens wrap" id="loose" aria-labelledby="th">
+   <div class="tin">
+    <div class="tc">
+      <div class="sech"><span class="ln h" aria-hidden="true"></span><span class="lab">Folio 002</span><span class="lab">Loose leaves</span></div>
+      <h2 class="h2" id="th" data-split="lines">Three totals. None of them agree.</h2>
+      <p data-split="lines">The bank says one thing, the spreadsheet another, the shoebox a third. Scroll, and each receipt finds its line.</p>
+      <dl class="tri" aria-label="Three totals for the same month, sample figures">
+        <div><span class="ln h" aria-hidden="true"></span><dt class="lab">Bank statement</dt><dd class="num sx" id="t1" data-f="16,210.50" data-w="16,210.50">16,050.00</dd></div>
+        <div><span class="ln h" aria-hidden="true"></span><dt class="lab">Spreadsheet</dt><dd class="num sx" id="t2" data-f="15,980.00" data-w="16,210.50">16,050.00</dd></div>
+        <div><span class="ln h" aria-hidden="true"></span><dt class="lab">Shoebox</dt><dd class="num sx" id="t3" data-f="16,112.35" data-w="16,210.50">16,050.00</dd></div>
+        <div class="sp"><span class="ln" aria-hidden="true"></span><dt class="lab">Unexplained difference</dt><dd class="num sx" id="tsp" data-w="230.50">0.00</dd><span class="dbl" id="spdbl" aria-hidden="true"><i></i><i></i></span></div>
+      </dl>
+    </div>
+    <div class="desk" id="desk" role="group" aria-label="Four receipts, filed against the four entries on the next page">
+      <div class="slip" data-s="0"><b>MC-0305</b><span class="d">05 Mar</span><em>Bank feeds, reconciled</em><span class="a mn">4,200.00</span><svg viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg></div>
+      <div class="slip" data-s="1"><b>PR-0328</b><span class="d">28 Mar</span><em>Payroll run, March</em><span class="a mn">6,800.00</span><svg viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg></div>
+      <div class="slip" data-s="2"><b>TX-Q1</b><span class="d">31 Mar</span><em>Tax set aside, Q1</em><span class="a mn">3,150.00</span><svg viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg></div>
+      <div class="slip" data-s="3"><b>YE-001</b><span class="d">31 Mar</span><em>Year-end pack</em><span class="a mn">1,900.00</span><svg viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg></div>
+    </div>
+   </div>
+  </section>
+
+  <!-- FOLIO 003: ENTRIES. One pinned screen; the scroll is the clock (Motion.scene) -->
+  <section class="ent wrap" id="entries" aria-labelledby="eh">
+   <div class="entin">
+    <div class="sech">
+      <span class="ln h" aria-hidden="true"></span>
+      <span class="lab">Folio 003</span><span class="lab">Particulars</span>
+    </div>
+    <div class="etop">
+      <h2 class="h2" id="eh" data-split="lines">Four entries. One book that balances.</h2>
+      <div class="run" aria-hidden="true"><span class="lab">Carried forward, running</span><span class="runn"><span class="cur">$</span><b class="num sx" id="run" style="font-weight:400" data-f="1,300,359.00">1,300,359.00</b></span></div>
+    </div>
+
+    <div class="led" id="led">
+     <div class="sheet">
+      <div class="rows" role="table" aria-label="Sample month: four entries and their total">
+        <i class="vr a" aria-hidden="true"></i><i class="vr b" aria-hidden="true"></i>
+        <div class="hd lab" role="row">
+          <span role="columnheader">Folio</span><span class="d" role="columnheader">Date</span><span class="p" role="columnheader">Particulars</span><span class="k" role="columnheader">Ref</span><span class="tkh" aria-hidden="true"></span><span class="amt" role="columnheader">Amount, USD</span>
+          <span class="ln" aria-hidden="true"></span>
+        </div>
+        <div class="row" role="row" data-amt="420000">
+          <span class="ln h" aria-hidden="true"></span>
+          <span class="n" role="cell">01</span><span class="d" role="cell">05 Mar</span>
+          <div class="p" role="cell"><h3>Monthly close</h3><p>Bank feeds reconciled, books signed off.</p></div>
+          <span class="x" role="cell">MC-0305</span>
+          <svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg>
+          <span class="amt num mn" role="cell" data-f="4,200.00">4,200.00</span>
+        </div>
+        <div class="row" role="row" data-amt="680000">
+          <span class="ln h" aria-hidden="true"></span>
+          <span class="n" role="cell">02</span><span class="d" role="cell">28 Mar</span>
+          <div class="p" role="cell"><h3>Payroll</h3><p>Run, filed and explained in plain words.</p></div>
+          <span class="x" role="cell">PR-0328</span>
+          <svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg>
+          <span class="amt num mn" role="cell" data-f="6,800.00">6,800.00</span>
+        </div>
+        <div class="row" role="row" data-amt="315000">
+          <span class="ln h" aria-hidden="true"></span>
+          <span class="n" role="cell">03</span><span class="d" role="cell">31 Mar</span>
+          <div class="p" role="cell"><h3>Quarterly tax</h3><p>Set aside as you earn, never a surprise.</p></div>
+          <span class="x" role="cell">TX-Q1</span>
+          <svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg>
+          <span class="amt num mn" role="cell" data-f="3,150.00">3,150.00</span>
+        </div>
+        <div class="row" role="row" data-amt="190000">
+          <span class="ln h" aria-hidden="true"></span>
+          <span class="n" role="cell">04</span><span class="d" role="cell">31 Mar</span>
+          <div class="p" role="cell"><h3>Year-end pack</h3><p>One tidy file for your accountant.</p></div>
+          <span class="x" role="cell">YE-001</span>
+          <svg class="tk" viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg>
+          <span class="amt num mn" role="cell" data-f="1,900.00">1,900.00</span>
+        </div>
+      </div>
+      <div class="tot" id="tot">
+        <span class="ln" aria-hidden="true"></span>
+        <span class="tl lab">Total entered<small>Carried to folio 004</small></span>
+        <span class="sum num sx" id="sum" data-f="16,050.00">16,050.00</span>
+      </div>
+      <span class="dbl" id="tdbl" aria-hidden="true"><i></i><i></i></span>
+     </div>
+      <p class="eq"><span>Brought forward <b class="num mn" id="eq-bf" data-f="1,284,309.00">1,284,309.00</b> + entered <b class="num mn" id="eq-en" data-f="16,050.00">16,050.00</b> = carried forward <b class="num mn" id="eq-cf" data-f="1,300,359.00">1,300,359.00</b></span><span class="acts"><span class="bal" id="bal"><svg viewBox="0 0 16 16" aria-hidden="true"><path pathLength="1" d="M2 8.5l4 4 8-9"/></svg>Book balances</span><a class="go" href="#open" data-roll>Open a book</a></span></p>
+    </div>
+   </div>
+  </section>
+
+  <!-- TICKER of ledger terms: velocity marquee -->
+  <div class="mqw" data-marquee data-speed="55" aria-hidden="true"><span>Debit<svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span><em>Credit</em><svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span>Folio<svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span><em>Carried forward</em><svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span>Trial balance<svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span><em>Reconciled</em><svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span><span>Closed<svg viewBox="0 0 16 16"><path d="M2 8.5l4 4 8-9"/></svg></span></div>
+
+  <!-- FOLIO 004: THE CLOSE -->
+  <section class="wrap sec book" id="month" aria-labelledby="mh">
+    <figure class="plate" id="plate">
+      <i class="ct a" aria-hidden="true"></i><i class="ct b" aria-hidden="true"></i><i class="ct c" aria-hidden="true"></i><i class="ct d" aria-hidden="true"></i>
+      <!-- TEARDOWN Walton hero collage (headless Chrome, scroll probe 0 to 2040px, 7 elements): probe speedVsPage .195 .186 .175 .165 .103 .12 .229. The probe computes 1 + slope, so 0 means "locked to the page"; these frames therefore move at .805 .814 .825 .835 .897 .880 .771 of page speed (Pictet measured 0.000 = exactly page speed, which confirms the reading).
+           Taken: frame content lags the page; here data-speed .86 (not .8: at .8 motion.js scales the drawing 1.4x and crops the book). Mask: motion.js clip-path wipe, inner settles from 1.25. -->
+      <div class="pf" data-mask="up"><div class="plx" data-speed=".86">
+        <svg viewBox="-60 -42 840 588" role="img" aria-label="Drawing of an open ledger. Left page: four ruled entries with ticks and a total. Right page: brought forward, entered, carried forward, and a brass CLOSED stamp.">
+          <defs>
+            <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#10392C" stroke-opacity=".07"/></pattern>
+            <pattern id="hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5" stroke="#10392C" stroke-opacity=".3"/></pattern>
+            <path id="stT" d="M-35 0a35 35 0 1 1 70 0"/>
+            <path id="stB" d="M-41 0a41 41 0 0 0 82 0"/>
+          </defs>
+          <rect x="-60" y="-42" width="840" height="588" fill="#E7E0CB"/><rect x="-60" y="-42" width="840" height="588" fill="url(#grid)"/>
+          <!-- shadow as hatching, offset down-right -->
+          <rect class="fl" data-d=".2" x="94" y="90" width="560" height="372" fill="url(#hatch)"/>
+          <!-- cover -->
+          <rect class="fl" data-d=".3" x="80" y="74" width="560" height="372" rx="7" fill="#10392C"/>
+          <rect class="dr" data-d=".1" pathLength="1" x="80" y="74" width="560" height="372" rx="7" fill="none" stroke="#0A2A20" stroke-width="1.6"/>
+          <rect class="dr" data-d=".5" pathLength="1" x="85.5" y="79.5" width="549" height="361" rx="5" fill="none" stroke="#B8892B" stroke-width=".9"/>
+          <g class="fl" data-d=".9" fill="#B8892B" stroke="#0A2A20" stroke-width=".8"><path d="M80 74H108L80 102Z"/><path d="M640 74H612L640 102Z"/><path d="M80 446H108L80 418Z"/><path d="M640 446H612L640 418Z"/></g>
+          <!-- page stacks (fore-edges) -->
+          <path class="dr" data-d=".6" pathLength="1" fill="none" stroke="#10392C" stroke-opacity=".55" stroke-width=".7" d="M92 92V432M90 94V434M88 96V436M96 432H358M98 434H358M100 436H358M628 92V432M630 94V434M632 96V436M362 432H624M362 434H622M362 436H620"/>
+          <!-- pages -->
+          <rect class="fl" data-d=".7" x="94" y="90" width="264" height="340" fill="#FBF8EF"/><rect class="fl" data-d=".7" x="362" y="90" width="264" height="340" fill="#FBF8EF"/>
+          <path class="dr" data-d=".7" pathLength="1" fill="none" stroke="#10392C" stroke-width="1.5" d="M358 90H94V430H358M362 90H626V430H362"/>
+          <rect class="fl" data-d="1" x="334" y="90" width="24" height="340" fill="url(#hatch)" opacity=".7"/><rect class="fl" data-d="1" x="362" y="90" width="24" height="340" fill="url(#hatch)" opacity=".7"/>
+          <!-- ruled lines: one path per page, so they draw one after another -->
+          <path class="dr" data-d="1" pathLength="1" fill="none" stroke="#10392C" stroke-opacity=".32" stroke-width=".8" d="M100 170H352M100 192H352M100 214H352M100 236H352M100 258H352M100 280H352M100 302H352M100 324H352M100 346H352M100 368H352M100 390H352M100 412H352"/>
+          <path class="dr" data-d="1.15" pathLength="1" fill="none" stroke="#10392C" stroke-opacity=".32" stroke-width=".8" d="M368 170H620M368 192H620M368 214H620M368 236H620M368 258H620M368 280H620M368 302H620M368 324H620M368 346H620M368 368H620M368 390H620M368 412H620"/>
+          <!-- column heads: double rule, brass margin and amount rules -->
+          <path class="dr" data-d="1.3" pathLength="1" fill="none" stroke="#10392C" stroke-width="1" d="M100 145H352M100 148H352M368 145H620M368 148H620"/>
+          <path class="dr" data-d="1.4" pathLength="1" fill="none" stroke="#B8892B" stroke-width=".9" d="M138 138V418M141 138V418M276 138V418M279 138V418M406 138V418M409 138V418M544 138V418M547 138V418"/>
+          <g class="tx" data-d="1.5" font-family="'Inter Tight',system-ui,sans-serif" font-size="6.5" letter-spacing="1.1" fill="#455A50"><text x="104" y="108">FOLIO 003</text><text x="616" y="108" text-anchor="end">FOLIO 004</text><text x="104" y="141">DATE</text><text x="146" y="141">PARTICULARS</text><text x="214" y="141">REF</text><text x="350" y="141" text-anchor="end">AMOUNT</text><text x="372" y="141">DATE</text><text x="414" y="141">PARTICULARS</text><text x="616" y="141" text-anchor="end">AMOUNT</text></g>
+          <g class="tx" data-d="1.5" font-family="'Instrument Serif',Georgia,serif" font-style="italic" font-size="14" fill="#10392C"><text x="226" y="113" text-anchor="middle">Studio services, March</text></g>
+          <!-- entries, left page -->
+          <g class="tx" data-d="1.7" font-family="'Instrument Serif',Georgia,serif" font-style="italic" font-size="11" fill="#10392C">
+            <text x="104" y="165">01 Mar</text><text x="146" y="165">Brought forward</text><text x="350" y="165" text-anchor="end">1,284,309.00</text>
+            <text x="104" y="187">05 Mar</text><text x="146" y="187">Monthly close</text><text x="350" y="187" text-anchor="end">4,200.00</text>
+            <text x="104" y="209">28 Mar</text><text x="146" y="209">Payroll</text><text x="350" y="209" text-anchor="end">6,800.00</text>
+            <text x="104" y="231">31 Mar</text><text x="146" y="231">Quarterly tax</text><text x="350" y="231" text-anchor="end">3,150.00</text>
+            <text x="104" y="253">31 Mar</text><text x="146" y="253">Year-end pack</text><text x="350" y="253" text-anchor="end">1,900.00</text>
+            <text x="146" y="297">Total entered</text><text x="350" y="297" text-anchor="end" font-size="13">16,050.00</text>
+            <text x="372" y="165">01 Mar</text><text x="414" y="165">Brought forward</text><text x="616" y="165" text-anchor="end">1,284,309.00</text>
+            <text x="372" y="187">31 Mar</text><text x="414" y="187">Entered, folio 003</text><text x="616" y="187" text-anchor="end">16,050.00</text>
+            <text x="372" y="209">31 Mar</text><text x="414" y="209" font-size="12.5">Carried forward</text><text x="616" y="209" text-anchor="end" font-size="12">1,300,359.00</text>
+          </g>
+          <g class="tx" data-d="1.7" font-family="'Inter Tight',system-ui,sans-serif" font-size="6" letter-spacing=".8" fill="#455A50"><text x="214" y="187">MC-0305</text><text x="214" y="209">PR-0328</text><text x="214" y="231">TX-Q1</text><text x="214" y="253">YE-001</text></g>
+          <!-- ticks and sum rules -->
+          <path class="dr" data-d="2.1" pathLength="1" fill="none" stroke="#7A5714" stroke-width="1.4" d="M254 183l3 3 6-7M254 205l3 3 6-7M254 227l3 3 6-7M254 249l3 3 6-7"/>
+          <path class="dr" data-d="2.2" pathLength="1" fill="none" stroke="#10392C" stroke-width="1.1" d="M282 281H352M282 302H352M282 305H352M550 192H620M550 214H620M550 217H620"/>
+          <!-- ribbon -->
+          <path class="fl" data-d="1.2" d="M355 92H365V458L360 449L355 458Z" fill="#B8892B" stroke="#0A2A20" stroke-width=".8"/>
+          <!-- stamp: lands last. Worn rubber edge = broken dashes (an SVG filter on a scrolling layer was removed for the audit) -->
+          <g class="stamp" data-d="2.6"><g transform="translate(480 338) rotate(-11)" fill="none" stroke="#B8892B">
+            <circle r="52" stroke-width="3" stroke-dasharray="46 1.4 71 .9 38 1.6 90 1.1 52 1.3 22 1"/><circle r="46.5" stroke-width="1" stroke-dasharray="60 1.2 80 1 44 1.4 98 1"/><circle r="29" stroke-width=".9"/>
+            <g stroke="none" fill="#B8892B" font-family="'Inter Tight',system-ui,sans-serif" font-weight="600" font-size="7.2" letter-spacing="1.6"><text><textPath href="#stT" startOffset="50%" text-anchor="middle">LEDGER &amp; CO</textPath></text><text><textPath href="#stB" startOffset="50%" text-anchor="middle">PRIVATE BOOKS</textPath></text></g>
+            <g stroke="none" fill="#B8892B" text-anchor="middle"><text y="2" font-family="'Instrument Serif',Georgia,serif" font-size="17" letter-spacing="1.5">CLOSED</text><text y="15" font-family="'Inter Tight',system-ui,sans-serif" font-weight="600" font-size="6.5" letter-spacing="1.2">MAR 05</text></g>
+          </g></g>
+          <!-- plate callouts -->
+          <g class="tx" data-d="2.9" fill="none" stroke="#7A5714" stroke-width=".8"><path d="M579 303L536 322M589 238L597 221M332 452L355 455"/>
+            <g fill="#F3EFE4"><circle cx="588" cy="298" r="9"/><circle cx="587" cy="246" r="9"/><circle cx="324" cy="452" r="9"/></g></g>
+          <g class="tx" data-d="2.9" fill="#7A5714" font-family="'Inter Tight',system-ui,sans-serif" font-weight="600" font-size="9" text-anchor="middle"><text x="588" y="301.2">A</text><text x="587" y="249.2">B</text><text x="324" y="455.2">C</text></g>
+        </svg>
+      </div></div>
+      <figcaption><span><b>Fig. 1</b>Open ledger, folios 003 and 004</span><span>Drawn, not photographed</span></figcaption>
+    </figure>
+    <div class="bc">
+      <span class="lab" data-split="words" style="display:block;margin-bottom:18px">Folio 004 &nbsp;·&nbsp; The close</span>
+      <h2 class="h2" id="mh" data-split="lines">A month, <em>closed.</em></h2>
+      <p data-split="lines">Every figure traced to a receipt, every receipt filed. Then the stamp goes on.</p>
+      <ol class="leg" aria-label="Figure key" data-in data-stagger>
+        <li><span class="ln h" aria-hidden="true"></span><i aria-hidden="true">A</i><span>The stamp goes on by day five.</span></li>
+        <li><span class="ln h" aria-hidden="true"></span><i aria-hidden="true">B</i><span>The total sums every line above it.</span></li>
+        <li><span class="ln h" aria-hidden="true"></span><i aria-hidden="true">C</i><span>The ribbon holds your place.</span></li>
+      </ol>
+      <div class="chips" data-in data-delay=".2"><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="11"/><path d="M2 7h12M5 1v3M11 1v3"/></svg>Closed by day 5</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v14M12 4H6a2.5 2.5 0 000 5h4a2.5 2.5 0 010 5H4"/></svg>Flat monthly fee</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6l6-4 6 4v1H2zM4 8v5M8 8v5M12 8v5M2 14h12"/></svg>Any bank</span></div>
+    </div>
+  </section>
 </div>
-<section class="wrap sec" id="entries">
-  <h2 data-r>Four entries, one clean book.</h2>
-  <div id="rows"></div>
-  <div class="total" data-r><span></span><span>Balance</span><span class="amt" id="sum">0</span></div>
-  <span class="dbl" data-r aria-hidden="true"></span>
+
+<!-- FOLIO 005: CLOSING CTA. Surface turns green; the seal inks in as you arrive -->
+<section class="end" id="open" aria-labelledby="oh">
+  <div class="seal" id="seal" aria-hidden="true">
+    <canvas class="c1" id="sl1"></canvas><canvas class="c2" id="sl2"></canvas>
+    <svg viewBox="-300 -300 600 600" fill="none" stroke="#E1BB6A">
+      <defs><path id="sr" d="M-254 0a254 254 0 1 1 508 0a254 254 0 1 1 -508 0"/></defs>
+      <circle r="292" stroke-width="2.4"/><circle r="284" stroke-width=".9"/><circle r="236" stroke-width=".9"/><circle r="64" stroke-width="1.6" fill="#10392C"/><circle r="58" stroke-width=".8"/>
+      <g stroke="none" fill="#E1BB6A" font-family="'Inter Tight',system-ui,sans-serif" font-weight="600" font-size="15" letter-spacing="7"><text><textPath href="#sr" startOffset="0">LEDGER &amp; CO · PRIVATE BOOKS · CLOSED BY DAY FIVE · BALANCED TO THE CENT ·</textPath></text></g>
+      <g stroke="none" fill="#E1BB6A" text-anchor="middle"><text y="-20" font-family="'Inter Tight',system-ui,sans-serif" font-weight="600" font-size="10" letter-spacing="3">DAY</text><text y="26" font-family="'Instrument Serif',Georgia,serif" font-size="58">05</text></g>
+    </svg>
+  </div>
+  <div class="wrap endin">
+    <div class="sech"><span class="ln" aria-hidden="true"></span><span class="lab">Folio 005 &nbsp;·&nbsp; Carried forward</span><span class="lab">1,300,359.00</span></div>
+    <h2 id="oh" data-split="chars">Close the<br><em>books</em> early.</h2>
+    <div class="cta">
+      <p data-split="lines">We open the book. You keep the receipts.</p>
+      <div data-in><a class="pill" style="--pb:#D9AE4E;--pf:#10392C;--pa:#F3EFE4;--pc:#10392C" href="mailto:hello@ledger.example?subject=Open%20a%20book"><span class="t">Open a book</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div>
+    </div>
+  </div>
 </section>
-<section class="wrap book" aria-label="How a month looks">
-  <div class="bk" data-tilt data-cur="Open"><div class="pf"><svg data-par=".1" viewBox="0 0 600 420" aria-hidden="true"><rect width="600" height="420" fill="#E5DEC9"/><g><path d="M300 60L70 80v270l230-20z" fill="#F7F3E8" stroke="#10392C" stroke-width="2"/><path d="M300 60l230 20v270l-230-20z" fill="#FBF8EF" stroke="#10392C" stroke-width="2"/></g><g stroke="#10392C" stroke-width="1" opacity=".5"><path d="M95 110 l180 -12M325 98 l180 12"/><path d="M95 132 l180 -12M325 120 l180 12"/><path d="M95 154 l180 -12M325 142 l180 12"/><path d="M95 176 l180 -12M325 164 l180 12"/><path d="M95 198 l180 -12M325 186 l180 12"/><path d="M95 220 l180 -12M325 208 l180 12"/><path d="M95 242 l180 -12M325 230 l180 12"/><path d="M95 264 l180 -12M325 252 l180 12"/><path d="M95 286 l180 -12M325 274 l180 12"/></g><g fill="#10392C" font-family="Georgia,serif" font-size="13"><text x="105" y="124" transform="rotate(-4 105 124)">Brought forward</text><text x="360" y="112" transform="rotate(4 360 112)">1,284,309</text></g><circle cx="455" cy="290" r="42" fill="none" stroke="#B8892B" stroke-width="3"/><circle cx="455" cy="290" r="32" fill="none" stroke="#B8892B" stroke-width="1.5"/><text x="455" y="295" fill="#B8892B" font-family="Georgia,serif" font-size="13" text-anchor="middle" transform="rotate(-12 455 290)">CLOSED</text></svg></div></div>
-  <div class="bc"><h2 data-r>A month, <em>closed.</em></h2><p>Every figure traced to a receipt, every receipt filed. The stamp goes on by the fifth.</p><div class="chips" data-r><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="3" width="12" height="11"/><path d="M2 7h12M5 1v3M11 1v3"/></svg>Closed by day 5</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 1v14M12 4H6a2.5 2.5 0 000 5h4a2.5 2.5 0 010 5H4"/></svg>Fixed monthly fee</span><span class="chip"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2 6l6-4 6 4v1H2zM4 8v5M8 8v5M12 8v5M2 14h12"/></svg>Any bank</span></div></div>
-</section>
-<section class="end" id="close"><div class="wrap">
-  <h2 data-r><span class="m"><span>Close the</span></span><span class="m" style="--dl:.12s"><span><em>books</em> early.</span></span></h2>
-  <a class="pill" data-mag="0.25" href="#" style="--pb:#B8892B;--pf:#10392C;--pa:#F3EFE4;--pc:#10392C;margin-top:6vh"><span class="t">Open a book</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
-  <div class="foot"><span class="ln" aria-hidden="true"></span><span>Fictional sample. No real company, prices or claims.</span><span>&copy; Demo</span></div>
-</div></section>
 </main>
+
+<footer class="foot">
+  <div class="fbd" aria-hidden="true"><canvas id="fb1"></canvas></div>
+  <div class="fln wrap"><span class="ln h" aria-hidden="true"></span></div>
+  <div class="wrap">
+  <div class="fgrid" data-in data-stagger>
+    <div class="fb"><p class="wm">Ledger &amp; Co</p><p>Private bookkeeping for small studios. A fictional brand, made as a design demo.</p></div>
+    <nav aria-label="Pages"><h2>Pages</h2><ul><li><a href="#entries">Entries</a></li><li><a href="#month">The close</a></li><li><a href="#open">Open a book</a></li></ul></nav>
+    <div><h2>Contact</h2><ul><li>hello@ledger.example</li><li>Sample address only</li></ul></div>
+    <div class="col"><h2>Colophon</h2><p>Set in Instrument Serif and Inter Tight. Figures in tabular cells. The ledger is drawn in SVG, the engraving is a fragment shader and two canvases; no photographs.</p></div>
+  </div>
+  <div class="fsmall">
+    <span class="ln h" aria-hidden="true"></span>
+    <p>&copy; Demo. Ledger &amp; Co is a fictional brand. No real company, prices or claims; every figure on this page is a sample.</p>
+    <span class="tag chip">Demo brand · fictional · made with Ady's Design Skill</span>
+    <a class="up" href="#top" data-roll>Back to top</a>
+  </div>
+  <div class="wmx" aria-hidden="true"><span>Ledger &amp; Co</span></div>
+  </div>
+</footer>
+
+<script>
+/* fixed-width digit cells (see .dg): built right here, before the CDN scripts block parsing, so no frame is painted with unbuilt numbers */
+(function(){var d=document;
+function slots(el,w){el.textContent="";el._n=[];for(var i=0;i<w.length;i++){var s=d.createElement("span");s.className=/\d/.test(w[i])?"dg":"pc";s.textContent=w[i];el.appendChild(s);el._n.push(s)}}
+window.NUM={put:function(el,str){var n=el._n,o=n.length-str.length;for(var i=0;i<n.length;i++){var s=n[i];if(i<o){s.classList.add("z")}else{s.classList.remove("z");var c=str[i-o];if(s.textContent!==c)s.textContent=c}}}};
+[].forEach.call(d.querySelectorAll(".num"),function(el){var f=el.textContent.trim();slots(el,el.dataset.w||f);NUM.put(el,f);el.setAttribute("aria-label",f);el.setAttribute("role","img");
+ if(!el.closest("[aria-hidden]")){el.querySelectorAll("span").forEach(function(s){s.setAttribute("aria-hidden","true")})}
+ el.classList.add("on")})})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script src="../skill/adys-design-skill/templates/motion.js"></script>
 <script>
 (function(){
-var RM=matchMedia("(prefers-reduced-motion:reduce)").matches,fmt=function(n){return Math.round(n).toLocaleString("en-US")};
-var E=[["01","Monthly close","Bank feeds reconciled and signed off by the fifth.",4200],
-       ["02","Payroll","Run, filed and explained in plain words.",6800],
-       ["03","Quarterly tax","Set aside as you earn, never a surprise.",3150],
-       ["04","Year end","One tidy pack for your accountant.",1900]];
-var rows=document.getElementById("rows");
-rows.innerHTML=E.map(function(e,i){return '<div class="row" data-r data-n="'+e[3]+'" style="--dl:'+(i*.08)+'s"><span class="ln"></span><span class="n">'+e[0]+'</span><h3>'+e[1]+'</h3><span class="amt">0</span><p>'+e[2]+'</p></div>'}).join("");
-function count(el,to,ms,done){if(RM){el.textContent=fmt(to);done&&done();return}
-  var t0=performance.now();(function f(t){var k=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-k,4);el.textContent=fmt(to*e);k<1?requestAnimationFrame(f):done&&done()})(t0)}
-/* hero figure counts in after its mask rises */
-setTimeout(function(){count(document.getElementById("big"),1284309,2600)},500);
-/* rows: draw rule, then count amount; sum counts after all rows are in */
-var seen=0,sumEl=document.getElementById("sum"),total=E.reduce(function(a,e){return a+e[3]},0);
-var io=new IntersectionObserver(function(es){es.forEach(function(en){if(!en.isIntersecting)return;io.unobserve(en.target);var el=en.target;el.classList.add("in");
-  if(el.dataset.n){count(el.querySelector(".amt"),+el.dataset.n,1600);if(++seen===E.length)setTimeout(function(){count(sumEl,total,1800)},500)}})},{threshold:.35});
-document.querySelectorAll("[data-r]").forEach(function(e){io.observe(e)});
+var d=document,M=window.Motion,H=d.documentElement;
+var Q=function(s,r){return[].slice.call((r||d).querySelectorAll(s))};
+var fmtC=function(c){return (c/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2})};
+var pad=function(n){return String(n).padStart(2,"0")};
+var put=NUM.put;
+var RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+var gs=window.gsap,ST=window.ScrollTrigger,OK=!!(M&&M.ok&&!RM);
+var mobile=function(){return innerWidth<=700};
+
+/* =====================================================================================
+   GLSL (own, in this page). ENGRAVING = the signature object.
+   rosette band: N copies of a k-lobed rose r = R0 + A sin(k a + j 2pi/N), solved per pixel without a loop:
+     with s=(r-R0)/A, a curve passes through the pixel when (asin(s) - k a)/D or (pi - asin(s) - k a)/D is an integer, D = 2pi/N.
+   Hairline antialiasing from fwidth of that same coordinate; where lines bunch up (envelope edges, fwidth > 1) coverage tends to the mean ink density instead of aliasing.
+   ground: ruled lines every 32 css px that undulate like lathe-work (uWave) and relax toward straight ledger rules; a brass index line every 8th.
+   Everything is placed in PAGE space (css px) so rosettes and rules scroll with the paper. Hairline widths are in css px, not device px.
+   ===================================================================================== */
+var FS="#extension GL_OES_standard_derivatives : enable\nprecision highp float;\n"+
+"uniform vec2 uRes;uniform float uTime,uPx,uY,uWave;uniform vec4 uA,uB,uW;uniform vec3 uBg,uInk,uAcc;\n"+
+"float fw(float w){\n#ifdef GL_OES_standard_derivatives\nreturn fwidth(w);\n#else\nreturn .06;\n#endif\n}\n"+
+"float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+"float cov(float w){float f=abs(fract(w-.5)-.5),e=fw(w);float c=1.-smoothstep(e*.30,e*1.05,f);return mix(c,.34,smoothstep(.9,1.7,e));}\n"+
+"float band(vec2 v,float R0,float A,float k,float N,float rot){float r=length(v),a=atan(v.y,v.x)+rot;float s=(r-R0)/A;if(abs(s)>=1.)return 0.;\n"+
+" float ph=asin(s),D=6.2831853/N;float c1=cov((ph-k*a)/D),c2=cov((3.14159265-ph-k*a)/D);return max(c1,c2)*(1.-smoothstep(.96,1.,abs(s)));}\n"+
+"void main(){\n"+
+" vec2 px=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y)/uPx;vec2 pg=vec2(px.x,px.y+uY);float t=uTime;\n"+
+" float amp=uWave*(5.+2.*sin(t*.23));\n"+
+" float wy=pg.y+amp*sin(pg.x*.011+t*.35)+amp*.6*sin(pg.x*.027-t*.2+pg.y*.004);\n"+
+" float rule=cov(wy/32.),idx=cov(wy/256.);\n"+
+" float br=1.+.14*sin(t*.42);\n"+
+" vec3 col=uBg;float lA=0.,lB=0.,lW=0.;\n"+
+" vec2 vA=pg-uA.xy;float RA=uA.z;\n"+
+" if(uA.w>0.&&length(vA)<RA*1.05){float rt=t*.035;\n"+
+"  lA=max(lA,band(vA,RA*.80,RA*.20*br,9.,26.,rt));lA=max(lA,band(vA,RA*.52,RA*.15*br,6.,22.,-rt*1.3));\n"+
+"  lA=max(lA,band(vA,RA*.30,RA*.10*br,13.,18.,rt*1.7));lA=max(lA,band(vA,RA*.12,RA*.05,10.,14.,-rt*2.));}\n"+
+" vec2 vB=pg-uB.xy;float RB=uB.z;\n"+
+" if(uB.w>0.&&length(vB)<RB*1.05){float rt=-t*.04;lB=max(lB,band(vB,RB*.74,RB*.22*br,7.,24.,rt));lB=max(lB,band(vB,RB*.42,RB*.14,11.,18.,-rt*1.4));}\n"+
+" vec2 vW=pg-uW.xy;float RW=uW.z;\n"+
+" if(uW.w>0.&&length(vW)<RW*1.05){lW=max(band(vW,RW*.82,RW*.16*br,8.,26.,t*.03),band(vW,RW*.58,RW*.12,5.,20.,-t*.04));}\n"+
+" col=mix(col,uInk,rule*(.12+.06*uWave));col=mix(col,uAcc,idx*.22);\n"+
+" col=mix(col,uInk,lA*uA.w*.30);col=mix(col,uAcc,lB*uB.w*.50);col=mix(col,uInk,lW*uW.w*.24);\n"+
+" col-=(hash(floor(gl_FragCoord.xy))-.5)*.010;gl_FragColor=vec4(col,1.);}";
+
+/* ---------- engraving runner: one canvas, one context, 30 fps, pauses when hidden / covered by the green close ---------- */
+var cv=d.getElementById("gl-stage"),G=null,gl=null,paused=false,EN={dirty:true,A:[0,0,0,0],B:[0,0,0,0],W:[0,0,0,0]};
+function bootGL(){
+ gl=cv.getContext("webgl",{antialias:false,alpha:false,powerPreference:"low-power"});if(!gl){H.classList.add("no-gl");cv.remove();return}
+ gl.getExtension("OES_standard_derivatives");
+ var mk=function(t,s){var h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS)){console.warn("engraving shader",gl.getShaderInfoLog(h));return null}return h};
+ var v=mk(gl.VERTEX_SHADER,"attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}"),f=mk(gl.FRAGMENT_SHADER,FS);
+ if(!v||!f){H.classList.add("no-gl");cv.remove();gl=null;return}
+ var pr=gl.createProgram();gl.attachShader(pr,v);gl.attachShader(pr,f);gl.linkProgram(pr);
+ if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){H.classList.add("no-gl");cv.remove();gl=null;return}
+ gl.useProgram(pr);var b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ var l=gl.getAttribLocation(pr,"p");gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,2,gl.FLOAT,false,0,0);
+ var U={};["uRes","uTime","uPx","uY","uWave","uA","uB","uW","uBg","uInk","uAcc"].forEach(function(n){U[n]=gl.getUniformLocation(pr,n)});
+ var hex=function(h,n){var c=[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)/255});gl.uniform3f(U[n],c[0],c[1],c[2])};
+ hex("#F3EFE4","uBg");hex("#10392C","uInk");hex("#B8892B","uAcc");
+ var dpr=1,t0=performance.now(),last=0,raf=0,q=1,gapAcc=0,gapN=0,fixedQ=/[?&]fixed\b/.test(location.search); /* q: adaptive render scale, see loop */
+ function size(){var w=innerWidth,h=innerHeight;dpr=Math.min(devicePixelRatio||1,1.5);if(w*h*dpr*dpr>2.4e6)dpr=Math.max(1,Math.sqrt(2.4e6/(w*h)));dpr*=q;
+  var W=Math.round(w*dpr),Hh=Math.round(h*dpr);if(cv.width!==W||cv.height!==Hh){cv.width=W;cv.height=Hh;gl.viewport(0,0,W,Hh)}
+  gl.uniform2f(U.uRes,W,Hh);gl.uniform1f(U.uPx,dpr)}
+ var ss=function(a,b,x){x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+ function draw(t){var y=scrollY,vh=innerHeight;
+  /* the ground undulates fully in the hero, relaxes with the first screen of scroll, and keeps 18% so it never goes dead */
+  var wave=.18+.82*(1-ss(0,vh*1.15,y));
+  gl.uniform1f(U.uTime,t);gl.uniform1f(U.uY,y);gl.uniform1f(U.uWave,wave);
+  gl.uniform4fv(U.uA,EN.A);gl.uniform4fv(U.uB,EN.B);gl.uniform4fv(U.uW,EN.W);gl.drawArrays(gl.TRIANGLES,0,3)}
+ function loop(now){raf=requestAnimationFrame(loop);if(paused||d.hidden){last=0;return}if(now-last<32)return;
+  /* governor: target gap is 32 ms (30 fps). If the average gap stays above 52 ms the GPU is struggling: render fewer pixels (the canvas is CSS-scaled), floor .5 */
+  if(last&&!fixedQ){gapAcc+=now-last;if(++gapN>=24){if(gapAcc/gapN>52&&q>.5){q=Math.max(.5,q*.8);EN.dirty=true}gapAcc=0;gapN=0}}
+  last=now;if(EN.dirty){size();EN.dirty=false}draw((now-t0)/1000)}
+ G={still:function(){size();EN.dirty=false;draw(14)},redraw:function(){if(RM&&gl){size();draw(14)}},dirty:function(){EN.dirty=true}};
+ cv.addEventListener("webglcontextlost",function(e){e.preventDefault();cancelAnimationFrame(raf);H.classList.add("no-gl");cv.remove()});
+ if(RM){G.still();addEventListener("scroll",G.redraw,{passive:true});addEventListener("resize",G.redraw)}else{size();raf=requestAnimationFrame(loop)}
+}
+/* page-space placement of the rosettes, recomputed on resize/refresh (hero rosettes, plate ring) */
+function place(){
+ var hero=d.querySelector(".hero"),pl=d.querySelector(".plate .pf"),W=innerWidth,m=mobile();
+ var hr=hero.getBoundingClientRect(),ht=hr.top+scrollY,hh=hr.height;
+ EN.A=m?[W*.68,ht+hh*.25,Math.min(W*.52,hh*.28),1]:[W*.68,ht+hh*.30,Math.min(W*.26,hh*.42),1];
+ EN.B=m?[W*.0,ht+hh*.13,W*.17,1]:[W*.07,ht+hh*.27,Math.min(W*.17,hh*.29),1];
+ var pr=pl.getBoundingClientRect(),R=Math.hypot(pr.width,pr.height)/2*1.12;
+ EN.W=[pr.left+pr.width/2,pr.top+scrollY+pr.height/2,R,1];
+ EN.dirty=true;if(G)G.redraw()}
+
+/* ---------- canvas-2D rosettes for the green seal and the footer: drawn once, then rotated by the compositor (moire = the breathing) ---------- */
+function bands(cv2,list,rgba,lw){var r=cv2.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.5),px=Math.max(2,Math.round(r.width*dpr));cv2.width=cv2.height=px;
+ var c=cv2.getContext("2d");c.clearRect(0,0,px,px);c.translate(px/2,px/2);var u=px/600;c.strokeStyle=rgba;c.lineWidth=lw*dpr;c.lineJoin="round";
+ list.forEach(function(b){var st=Math.round(b.k*20);c.beginPath();for(var j=0;j<b.N;j++)for(var s=0;s<=st;s++){var th=s/st*6.2832,rr=(b.R+b.A*Math.sin(b.k*th+6.2832*j/b.N))*u,x=rr*Math.cos(th),y=rr*Math.sin(th);s?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()})}
+var sl1=d.getElementById("sl1"),sl2=d.getElementById("sl2"),fb1=d.getElementById("fb1");
+function drawRosettes(){
+ bands(sl1,[{R:205,A:34,k:9,N:26},{R:104,A:20,k:13,N:18}],"rgba(225,187,106,.62)",.8);
+ bands(sl2,[{R:150,A:28,k:6,N:22},{R:204,A:16,k:11,N:20}],"rgba(225,187,106,.42)",.8);
+ bands(fb1,[{R:210,A:60,k:7,N:24},{R:120,A:36,k:11,N:18}],"rgba(225,187,106,.32)",.8)}
+var rt;addEventListener("resize",function(){clearTimeout(rt);rt=setTimeout(drawRosettes,200)});
+
+/* ---------- opening: no loader (content first). Hero choreography waits only for fonts, max 0.8 s ---------- */
+var Rrel;M.ready=new Promise(function(r){Rrel=r});
+M.init({loader:false});
+if(!OK)Rrel();else Promise.race([d.fonts.ready,new Promise(function(r){setTimeout(r,800)})]).then(Rrel);
+
+/* engraving boots right away (shader compile is the slowest thing here on software GL) */
+bootGL();place();drawRosettes();
+addEventListener("resize",function(){place()});
+
+/* ---------- hero figure and stats: hidden start states set by GSAP only, so no-JS / reduced motion / CDN failure show the finished page ---------- */
+var big=d.getElementById("big"),BIG=1284309,stats=Q(".stat .sn b");
+if(OK){
+ gs.set(".bar>.ln,.hhead .ln,.stat .ln,#hdbl i",{scaleX:0});
+ gs.set(".hhead .fd,.fcap,.acts",{opacity:0,y:14});
+ gs.set(".fig .mk>span",{yPercent:118});gs.set(".fig .cur,.fig .cts",{opacity:0});
+ gs.set(".stat .cap,.stat .sn",{opacity:0,y:12});
+ gs.set(".nav>*",{opacity:0,y:-12});
+ gs.set(".paper",{"--mr":0});gs.set("#gl-stage",{opacity:0});
+ put(big,"0");stats.forEach(function(b){put(b,"00")})}
+
+/* =====================================================================================
+   HERO CHOREOGRAPHY (runs when fonts are ready: Motion.ready)
+   enter: rule draws, hero blocks arrive in .15s steps (Walton measured 150ms line stagger), figure rises from its mask and counts up
+   (expo.out 2.8s), double underline draws after it, stat columns draw + count, engraving fades up. idle: engraving breathes.
+   ===================================================================================== */
+M.ready.then(function(){
+ if(!OK)return;
+ var o={v:0},tl=gs.timeline({defaults:{ease:"expo.out"}});
+ tl.to("#gl-stage",{opacity:1,duration:2.2,ease:"power2.out"},0)
+  .to(".bar>.ln",{scaleX:1,duration:1.4,ease:"power4.inOut"},0)
+  .to(".nav>*",{opacity:1,y:0,duration:1,stagger:.1},.1)
+  .to(".hhead .ln",{scaleX:1,duration:1.6,ease:"power4.inOut"},0)
+  .to(".hhead .fd",{opacity:1,y:0,duration:1,stagger:.15},.15)
+  .to(".paper",{"--mr":1,duration:2.2,ease:"power4.inOut"},.2)
+  .to(".fig .mk>span",{yPercent:0,duration:1.5},.3)
+  .to(o,{v:BIG,duration:2.8,ease:"expo.out",onUpdate:function(){put(big,Math.max(0,Math.round(o.v)).toLocaleString("en-US"))}},.45)
+  .to(".fig .cur,.fig .cts",{opacity:1,duration:1,stagger:.1},.9)
+  .to("#hdbl i",{scaleX:1,duration:1.5,ease:"power4.inOut",stagger:.14},1.5)
+  .to(".fcap",{opacity:1,y:0,duration:1},1.7)
+  .to(".stat .ln",{scaleX:1,duration:1.2,ease:"power4.inOut",stagger:.15},1)
+  .to(".stat .cap,.stat .sn",{opacity:1,y:0,duration:1,stagger:.075},1.1)
+  .to(".acts",{opacity:1,y:0,duration:1},1.35);
+ stats.forEach(function(b,k){var c={v:0},n=+b.dataset.n;tl.to(c,{v:n,duration:1.3,ease:"power2.out",onUpdate:function(){put(b,pad(Math.max(0,Math.round(c.v))))}},1.2+k*.15)});
+ /* scroll-linked exit: the figure and block lift away slower than the page while the engraving ground relaxes (see draw()) */
+ gs.to(".figrow",{yPercent:-16,opacity:.2,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:true}});
+ gs.to(".hfoot",{y:-36,ease:"none",scrollTrigger:{trigger:".hero",start:"top top",end:"bottom top",scrub:true}});
+});
+
+/* =====================================================================================
+   LOOSE LEAVES: PINNED + SCRUBBED (not pinned at 700px and below: it scrubs while it scrolls through).
+   Four slips start scattered (seeded offsets, fractions of the desk so they stay in frame), fly to their cells; the three totals are linear interpolations
+   of cents toward 16,050.00 so the spread (max - min) is exact and reaches 0.00; the double rule under it draws last; ticks draw on each slip.
+   ===================================================================================== */
+var tT=[Q("#t1")[0],Q("#t2")[0],Q("#t3")[0]],T0=[1621050,1598000,1611235],TF=1605000,tsp=d.getElementById("tsp");
+function tens(p){var v=T0.map(function(x){return Math.round(x+(TF-x)*p)}),sp=Math.max.apply(null,v)-Math.min.apply(null,v);
+ tT.forEach(function(e,i){put(e,fmtC(v[i]))});put(tsp,fmtC(sp))}
+tens(1);
+M.scene(d.getElementById("loose"),{start:mobile()?"top 85%":"top 62px",length:mobile()?"70%":"170%",pin:!mobile(),scrub:.5},function(tl,ctx){
+ if(ctx.static){return}
+ var desk=d.getElementById("desk"),slips=Q(".slip",desk),S=[{x:.12,y:.34,r:-12},{x:-.22,y:.26,r:9},{x:.30,y:-.20,r:14},{x:-.26,y:-.34,r:-8}];
+ slips.forEach(function(s,i){var q=S[i],paths=s.querySelector("svg path");
+  gs.set(s,{x:function(){return q.x*desk.offsetWidth},y:function(){return q.y*desk.offsetHeight},rotation:q.r,zIndex:4-i,opacity:.0});
+  gs.set(paths,{strokeDasharray:1,strokeDashoffset:1});
+  tl.to(s,{opacity:1,duration:.35,ease:"power2.out"},i*.1)
+    .to(s,{x:0,y:0,rotation:0,duration:2.2,ease:"power3.inOut"},.5+i*.45)
+    .to(paths,{strokeDashoffset:0,duration:.5,ease:"power2.inOut"},3.2+i*.15)});
+ gs.set("#spdbl i",{scaleX:0});
+ var c={p:0};tens(0);
+ tl.to(c,{p:1,duration:3.4,ease:"power2.inOut",onUpdate:function(){tens(c.p)}},.7)
+   .to("#spdbl i",{scaleX:1,duration:.7,ease:"power4.inOut",stagger:.18},4.2)
+   .to({},{duration:.7},4.9)});
+
+/* =====================================================================================
+   ENTRIES: PINNED + SCRUBBED. Timeline 0..~10 on scroll (pin = 360% of the viewport, Mercury pins its hero 1.5 viewports: measured sticky parent 2250px for a 900px hero).
+   rows arrive one by one (rule draws, cells rise), each amount counts up, the row's tick draws, the live total (= sum of the row integers in cents)
+   and the running balance follow; at the end the total rule and the double rule draw and the book locks as balanced.
+   Counters are rebuilt from the row array on every update, so scrubbing backwards stays exact and nothing can go negative.
+   ===================================================================================== */
+var rows=Q(".row[data-amt]"),amts=rows.map(function(r){return+r.dataset.amt}),cur=rows.map(function(){return 0}),BF=128430900;
+var el={sum:d.getElementById("sum"),run:d.getElementById("run"),en:d.getElementById("eq-en"),cf:d.getElementById("eq-cf")};
+function resum(){var s=cur.reduce(function(a,b){return a+b},0);put(el.sum,fmtC(s));put(el.en,fmtC(s));put(el.cf,fmtC(BF+s));put(el.run,fmtC(BF+s))}
+var entST=null;
+M.scene(d.getElementById("entries"),{start:"top 62px",length:"360%",scrub:.5},function(tl,ctx){
+ if(ctx.static){cur=amts.slice();resum();return}
+ entST=ctx.st;
+ resum();rows.forEach(function(r){put(r.querySelector(".amt"),"0.00")});
+ gs.set(".vr",{scaleY:0});gs.set(".hd>*:not(.ln)",{opacity:0,y:8});gs.set(".hd .ln",{scaleX:0});gs.set(".run",{opacity:0,y:10});
+ gs.set(".tot .tl,.tot .sum",{opacity:0,y:10});gs.set("#tot .ln",{scaleX:0});gs.set("#tdbl i",{scaleX:0});gs.set(".eq>span",{opacity:0,y:8});gs.set("#bal path",{strokeDasharray:1,strokeDashoffset:1});
+ tl.to(".vr",{scaleY:1,duration:1.2,ease:"power3.inOut",stagger:.1},0)
+   .to(".hd .ln",{scaleX:1,duration:.7,ease:"power3.inOut"},0)
+   .to(".hd>*:not(.ln)",{opacity:1,y:0,duration:.5,ease:"power3.out",stagger:.04},.1)
+   .to(".run",{opacity:1,y:0,duration:.6,ease:"power3.out"},.2)
+   .to(".tot .tl,.tot .sum",{opacity:1,y:0,duration:.6,ease:"power3.out",stagger:.08},.4);
+ rows.forEach(function(r,i){
+  var t=.6+i*1.55,o={v:0},cells=Q(":scope > :not(.ln)",r),rl=r.querySelector(".ln"),path=r.querySelector(".tk path"),amt=r.querySelector(".amt");
+  gs.set(cells,{opacity:0,y:10});gs.set(rl,{scaleX:0});gs.set(path,{strokeDasharray:1,strokeDashoffset:1});
+  tl.to(rl,{scaleX:1,duration:.5,ease:"power3.out"},t)
+    .to(cells,{opacity:1,y:0,duration:.6,ease:"power3.out",stagger:.05},t+.1)
+    .to(o,{v:amts[i],duration:1,ease:"power2.out",onUpdate:function(){cur[i]=Math.max(0,Math.round(o.v));put(amt,fmtC(cur[i]));resum()}},t+.35)
+    .to(path,{strokeDashoffset:0,duration:.45,ease:"power2.inOut"},t+1.25)});
+ var e=.6+rows.length*1.55;
+ tl.to("#tot .ln",{scaleX:1,duration:.5,ease:"power3.out"},e)
+   .to("#tdbl i",{scaleX:1,duration:.7,ease:"power4.inOut",stagger:.18},e+.6)
+   .to(".sum",{scale:1.035,transformOrigin:"100% 50%",duration:.18,ease:"power2.out"},e+1)
+   .to(".sum",{scale:1,duration:.5,ease:"power3.out"},e+1.18)
+   .to(".eq>span",{opacity:1,y:0,duration:.6,ease:"power3.out",stagger:.1},e+1)
+   .to("#bal path",{strokeDashoffset:0,duration:.5,ease:"power2.inOut"},e+1.5)
+   .to({},{duration:.6},e+2)})
+
+/* =====================================================================================
+   THE PLATE: mask reveal (data-mask, motion.js) + scrubbed parallax (data-speed .86, motion.js) + a scrubbed drawing:
+   outlines draw, fills and text fade in, and the stamp lands last (scale 1.6 to 1, expo/power4 out). The engraving frames the plate as a rosette ring (GLSL, uW).
+   ===================================================================================== */
+M.scene(d.getElementById("plate"),{pin:false,start:"top 78%",length:"85%",scrub:.6},function(tl,ctx){
+ if(ctx.static)return;
+ var svg=d.querySelector("#plate svg");
+ Q(".dr",svg).forEach(function(e){gs.set(e,{strokeDasharray:1,strokeDashoffset:1});tl.to(e,{strokeDashoffset:0,duration:3.2,ease:"power1.inOut"},+e.dataset.d*3)});
+ Q(".fl,.tx",svg).forEach(function(e){var o=+(e.getAttribute("opacity")||1);gs.set(e,{opacity:0});tl.to(e,{opacity:o,duration:1.4,ease:"power2.out"},+e.dataset.d*3)});
+ var st=svg.querySelector(".stamp");
+ gs.set(st,{opacity:0,scale:1.6,transformOrigin:"50% 50%"});
+ tl.to(st,{opacity:1,duration:.7,ease:"power2.out"},7.8).to(st,{scale:1,duration:1.4,ease:"power4.out"},7.8)
+   .to({},{duration:.8},9.8)});
+
+/* =====================================================================================
+   RULES, CLOSE, FOOTER, ENGRAVING HAND-OFF
+   ===================================================================================== */
+if(OK){
+ /* every section rule draws as it arrives (hairline rule: 1.4s power4.inOut, same curve as the hero rules) */
+ Q(".sech .ln,.fln .ln,.fsmall .ln,.leg .ln,.tri .ln").forEach(function(l){gs.fromTo(l,{scaleX:0},{scaleX:1,duration:1.4,ease:"power4.inOut",scrollTrigger:{trigger:l,start:"top 94%",once:true}})});
+ /* surface change: the green panel widens from an inset frame to full bleed while it scrolls in; the seal inks in radially, scrubbed */
+ gs.fromTo("#open",{clipPath:"inset(10vh 6vw 0vw 6vw)"},{clipPath:"inset(0vh 0vw 0vw 0vw)",ease:"none",scrollTrigger:{trigger:"#open",start:"top bottom",end:"top 20%",scrub:true}});
+ gs.fromTo("#seal",{clipPath:"circle(0% at 50% 50%)"},{clipPath:"circle(72% at 50% 50%)",ease:"none",scrollTrigger:{trigger:"#open",start:"top 70%",end:"top 5%",scrub:true}});
+ /* once the green panel covers the viewport the engraving stops drawing (cost): pause, resume when it leaves */
+ ST.create({trigger:"#open",start:"top top",onEnter:function(){paused=true},onLeaveBack:function(){paused=false}});
+ /* footer wordmark: motion.js data-split triggers at top 90%, which an element at the very bottom of the page can never reach on a short screen (found at 390x844: it stayed hidden), so it has its own trigger at the viewport edge */
+ gs.fromTo(".wmx span",{yPercent:115},{yPercent:0,duration:1.7,ease:"expo.out",scrollTrigger:{trigger:".wmx",start:"top 99%",once:true}});
+ /* double underline under "books" draws after the headline has risen */
+ var em=d.querySelector("#oh em");if(em){gs.set(em,{"--u":0});ST.create({trigger:"#oh",start:"top 70%",once:true,onEnter:function(){gs.to(em,{"--u":1,duration:1.3,ease:"power4.inOut",delay:1})}})}
+}
+function refreshAll(){place();ST&&ST.refresh()}
+d.fonts&&d.fonts.ready.then(function(){requestAnimationFrame(refreshAll)});
+addEventListener("load",refreshAll);
+if(ST)ST.addEventListener("refresh",place);
+
+/* anchors to the pinned scenes land at the START of the pinned scene (the default lands at the end of the pin spacer, with the book already complete) */
+d.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[href="#entries"],a[href="#loose"]');if(!a||!M.lenis)return;var st=a.getAttribute("href")==="#entries"?entST:null;
+ if(a.getAttribute("href")==="#loose"){var pin=ST.getAll().filter(function(x){return x.vars&&x.vars.trigger===d.getElementById("loose")})[0];st=pin}
+ if(st){e.preventDefault();e.stopPropagation();M.lenis.scrollTo(st.start+40,{duration:1.6,easing:function(x){return 1-Math.pow(1-x,4)}})}},true);
+
+/* ---------- nav progress rule (brass, scroll-linked, no easing) ---------- */
+var bar=d.querySelector(".bar");
+function prog(){var h=H.scrollHeight-innerHeight;bar.style.setProperty("--p",h>0?Math.min(1,scrollY/h).toFixed(4):0)}
+addEventListener("scroll",prog,{passive:true});addEventListener("resize",prog);prog();
 })();
-/* ---- KIT js ---- */
+/* ---- KIT js (pill internals + roll text), inlined ---- */
 (function(){
-/* build pill internals (bg layer + ghost arrow) and roll text letters */
 document.querySelectorAll(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
  var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}
  var t=p.querySelector(".t");if(t&&!t.querySelector(".roll")){t.dataset.roll=1}});
 document.querySelectorAll("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
- e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-if(fine&&!RM){
- document.querySelectorAll("[data-mag]").forEach(function(e){var k=+e.dataset.mag||.3;
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect();e.style.transition="transform .15s";e.style.transform="translate("+((ev.clientX-r.left-r.width/2)*k).toFixed(1)+"px,"+((ev.clientY-r.top-r.height/2)*k).toFixed(1)+"px)"});
-  e.addEventListener("pointerleave",function(){e.style.transition="transform .8s cubic-bezier(.23,1,.32,1)";e.style.transform=""})});
- document.querySelectorAll("[data-tilt]").forEach(function(e){var b=e.dataset.base||"";
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=b+" perspective(700px) rotateY("+(x*14).toFixed(1)+"deg) rotateX("+(-y*14).toFixed(1)+"deg) scale(1.03)"});
-  e.addEventListener("pointerleave",function(){e.style.transform=b})});
- var c=document.querySelector(".curl");if(c){var x=0,y=0,tx=0,ty=0;addEventListener("pointermove",function(ev){tx=ev.clientX;ty=ev.clientY;var h=ev.target.closest&&ev.target.closest("[data-cur]");if(h){c.firstChild.textContent=h.dataset.cur;c.classList.add("on");c.style.scale=1}else{c.classList.remove("on");c.style.scale=0}});
-  (function f(){x+=(tx-x)*.16;y+=(ty-y)*.16;c.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)";requestAnimationFrame(f)})()}
-}
-/* parallax frames: inner layer moves at a different speed than the page (Casa Momo: ~.82) */
-var P=[].slice.call(document.querySelectorAll("[data-par]"));
-function par(){var h=innerHeight;P.forEach(function(e){var r=e.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>h)return;var o=((r.top+r.height/2)-h/2)/h;e.style.transform="translate3d(0,"+(RM?0:(-o*(+e.dataset.par||.14)*r.height)).toFixed(1)+"px,0) scale(1.18)"})}
-addEventListener("scroll",par,{passive:true});addEventListener("resize",par);par();
+ e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});
 })();
-
 </script>
 </body>
 </html>

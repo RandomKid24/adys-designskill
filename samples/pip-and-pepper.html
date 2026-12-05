@@ -1,165 +1,851 @@
 <!DOCTYPE html>
+<!--
+PROCESS NOTES (Ady's Design Skill v2: strategy brief docs/briefs/pip-and-pepper.md, motion layer, audit gate). Round 3 rebuild. Numbers below were measured, not recalled.
+0 STRATEGY (docs/briefs/pip-and-pepper.md, approved): bored 18-30 thumb on a mid-range phone, one action "Grab a bag" (nav, hero, after each flavour, end), dial 4 desktop / 3 phone,
+  budgets: < 3 MB, one live WebGL canvas, no loader, 390px designed, focus rings 3:1 on every colour panel, reduced motion = final state.
+1 RESEARCH (round 2, headless Chrome + playwright-core; NOT repeated in round 3, no new sites were opened). /40 by the rubric:
+  Yaas Energy yaas-energy.com 32 [5 5 4 4 4 3 3 4] (loader + giant wordmark with tilted cans over it); Thunderbuns thunder-buns.com 33 [4 5 4 5 4 4 3 4] (one sticker language);
+  Sour Boys sour.gg 31 [4 4 3 5 4 3 3 5] (illustrated chrome, bag carousel); Cymbiotika by DOE doemedia.com/cymbiotika 31 [4 4 4 4 4 4 3 4] (product dissolves into a stipple cloud,
+  surface changes blue > white > green); Matcha Yama matchayama.com 29 [3 5 2 3 4 4 5 3] (edge-to-edge headline, static hero).
+  Opened but NOT rated: Siglitos (stayed on its yellow loader for 16 s headless), Letz Kola (timed out at 40 s), Nitehawk (not food).
+2 TEARDOWN rows still used (round 2 probes, values sit next to the code that borrows them): Thunderbuns .marquee-advanced (65.1 px/s) and Sour flavor-track (79.3 px/s) -> ticker;
+  Sour hero bag float (4.5 s ease-in-out, -8px, +-1.5deg) -> .hbag-in; Matcha spoon parallax (moves .79x page) -> plate frames; Liquid Death footer -> footer; Delta Cafes a.cta -> pill;
+  Casa Momo menu button -> roll text and chip. NO teardown row exists for the parts new in round 3, and that is stated here on purpose: the tear-strip interaction (own concept, from the
+  bag's own TEAR HERE line), the <= 1.2 s loader with skip (rule from the skill, not a probed site), the phone sticky-sheet stack (recipe in references/awwwards-patterns.md), the sticky
+  (not pinned) run (chosen because the audit counted the ScrollTrigger pin as layout shift 3.8).
+3 CONCEPT: print becomes pack. The brand's world is the press room: halftone dots, misregistration, crimp seals, tear strip, batch codes.
+  SPINE: the bag (loader, hero, tear, each flavour, end fan). SIGNATURE: tear the bag (touch/mouse drag along the top strip, or tap/Enter): the strip peels, crumbs spill, the bag refills
+  with the next flavour and the hero's halftone repaints in that flavour's colour. Not cursor-based: it is a drag gesture on the object, the strip is a real button.
+4 STORYBOARD (enter / idle / scroll / exit): no loader (removed 5 Dec: it only delayed the page). Hero = char reveal, bag assembles (seals slide in and crimp, body
+  springs, label stamps, barcode draws), idle (float, breathing, bobbing crumbs, spinning seal, peel hint every ~4 s until touched), scroll lifts the bag. Ticker = velocity marquee.
+  Statement = words fill with scroll. Run (wide) = sticky stage, scrubbed: type strip travels, panels slide, bag turns per flavour, press field repaints. Run (phone) = three sticky colour sheets,
+  each slides over the last, covered sheet shrinks, arriving bag swings in. Inside = ink chapter, plates open from masks, counts. End = scissors cut, bags drop into a fan, Grab a bag.
+5 BUILD: samples/pip-and-pepper.html only; shared files untouched. One WebGL canvas total (hero, carried into the run), phones get a CSS halftone and no WebGL.
+6 VERIFY: audit.mjs, capture.mjs, probe-motion.mjs, own frame scripts; see the delivery report for numbers.
+-->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pip &amp; Pepper · demo (fictional brand)</title>
+<meta name="description" content="Demo page for a fictional snack brand, made with Ady's Design Skill.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../skill/adys-design-skill/templates/motion.css">
 <style>
-/* Design: SNACK. World = bold packaging. Details: sticker shapes that follow the cursor with lag, flat colour blocks, a pinned horizontal run where the whole page changes colour per flavour. Loud, friendly, still flat. */
-:root{--bg:#FFE9C7;--fg:#1A1209;--ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--p:0;--f:"Bricolage Grotesque",system-ui,sans-serif}
+/* WORLD: the press room and the snack aisle. Halftone dots, misregistered ink, crimp seals, net-weight stamps, batch codes, a tear strip.
+   No pointer-following, no tilt, no glow. Stickers are drawn, placed by hand, and animated by the scroll or by time only.
+   Surfaces: cream hero + statement, a pinned run that repaints the page per flavour, an ink "inside the bag" chapter, a red tear-open close, an ink footer. */
+:root{--cream:#FFE9C7;--ink:#1A1209;--chili:#FF4B2B;--lime:#C8F169;--plum:#5B2A86;
+  --ease:cubic-bezier(.23,1,.32,1);--io:cubic-bezier(.86,0,.07,1);--f:"Bricolage Grotesque",system-ui,sans-serif;
+  --pad:clamp(18px,4.2vw,64px);--nfg:var(--ink);--nbg:var(--cream);--ring:var(--ink);--hc:var(--chili)}
 *{box-sizing:border-box;margin:0}
-body{background:var(--bg);color:var(--fg);font-family:var(--f);font-weight:500;-webkit-font-smoothing:antialiased;transition:background-color .9s var(--io),color .6s}
-a{color:inherit}:focus-visible{outline:3px solid currentColor;outline-offset:4px}
-.skip{position:absolute;left:-999px;top:8px;background:#000;color:#fff;padding:8px 12px;z-index:99}.skip:focus{left:8px}
-.nav{position:fixed;z-index:30;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:center;padding:18px clamp(18px,4vw,48px);color:var(--fg);transition:color .6s}
-.nav b{font-weight:800;font-size:22px;letter-spacing:-.04em}
-.nav a{font-weight:800;text-decoration:none;font-size:14px;border:2px solid currentColor;padding:8px 14px;transition:background .3s,color .3s}
-.nav a:hover{background:#fff;color:#000}
-/* hero */
-.hero{min-height:100vh;position:relative;display:grid;align-content:center;padding:0 clamp(18px,4vw,48px);overflow:hidden}
-h1{font-weight:800;font-size:clamp(4rem,19vw,20rem);line-height:.8;letter-spacing:-.045em;text-transform:uppercase;position:relative;z-index:2}
-.m{display:block;overflow:hidden;padding:.06em 0 .1em;margin:-.06em 0 -.1em}.m>span{display:block;transform:translateY(125%) rotate(4deg);transform-origin:left;animation:up 1.2s var(--ease) forwards;animation-delay:calc(var(--d)*.12s + .2s)}
-@keyframes up{to{transform:none}}
-.tagline{position:relative;z-index:2;margin-top:3vh;font-size:clamp(1rem,2vw,1.6rem);max-width:26ch;line-height:1.2;font-weight:800;letter-spacing:-.02em;opacity:0;animation:fade 1s var(--ease) 1.1s forwards}
-@keyframes fade{to{opacity:1}}
-.stk{position:absolute;z-index:1;left:0;top:0;will-change:transform;pointer-events:none}
-.stk i{display:block;width:var(--s);height:var(--s);transform:rotate(var(--r));animation:pop 1s var(--ease) both,wob 6s ease-in-out infinite alternate;animation-delay:var(--dl),1s}
-@keyframes pop{from{transform:scale(0) rotate(-90deg)}}
-@keyframes wob{to{rotate:14deg}}
-.s1 i{background:#FF4B2B;border-radius:50%}
-.s2 i{background:#5B2A86;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
-.s3 i{background:#1A1209;border-radius:46% 54% 41% 59%/58% 40% 60% 42%}
-.s4 i{background:#C8F169;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);border-radius:18%}
-/* pinned flavours */
-.run{height:400vh;position:relative}
-.stick{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center}
-.track{display:flex;will-change:transform;transform:translateX(calc(var(--p) * (100vw - 100%)))}
-.pan{flex:0 0 100vw;height:100vh;display:grid;align-content:center;padding:0 clamp(18px,5vw,64px);gap:2vh;position:relative}
-.pan small{font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-.pan h2{font-weight:800;font-size:clamp(3.4rem,17vw,19rem);line-height:.8;letter-spacing:-.045em;text-transform:uppercase}
-.pan p{font-size:clamp(1rem,1.8vw,1.4rem);max-width:28ch;line-height:1.25;font-weight:800;letter-spacing:-.02em}
-.badge{position:absolute;right:clamp(18px,6vw,90px);top:20vh;width:clamp(90px,16vw,230px);aspect-ratio:1;display:grid;place-content:center;text-align:center;font-weight:800;font-size:clamp(14px,2vw,26px);line-height:1;letter-spacing:-.03em;background:var(--fg);color:var(--bg);border-radius:50%;animation:wob2 8s linear infinite}
-@keyframes wob2{to{transform:rotate(360deg)}}
-.dots{position:absolute;left:clamp(18px,5vw,64px);bottom:7vh;display:flex;gap:10px;z-index:5}
-.dots i{width:34px;height:8px;background:currentColor;opacity:.25;transition:opacity .4s,width .6s var(--ease)}.dots i.on{opacity:1;width:70px}
-/* close */
-.end{min-height:90vh;display:grid;align-content:center;padding:12vh clamp(18px,5vw,64px);background:#1A1209;color:#FFE9C7}
-.end h2{font-weight:800;font-size:clamp(3rem,14vw,15rem);line-height:.82;letter-spacing:-.06em;text-transform:uppercase}
-.end h2 span{color:#FF4B2B}
-.btn{justify-self:start;margin-top:6vh;display:inline-block;background:#FF4B2B;color:#1A1209;font-weight:800;font-size:clamp(1rem,2vw,1.4rem);padding:20px 34px;text-decoration:none;transition:transform .5s var(--ease),background .3s}
-.btn:hover{transform:translate(-6px,-6px);background:#FFE9C7;box-shadow:none}
-.note{margin-top:8vh;font-size:12px;opacity:.6}
-@media(prefers-reduced-motion:reduce){.m>span,.tagline,.stk i,.badge{animation:none;transform:none;opacity:1}.track{transition:none}}
-/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, grain, cursor label, tilt, parallax frames, spec chips) ---- */
-body::after{content:"";position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.09;mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .9 0'/></filter><rect width='160' height='160' filter='url(%23n)'/></svg>")}
+html{-webkit-text-size-adjust:100%;background:var(--cream)}
+html.m-loading{overflow:hidden}
+body{background:var(--cream);color:var(--ink);font-family:var(--f);font-weight:500;-webkit-font-smoothing:antialiased;overflow-x:hidden;overflow-x:clip}
+a{color:inherit}
+/* FOCUS: one ring colour per surface (--ring), never currentColor. Computed against each background: ink on cream 15.9, ink on chili 5.6, ink on lime 15, cream on plum 8.3, cream on ink 15.9. */
+:focus-visible{outline:3px solid var(--ring);outline-offset:3px}
+.nav{--ring:var(--nfg)}
+.p-chili,.end{--ring:var(--ink)}.p-lime{--ring:var(--ink)}.p-plum,.in,.foot{--ring:var(--cream)}
+ul,ol{list-style:none;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.skip{position:absolute;left:-999px;top:8px;background:var(--cream);color:var(--ink);border:3px solid var(--ink);font-weight:800;padding:10px 14px;z-index:199}.skip:focus{left:12px;top:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg{display:block}
+
+/* ---------- NAV ---------- */
+.nav{position:fixed;z-index:30;left:0;right:0;top:0;height:72px;display:flex;justify-content:space-between;align-items:center;padding:0 var(--pad);color:var(--nfg);background:var(--nbg)}
+.logo{display:inline-flex;align-items:center;min-height:44px;gap:10px;font-weight:800;font-size:22px;letter-spacing:-.045em;text-decoration:none}
+.logo svg{width:30px;height:30px;--bf:var(--nfg)}
+.nav-r{display:flex;align-items:center;gap:clamp(14px,2.4vw,34px)}
+.nav-l{font-weight:800;font-size:15px;text-decoration:none;letter-spacing:-.01em}
+.nav .pill::before{inset:-12px -8px}
+.nav .pill{--pb:var(--nfg);--pf:var(--nbg);--pa:var(--nfg);--pc:var(--nbg);font-size:15px;font-weight:800}
+.pill.sm{height:44px;--tw:54px}.pill.sm .a{width:44px}.pill.sm .t{padding:0 18px}
+.pill.lg{height:68px;--tw:78px;font-size:clamp(1.1rem,1.8vw,1.5rem);font-weight:800}.pill.lg .a{width:68px}.pill.lg .t{padding:0 30px}
+.pill.lg .a svg{width:22px;height:22px}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;overflow:hidden;background:var(--cream);--fs:min(14.4vw,24svh);--pt:clamp(84px,13svh,120px)}
+.hero-main{position:relative;flex:1;display:flex;flex-direction:column;padding:var(--pt) var(--pad) clamp(20px,5svh,48px)}
+h1{font-weight:800;font-size:var(--fs);line-height:.8;letter-spacing:-.035em;text-transform:uppercase;position:relative;z-index:2;pointer-events:none}
+.hero-sub{position:relative;z-index:2;margin-top:auto;display:grid;gap:16px;justify-items:start;max-width:38ch;background:var(--cream);padding:16px 20px 20px;border:3px solid var(--ink);box-shadow:7px 7px 0 var(--ink)}
+.lede{font-size:clamp(1.05rem,1.7vw,1.45rem);line-height:1.2;font-weight:800;letter-spacing:-.02em}
+.hero-sub .lede{font-size:clamp(1rem,1.45vw,1.25rem)}
+.hero-sub .pill{font-weight:800;--pb:var(--ink);--pf:var(--cream);--pa:var(--chili);--pc:var(--ink);--tw:66px;height:56px;font-size:1.1rem}.hero-sub .pill .a{width:56px}
+
+.hbag{position:absolute;z-index:1;right:calc(var(--pad) + 1.5vw);bottom:clamp(18px,4svh,44px);height:min(70svh,640px);aspect-ratio:300/440}
+/* TEARDOWN sour.gg hero bag showcase (img.bag-showcase__slide; teardown.js + probe-motion load/scroll): idle float "4.5s ease-in-out infinite",
+   keyframes 0%/100% translate 0 rotate -1.5deg, 50% translate 0 -8px rotate 1.5deg; slide swap = opacity .4s measured by the probe (power2.out fit)
+   and transform .55s from scale .96; scroll probe: the slide moves with the page (speedVsPage .017 / 0 / -.016, i.e. no parallax on the hero object).
+   Used here: same 4.5s ease-in-out, -8px, +-1.5deg on .hbag-in; flat ink shadow instead of their drop-shadow(0 14px 18px). Assembly timeline is mine. */
+.hbag-in{position:relative;height:100%;animation:float 4.5s ease-in-out 3s infinite}
+.hsvg{height:100%}
+.hbag-in svg,.sb-bag svg,.pb svg,.fb-in svg{width:100%;height:100%;overflow:visible}
+/* SIGNATURE: tear the bag. A drag (touch or mouse) along the top strip peels it; past 70% it comes off, crumbs spill, the bag refills with the next flavour
+   and the hero's print colour changes. The strip is a real button (Enter or Space tears it) and keeps vertical page scroll (touch-action:pan-y). */
+.tbtn{position:absolute;z-index:4;left:0;right:0;top:3%;height:17%;touch-action:pan-y;cursor:grab;border-radius:8px}
+.tbtn:active{cursor:grabbing}
+.spit{position:absolute;top:13%;aspect-ratio:1;z-index:5;pointer-events:none}.spit svg{width:100%;height:100%}
+/* css halftone for phones and for when WebGL is missing: two print screens (flavour colour, ink) sliding one cell, no canvas */
+.hdots{display:none;position:absolute;inset:-48px;z-index:0;pointer-events:none;animation:dots 7s linear infinite;
+  background:radial-gradient(circle,var(--hc) 30%,transparent 32%) 0 0/20px 20px,radial-gradient(circle,var(--ink) 11%,transparent 13%) 10px 10px/20px 20px;
+  -webkit-mask-image:linear-gradient(165deg,transparent 26%,rgba(0,0,0,.4) 52%,#000 86%);mask-image:linear-gradient(165deg,transparent 26%,rgba(0,0,0,.4) 52%,#000 86%)}
+.gl-off .hdots{display:block}.gl-off canvas.gl{display:none}
+@keyframes dots{to{transform:translate(20px,20px)}}
+@keyframes float{0%,100%{translate:0 0;rotate:-1.5deg}50%{translate:0 -8px;rotate:1.5deg}}
+.crumbs{position:absolute;inset:0;pointer-events:none}
+.bit{position:absolute;width:var(--w);aspect-ratio:1;left:var(--x);top:var(--y);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2)}
+.bit svg{width:100%;height:100%;rotate:var(--r)}
+.bst{pointer-events:none;position:absolute;z-index:3;width:clamp(96px,10.5vw,150px);aspect-ratio:1;left:-17%;top:7%}
+.bst svg{width:100%;height:100%;transform:rotate(-12deg)}
+.bst b{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-weight:800;font-size:clamp(11px,1.2vw,17px);line-height:.95;letter-spacing:-.02em;text-transform:uppercase;transform:rotate(-12deg);color:var(--ink)}
+.bst b em{font-style:normal;font-size:1.7em;letter-spacing:-.05em;display:block}
+.seal{pointer-events:none;position:absolute;z-index:3;width:clamp(92px,9.5vw,136px);aspect-ratio:1;left:-16%;bottom:9%}
+.seal svg{width:100%;height:100%;animation:spin 48s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.seal i{position:absolute;inset:30%;display:grid;place-content:center}
+.seal i svg{width:100%;height:100%;animation:none}
+/* net weight stamp: hung off the type scale (--fs) so it holds at any width */
+.nw{pointer-events:none;position:absolute;z-index:2;left:calc(var(--pad) + var(--fs)*2.6);top:calc(var(--pt) + var(--fs)*1.78);padding:10px 14px;border:3px solid var(--ink);outline:2px solid var(--ink);outline-offset:3px;transform:rotate(-5deg);font-weight:800;text-transform:uppercase;line-height:1;letter-spacing:.02em}
+.nw span{display:block;font-size:clamp(11px,1.1vw,15px)}
+.nw strong{text-transform:none;display:block;font-size:clamp(30px,4.4vw,64px);letter-spacing:-.05em;margin:4px 0}
+
+/* ticker. TEARDOWN thunder-buns.com .marquee-advanced (JS driven, measured 65.1 px/s constant, collections 244px) and sour.gg
+   ul.hero-funnel__flavor-track (measured 79.3 px/s linear, 11368px list). Used: Motion.marquee at 72 px/s (between the two) plus its own scroll-velocity push and skew. */
+.tick{position:relative;z-index:4;background:var(--ink);color:var(--cream);height:64px;align-items:center;border-top:3px solid var(--ink)}
+.tick span{font-weight:800;font-size:26px;letter-spacing:-.02em;text-transform:uppercase;line-height:1}
+.tick i{display:block;flex:none;width:22px;height:22px;margin:0 26px;background:var(--bc,var(--chili));clip-path:polygon(50% 2%,58.5% 13%,70.8% 6.8%,73.7% 20.3%,87.5% 20.1%,84.2% 33.5%,96.8% 39.3%,88% 50%,96.8% 60.7%,84.2% 66.5%,87.5% 79.9%,73.7% 79.7%,70.8% 93.2%,58.5% 87%,50% 98%,41.5% 87%,29.2% 93.2%,26.3% 79.7%,12.5% 79.9%,15.8% 66.5%,3.2% 60.7%,12% 50%,3.2% 39.3%,15.8% 33.5%,12.5% 20.1%,26.3% 20.3%,29.2% 6.8%,41.5% 13%)}
+.tick i:nth-of-type(3n+2){--bc:var(--lime)}.tick i:nth-of-type(3n){--bc:#B58BE0}
+
+/* ---------- STATEMENT ---------- */
+.say{position:relative;min-height:calc(100svh + 120px);display:flex;flex-direction:column;justify-content:center;padding:clamp(80px,16vh,170px) var(--pad) clamp(70px,12vh,130px);overflow:hidden}
+.say .idx{margin-bottom:clamp(20px,4vh,44px)}
+.say-t{font-weight:800;font-size:clamp(2rem,5.6vw,5.8rem);line-height:.98;letter-spacing:-.04em;max-width:19ch}
+.say-t .ic{display:inline-block;width:.8em;height:.8em;vertical-align:-.08em;margin:0 .06em}
+.say-st{position:absolute;right:calc(var(--pad) + 2vw);top:clamp(70px,14vh,150px);width:clamp(110px,15vw,210px)}
+.say-st .ring{width:100%;aspect-ratio:1;position:relative}
+.say-st .ring svg{width:100%;height:100%}
+.say-st .ring i{position:absolute;inset:30%;display:grid;place-content:center}
+.say-st .ring i svg{animation:none}
+.say-st .bst{position:relative;left:auto;top:auto;margin:-12px 0 0 -30px;width:clamp(90px,10vw,140px)}
+.crimp{position:absolute;left:0;right:0;bottom:0;height:24px;width:100%}
+.crimp path{fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:miter;vector-effect:non-scaling-stroke}
+.idx{display:flex;align-items:center;gap:12px;font-weight:800;font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.idx b{display:inline-flex;align-items:baseline;gap:2px;padding:6px 10px;border:2.5px solid currentColor;font-size:15px;letter-spacing:0;transform:rotate(-3deg)}
+.idx b i{font-style:normal;font-size:11px;opacity:.8}
+
+/* ---------- THE RUN: pinned, scrubbed. Without JS / reduced motion / narrow it is a plain vertical stack of colour blocks ---------- */
+.run{position:relative;background:var(--cream)}
+.ghost,.rail,.sbag{display:none}
+.pan{position:relative;min-height:100svh;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);column-gap:3vw;align-items:center;padding:clamp(96px,14svh,130px) var(--pad) clamp(64px,10svh,100px);background-color:var(--s);color:var(--sf);
+  background-image:radial-gradient(circle,rgba(26,18,9,.15) 22%,transparent 24%);background-size:26px 26px}
+.pan-txt{display:grid;gap:clamp(14px,2.6svh,26px);justify-items:start}
+h2{font-weight:800;line-height:.8;letter-spacing:-.035em;text-transform:uppercase}
+.pan h2{font-size:min(14.2vw,24svh)}
+.pan .lede{max-width:27ch;font-size:clamp(1.1rem,1.9vw,1.7rem)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.pan .pill{--pb:var(--sf);--pf:var(--s);--pa:var(--pa2,var(--sf));--pc:var(--pc2,var(--s));--tw:58px;height:48px;font-weight:800;font-size:1rem;margin-top:4px}.pan .pill .a{width:48px}
+.p-chili{--pa2:var(--cream);--pc2:var(--ink)}.p-plum{--pa2:var(--lime);--pc2:var(--ink)}
+/* CHIP: kit chip shape (28px tall, 64px radius, 4px 12px padding, 13px) from the Casa Momo teardown; restyled as a stamped outline (1.5px ring in the text colour)
+   because a 7% tint disappears on the loud flat surfaces. */
+.pan .chip{height:30px;padding:4px 13px;font-size:13px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;background:none;box-shadow:inset 0 0 0 1.5px currentColor}
+.hd{display:inline-flex;gap:4px}.hd i{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}.hd i.on{background:currentColor}
+.made{display:flex;align-items:center;gap:12px;font-size:14px;font-weight:800;letter-spacing:-.005em;max-width:34ch;line-height:1.2}
+.made svg{width:42px;height:42px;flex:none}
+.pb{position:relative;justify-self:center;width:min(100%,360px);aspect-ratio:300/440;transform:rotate(var(--r,0deg))}
+.p-chili{--s:#FF4B2B;--sf:#1A1209}.p-lime{--s:#C8F169;--sf:#1A1209}.p-plum{--s:#5B2A86;--sf:#FFE9C7}
+.pan .bst{left:-6%;top:6%;z-index:3}
+.pb-w{position:relative;justify-self:center;width:min(100%,360px)}
+.pb[data-mask]{padding:6px 18px 20px 6px;transform:none}
+.pb svg{transform:rotate(var(--r,0deg))}
+
+/* the pinned run uses CSS sticky (tall .run, one-screen .stick inside) and an unpinned scrub: a ScrollTrigger pin flips the element to position:fixed, which Chrome counted as a layout shift of 3.8 in the audit */
+html.is-pin .run{height:calc(100vh + 520vh);height:calc(100svh + 520svh)}
+html.is-pin .stick{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--chili);color:var(--ink)}
+html.is-pin .ghost{display:block;position:absolute;left:0;bottom:11%;white-space:nowrap;font-weight:800;font-size:min(30vw,44svh);line-height:.8;letter-spacing:-.05em;text-transform:uppercase;-webkit-text-fill-color:transparent;-webkit-text-stroke:2px currentColor;opacity:.2;will-change:transform;pointer-events:none}
+html.is-pin .track{position:relative;display:flex;width:300vw;height:100%;will-change:transform}
+html.is-pin .pan{flex:0 0 100vw;width:100vw;min-height:0;height:100%;display:grid;grid-template-columns:minmax(0,1fr);padding:clamp(84px,12svh,118px) 44vw clamp(84px,13svh,120px) var(--pad);align-content:center;background-image:none}
+html.is-pin .pb-w{display:none}
+html.is-pin .pan h2{font-size:min(12.6vw,24svh)}
+html.is-pin .sbag{display:block;position:absolute;z-index:3;right:calc(var(--pad) + 3vw);top:calc(50% - min(35svh,320px));height:min(70svh,640px);aspect-ratio:300/440}
+.sb{position:absolute;inset:0}
+.sb-bag{position:absolute;inset:0;will-change:transform}
+.sb .bst{left:-26%;top:4%}.sb .bst.r{top:auto;bottom:10%;left:-24%}
+html.is-pin .rail{display:block;position:absolute;z-index:5;left:var(--pad);right:var(--pad);bottom:clamp(16px,3.6svh,34px)}
+.rl{height:4px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
+.rl i{display:block;height:100%;background:currentColor;transform-origin:left;transform:scaleX(0)}
+.rail ol{display:flex;justify-content:space-between;margin-top:8px}
+.rail li:nth-child(2){margin-left:auto;margin-right:auto}
+.rail button{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-decoration-thickness:0;text-underline-offset:6px;transition:text-decoration-thickness .3s var(--ease)}
+.rail button b{font-size:11px;letter-spacing:0}
+/* full-strength text on every flavour colour (the dimmed .7 version measured 2.82:1 on chili); the current one is underlined */
+.rail button[aria-current="true"]{text-decoration-thickness:3px}
+
+/* ---------- INSIDE THE BAG (ink chapter: plates open from masks, numbers count, stickers land) ---------- */
+.in{position:relative;background:var(--ink);color:var(--cream);padding:clamp(90px,16vh,170px) var(--pad) clamp(90px,16vh,170px);overflow:hidden}
+.in h2{font-size:min(11.6vw,22svh);max-width:9ch;line-height:.82}
+.in .idx{margin-bottom:clamp(22px,4vh,40px)}
+.in-grid{margin-top:clamp(50px,9vh,110px);display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:clamp(14px,2vw,28px);row-gap:clamp(40px,8vh,90px);align-items:start}
+.pl{position:relative;padding-bottom:28px}
+.pl .fr{position:relative}
+.pl [data-mask]{aspect-ratio:var(--ar);background:var(--pc)}
+.pl [data-mask] svg{width:100%;height:100%}
+.pl .cap{display:flex;gap:12px;align-items:center;margin-top:12px;font-weight:800;font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.pl .cap::after{content:"";flex:1;border-top:2px dashed color-mix(in srgb,var(--cream) 45%,transparent)}
+.pA{grid-column:1/6;--ar:4/5;--pc:#FF4B2B}
+.pB{grid-column:2/6;--ar:1/1;--pc:#C8F169;margin-top:5vh}
+.pC{grid-column:7/13;--ar:16/10;--pc:#5B2A86}
+.stats{grid-column:7/13;grid-row:1;align-self:center;display:grid}
+.stats>div{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:clamp(14px,2.6vh,26px) 0;border-top:3px dashed color-mix(in srgb,var(--cream) 40%,transparent)}
+.stats>div:last-child{border-bottom:3px dashed color-mix(in srgb,var(--cream) 40%,transparent)}
+.stats b{font-weight:800;font-size:min(10.2vw,20svh);line-height:.82;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:var(--lime);white-space:nowrap}
+.stats span{font-weight:800;font-size:clamp(12px,1.1vw,15px);letter-spacing:.12em;text-transform:uppercase}
+.pl .bst{left:auto;right:-6%;top:-5%;z-index:3}
+.pl .nw{left:auto;right:7%;top:auto;bottom:11%;background:var(--cream);color:var(--ink);border-color:var(--ink);outline-color:var(--ink);z-index:3}
+.pl .stk{position:absolute;z-index:3;width:clamp(86px,9vw,124px);aspect-ratio:1;left:-5%;bottom:-6%}
+
+/* ---------- CLOSE (tear open) ---------- */
+.end{overflow-x:clip;position:relative;background:var(--chili);color:var(--ink);padding:clamp(100px,16vh,170px) var(--pad) clamp(64px,10vh,110px)}
+.tear-edge{position:absolute;left:0;right:0;top:-1px;height:18px;background:linear-gradient(135deg,var(--ink) 50%,transparent 50%) 0 0/24px 18px,linear-gradient(225deg,var(--ink) 50%,transparent 50%) 0 0/24px 18px}
+.tear{position:absolute;left:var(--pad);right:var(--pad);top:46px;height:26px;display:flex;align-items:center}
+.tear::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:3px dashed var(--ink);transform-origin:left;transform:scaleX(var(--cut,1))}
+.tear .cut{position:absolute;left:calc(var(--cut,1)*100%);top:0;height:26px;width:26px;margin-left:-13px;background:var(--chili);display:grid;place-items:center;transform:rotate(0deg)}
+.tear .cut svg{width:22px;height:22px}
+.tear-l{position:absolute;right:0;top:-24px;font-weight:800;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+.end-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:4vw;align-items:center}
+.end h2{font-size:min(12.2vw,24svh)}
+.end .lede{margin-top:26px;max-width:30ch}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.pick button{height:44px;padding:0 18px;border-radius:64px;font-weight:800;font-size:14px;letter-spacing:.04em;text-transform:uppercase;box-shadow:inset 0 0 0 2px var(--ink);transition:background-color .3s var(--ease),color .3s var(--ease)}
+.pick button[aria-pressed="true"]{background:var(--ink);color:var(--cream)}
+.end .pill{--pb:var(--ink);--pf:var(--cream);--pa:var(--cream);--pc:var(--ink);margin-top:30px}
+.grab-s{margin-top:14px;font-weight:800;font-size:14px;line-height:1.3;max-width:34ch}
+.fan{position:relative;width:min(100%,600px);aspect-ratio:1.12;justify-self:center}
+.fb{position:absolute;left:50%;top:0;width:54%;aspect-ratio:300/440;transform:translate(calc(-50% + var(--tx,0%)),var(--ty,2%)) rotate(var(--rot,0deg)) scale(var(--sc,1))}
+.fb-in{height:100%;animation:float 5.5s ease-in-out infinite}
+.fb:nth-child(2) .fb-in{animation-delay:-1.8s}.fb:nth-child(3) .fb-in{animation-delay:-3.4s}
+
+/* ---------- FOOTER ---------- */
+/* TEARDOWN liquiddeath.com footer (footer + children, teardown computed styles): column heads (h3) 24px/24px 700 uppercase, link lists
+   16px/16px 400 on a 40px row pitch, lead line "For a good time call" 32px/32px 700 uppercase, e-mail input 42px tall with 1px border and
+   square corners, the whole footer sits on white under a cookie wall that covered the first paint (avoid). Used here: 24px/700/caps column
+   heads, 16px links, 42px square-cornered input; colours, tone, the crimp top edge and the printed-in wordmark are mine. */
+.foot{position:relative;background:var(--ink);color:var(--cream);padding:clamp(56px,9vh,96px) var(--pad) 0;overflow:hidden}
+.foot a{text-decoration:none}@media (hover:hover){.foot a:hover{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}}
+.foot li a:not(.pill){display:inline-block;padding:12px 0}
+.fg{display:grid;grid-template-columns:1.5fr 1fr 1fr 1.2fr;gap:clamp(24px,4vw,64px)}
+.foot h3{font-size:24px;line-height:1;font-weight:800;text-transform:uppercase;letter-spacing:-.02em;margin-bottom:22px}
+.foot li{font-size:16px;line-height:1.25}
+.foot p{font-size:16px;line-height:1.35}
+.sub{display:flex;margin-top:18px;max-width:380px}
+.sub input{flex:1;min-width:0;height:44px;padding:0 12px;background:none;border:1px solid var(--cream);border-right:0;border-radius:0;color:var(--cream);font:inherit;font-size:16px}
+.sub input::placeholder{color:color-mix(in srgb,var(--cream) 70%,transparent)}
+.sub button{height:44px;padding:0 16px;background:var(--cream);color:var(--ink);font-weight:800;font-size:14px;text-transform:uppercase;letter-spacing:.06em;transition:background-color .3s var(--ease)}
+@media (hover:hover){.sub button:hover{background:var(--lime)}}
+.sub-s{font-size:13px;margin-top:8px;min-height:1.4em;color:color-mix(in srgb,var(--cream) 80%,transparent)}
+.fine{margin-top:clamp(40px,7vh,72px);padding:18px 0;border-top:1px solid color-mix(in srgb,var(--cream) 30%,transparent);display:flex;flex-wrap:wrap;gap:10px 28px;justify-content:space-between;font-size:13px;line-height:1.4;color:color-mix(in srgb,var(--cream) 82%,transparent)}
+.fine .tagdemo{font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--cream)}
+.sw{display:inline-flex;gap:0;vertical-align:middle;margin-right:6px}.sw i{width:12px;height:12px;display:block}
+.foot .wm{font-weight:800;font-size:18.2vw;line-height:.74;letter-spacing:-.055em;text-transform:uppercase;white-space:nowrap;margin:clamp(8px,2vh,24px) 0 -.07em -.04em;color:var(--cream);user-select:none}
+.foot .wm span.amp{color:var(--chili)}
+.top-pill{margin-top:22px}.foot .pill{--pb:var(--cream);--pf:var(--ink);--pa:var(--chili);--pc:var(--ink);height:44px;font-size:15px;font-weight:800}
+.foot .pill{--tw:54px}.foot .pill .a{width:44px}
+
+/* ---------- NARROW (phones, portrait): designed vertical layout. No pin: each flavour is a sticky colour sheet that the next one slides over (native scroll, scrubbed) ---------- */
+@media(max-width:960px),(max-aspect-ratio:1/1){
+  .nav-l{display:none}
+  .hero{--fs:21.5vw;--pt:88px}
+  .hero-main{padding-bottom:22px}
+  .hbag{position:relative;right:auto;bottom:auto;align-self:flex-end;margin:10px 2vw 0 0;height:auto;width:min(58vw,calc(35svh*.682),300px);z-index:1}
+  .hbag-in{height:auto}.hsvg{height:auto}.hbag-in .hsvg svg{height:auto}
+  .bst{left:-34%;top:2%;width:92px}.seal{left:-30%;bottom:4%;width:84px}
+  .nw{left:calc(var(--pad) + var(--fs)*2.55);top:calc(var(--pt) + var(--fs)*1.62);padding:6px 8px}
+  .hbag{order:2}.hero-sub{order:3;margin-top:-42px;max-width:min(64vw,340px)}
+  .hero-sub .lede{font-size:1rem}
+  .tick span{font-size:20px}.tick{height:52px}
+  .say-st{display:none}.say{min-height:0}
+  .pan{grid-template-columns:1fr;row-gap:16px;align-content:start;padding-top:calc(76px + 2svh)}
+  .pb-w{order:-1;width:min(44vw,calc(30svh*.682),210px);justify-self:end;margin-right:2vw}.pb{width:100%}
+  .pan h2{font-size:min(19vw,12svh);margin-top:-6vw}
+  .pan .lede{font-size:1.05rem}
+  .pan .bst{left:-62%;top:0;width:84px}
+  html.is-stack .pan{position:sticky;top:0;min-height:100svh;overflow:hidden}
+  html.is-stack .pan:not(:first-child){box-shadow:0 -3px 0 var(--ink)}
+  .in-grid{grid-template-columns:1fr;row-gap:44px}
+  .pA,.pB,.pC,.stats{grid-column:1/-1;grid-row:auto;margin-top:0}
+  .pA{width:84%}.pB{width:70%;justify-self:end}
+  .stats b{font-size:21vw}
+  .end-grid{grid-template-columns:1fr;gap:40px}
+  .end h2{font-size:21vw}
+  .fan{width:min(100%,460px);aspect-ratio:1.2}
+  .fg{grid-template-columns:1fr 1fr}.fg>:first-child{grid-column:1/-1}
+  .foot .wm{font-size:17.2vw}
+  .pill.lg{height:60px;--tw:70px}.pill.lg .a{width:60px}
+}
+/* short phones (SE, landscape): sheets are plain blocks, never taller than their own scroll */
+@media(max-height:700px){html.is-stack .pan{position:relative}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important}
+}
+
+/* ---- KIT: micro-interactions seen on Casa Momo / Delta Cafés (split pill CTA, roll text, spec chips) ---- */
+/* no grain overlay: a fixed multiply layer costs a full-screen blend on every scroll frame; the halftone is the texture here */
 /* PILL (torn down from Delta Cafés a.cta): bg pill + separate round tile; bg width .325s (.86,0,.07,1); arrow swap via ghost arrow parked left; 20px hit area; scale .25s on press */
 .pill{position:relative;display:inline-flex;align-items:stretch;height:52px;text-decoration:none;font-weight:600;--pb:#111;--pf:#fff;--pa:#fff;--pc:#111;transition:scale .25s cubic-bezier(.55,.085,.68,.53)}
 .pill::before{content:"";position:absolute;inset:-20px}
 .pill:active{scale:.97}
-.pill .bg{position:absolute;inset:0;right:auto;width:calc(100% - 62px);background:var(--pb);border-radius:60px;pointer-events:none;transition:width .325s cubic-bezier(.86,0,.07,1)}
+.pill .bg{position:absolute;inset:0;background:var(--pb);pointer-events:none;clip-path:inset(0 var(--tw,62px) 0 0 round 60px);transition:clip-path .325s cubic-bezier(.86,0,.07,1)}
 .pill .t{position:relative;display:flex;align-items:center;padding:0 24px;color:var(--pf)}
-.pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:margin .45s cubic-bezier(.86,0,.07,1)}
+.pill .a{position:relative;z-index:1;order:2;width:52px;margin-left:10px;border-radius:48px;background:var(--pa);color:var(--pc);overflow:hidden;display:flex;align-items:center;justify-content:center;transition:transform .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg{width:16px;height:16px;transition:transform .45s cubic-bezier(.86,0,.07,1)}
 .pill .a svg.g{position:absolute;transform:translateX(-220%)}
-.pill:hover .bg{width:100%}.pill:hover .a{margin-left:0}
-.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}
+/* hover and keyboard focus share one state; hover is only offered to devices that can hover */
+@media (hover:hover){.pill:hover .bg{clip-path:inset(0 0 0 0 round 60px)}.pill:hover .a{transform:translateX(-10px)}
+.pill:hover .a svg:not(.g){transform:translateX(220%)}.pill:hover .a svg.g{transform:none}}
+.pill:focus-visible .bg{clip-path:inset(0 0 0 0 round 60px)}.pill:focus-visible .a{transform:translateX(-10px)}
+.pill:focus-visible .a svg:not(.g){transform:translateX(220%)}.pill:focus-visible .a svg.g{transform:none}
 /* ROLL TEXT (torn down from Casa Momo Menu button): two stacked copies of the word, one span per letter, overflow hidden, letters roll with a stagger */
 .roll{position:relative;display:inline-block;overflow:hidden;height:1.2em;line-height:1.2;vertical-align:bottom}
 .roll .w{display:block;white-space:pre}.roll .w2{position:absolute;left:0;top:0}
 .roll .l{display:inline-block;transition:transform .55s cubic-bezier(.23,1,.32,1);transition-delay:calc(var(--i)*18ms)}
 .roll .w2 .l{transform:translateY(110%)}
-:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}
-.pf{overflow:hidden;position:relative}
-.pf>[data-par]{will-change:transform;transform:scale(1.18)}
-[data-tilt]{transition:transform .5s cubic-bezier(.23,1,.32,1);transform-style:preserve-3d;will-change:transform}
+@media (hover:hover){:is(a,button):hover .roll .w1 .l{transform:translateY(-110%)}:is(a,button):hover .roll .w2 .l{transform:none}}
+:is(a,button):focus-visible .roll .w1 .l{transform:translateY(-110%)}:is(a,button):focus-visible .roll .w2 .l{transform:none}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-/* CHIP (Casa Momo): 7% tint of the text colour, 64px radius, 4px 12px padding, 13px, 28px tall, no blur */
 .chip{display:inline-flex;align-items:center;gap:8px;height:28px;padding:4px 12px;border-radius:64px;font-size:13px;font-weight:500;background:color-mix(in srgb,currentColor 7%,transparent)}
 .chip svg{width:15px;height:15px}
-.curl{position:fixed;left:0;top:0;z-index:70;pointer-events:none;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;display:grid;place-content:center;text-align:center;font:600 12px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;background:#fff;color:#111;mix-blend-mode:normal;transform:translate(-100px,-100px) scale(0);transition:scale .5s cubic-bezier(.23,1,.32,1),opacity .3s;opacity:0}
-.curl.on{opacity:1}
-@media(prefers-reduced-motion:reduce),(pointer:coarse){.curl{display:none}}
-
-.bag{position:absolute;right:clamp(18px,8vw,140px);bottom:12vh;width:clamp(170px,34vw,380px);filter:drop-shadow(8px 10px 0 rgba(26,18,9,.9));z-index:3}
-.bag svg{width:100%;display:block}
-.badge{top:14vh;right:clamp(10px,3vw,50px);width:clamp(70px,11vw,150px)}
-body::after{opacity:.1}
-
 </style>
 </head>
 <body>
+<!-- ============ drawn parts: burst, ingredient icons, scissors, crumbs. The bags themselves are drawn by the script (one parametric drawing, three colourways) ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+<defs><path id="sealring" d="M60 60m-45 0a45 45 0 1 1 90 0a45 45 0 1 1-90 0"/></defs>
+<symbol id="burst" viewBox="0 0 100 100"><polygon points="50,2 58.5,13 70.8,6.8 73.7,20.3 87.5,20.1 84.2,33.5 96.8,39.3 88,50 96.8,60.7 84.2,66.5 87.5,79.9 73.7,79.7 70.8,93.2 58.5,87 50,98 41.5,87 29.2,93.2 26.3,79.7 12.5,79.9 15.8,66.5 3.2,60.7 12,50 3.2,39.3 15.8,33.5 12.5,20.1 26.3,20.3 29.2,6.8 41.5,13" fill="var(--bf,#C8F169)" stroke="#1A1209" stroke-width="3" stroke-linejoin="round"/></symbol>
+<symbol id="ico-chili" viewBox="0 0 40 40"><g stroke="#1A1209" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M9 13C20 8 33 15 34 29c.2 3.4-2.6 5-5 3.2C25 28 17 24 10 21 6.500 19.500 5.500 14.500 9 13z" fill="var(--ic1,#FF4B2B)"/><path d="M9 13C7 9 9.500 5.500 14 5" fill="none"/><path d="M13 12l2 4" fill="none" stroke-width="1.6"/></g></symbol>
+<symbol id="ico-lime" viewBox="0 0 40 40"><g stroke="#1A1209" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="20" cy="20" r="16" fill="var(--ic1,#C8F169)"/><circle cx="20" cy="20" r="11.500" fill="var(--ic2,#FFE9C7)" stroke-width="1.6"/><path d="M20 20V8.500M20 20l10 5.700M20 20L10 25.700" stroke-width="1.8" fill="none"/></g></symbol>
+<symbol id="ico-plum" viewBox="0 0 40 40"><g stroke="#1A1209" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><circle cx="19" cy="24" r="12.500" fill="var(--ic1,#5B2A86)"/><path d="M19 11.500c-3 7-3 16 0 25" fill="none" stroke-width="1.6"/><path d="M19 11.500V5" fill="none"/><path d="M20 7c5-4 10-3 12 1-5 3-9 2-12-1z" fill="var(--ic2,#C8F169)"/></g></symbol>
+<symbol id="scissors" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.500 7.500L21 17M8.500 16.500L21 7"/></g></symbol>
+<symbol id="cr-kernel" viewBox="0 0 40 40"><g stroke="#1A1209" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M20 5C28 5 33 14 31 23c-1 6-5 11-11 11S9 29 9 23C7 14 12 5 20 5z" fill="#FFE9C7"/><path d="M20 13v13" fill="none" stroke-width="1.6"/></g></symbol>
+<symbol id="cr-salt" viewBox="0 0 40 40"><g stroke="#1A1209" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M20 4L34 20 20 36 6 20z" fill="#FFE9C7"/><path d="M6 20h28M20 4v32" fill="none" stroke-width="1.2"/></g></symbol>
+<symbol id="cr-seed" viewBox="0 0 40 40"><ellipse cx="20" cy="20" rx="8" ry="11" fill="#1A1209" transform="rotate(30 20 20)"/><ellipse cx="17" cy="16" rx="2" ry="4" fill="#FFE9C7" opacity=".5" transform="rotate(30 20 20)"/></symbol>
+</svg>
+
 <a class="skip" href="#main">Skip to content</a>
-<nav class="nav" aria-label="Primary"><b>Pip&amp;Pepper</b><a href="#end">Grab a bag</a></nav>
-<div class="curl" aria-hidden="true"><span></span></div>
+<nav class="nav" id="nav" aria-label="Primary">
+  <a class="logo" href="#hero" aria-label="Pip and Pepper, top of page"><svg viewBox="0 0 100 100" aria-hidden="true" id="logob"><use href="#burst"/></svg>Pip&amp;Pepper</a>
+  <div class="nav-r">
+    <a class="nav-l" href="#run" data-roll>Flavours</a>
+    <a class="pill sm" href="#end"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+  </div>
+</nav>
+
 <main id="main">
 <header class="hero" id="hero">
-  <div class="stk s1" data-k=".05"><i style="--s:clamp(90px,18vw,260px);--r:0deg;--dl:.9s"></i></div>
-  <div class="stk s2" data-k="-.08"><i style="--s:clamp(70px,13vw,190px);--r:12deg;--dl:1.05s"></i></div>
-  <div class="stk s3" data-k=".11"><i style="--s:clamp(60px,10vw,150px);--r:-8deg;--dl:1.2s"></i></div>
-  <div class="stk s4" data-k="-.04"><i style="--s:clamp(50px,8vw,120px);--r:20deg;--dl:1.35s"></i></div>
-  <h1><span class="m"><span style="--d:0">Snacks</span></span><span class="m"><span style="--d:1">with a</span></span><span class="m"><span style="--d:2">kick.</span></span></h1>
-  <p class="tagline">Demo brand · fictional. Made with Ady's Design Skill.</p>
+  <canvas class="gl" id="gl" aria-hidden="true"></canvas><div class="hdots" aria-hidden="true"></div>
+  <p class="sr" id="hstat" role="status"></p>
+  <div class="hero-main">
+    <h1 data-split="chars" data-on="load" aria-label="Snacks with a kick.">Snacks <br>with a <br>kick.</h1>
+    <p class="nw" id="nw" aria-hidden="true"><span>Net wt</span><strong>60 g</strong><span>Batch 001</span></p>
+    <div class="hero-sub" id="hsub">
+      <p class="lede">Loud snacks, three flavours. Each one has an opinion.</p>
+      <a class="pill" href="#end"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+    </div>
+    <div class="hbag" id="hbag">
+      <div class="crumbs" id="crumbs" aria-hidden="true"></div>
+      <div class="hbag-in" id="hbagin"><div class="hsvg" id="hsvg" role="img" aria-label="A bag of Pip and Pepper Chili Crunch"></div>
+        <button type="button" class="tbtn" id="tbtn" aria-label="Tear the bag open. Next flavour: Lime Salt"></button></div>
+      <div class="bst" id="hbst" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span id="hbt"><span>Tear<em>it</em>open</span></span></b></div>
+      <div class="seal" id="hseal" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#1A1209"/><text font-size="10.500" font-weight="800" fill="#FFE9C7" letter-spacing="1.200"><textPath href="#sealring" textLength="276" lengthAdjust="spacing">PIP &amp; PEPPER · OPEN HERE · SNACK CO. ·</textPath></text></svg>
+        <i><svg viewBox="0 0 40 40" style="--ic1:#FF4B2B"><use href="#ico-chili"/></svg></i>
+      </div>
+    </div>
+  </div>
+  <div class="tick" data-marquee data-speed="72" aria-hidden="true"><span>Chili Crunch</span><i></i><span>Lime Salt</span><i></i><span>Plum Smoke</span><i></i><span>Open here</span><i></i><span>60 grams of opinions</span><i></i><span>Eat it loudly</span><i></i></div>
 </header>
-<section class="run" id="run" aria-label="Three flavours">
-  <div class="stick"><div class="track" id="track">
-    <div class="pan" data-bg="#FF4B2B" data-fg="#1A1209"><small>Flavour 01</small><h2>Chili<br>crunch</h2><p>Hot first, sweet after.</p><div class="bag" data-tilt data-base="rotate(-8deg)" style="transform:rotate(-8deg)" data-cur="Peek"><svg viewBox="0 0 220 300" aria-hidden="true"><path d="M30 20h160l-8 18 10 24-6 200H34L28 62l10-24z" fill="#FFB199" stroke="#1A1209" stroke-width="5" stroke-linejoin="round"/><path d="M34 34h152M34 48h152" stroke="#1A1209" stroke-width="3" stroke-dasharray="3 6"/><circle cx="110" cy="150" r="58" fill="#FFE9C7" stroke="#1A1209" stroke-width="5"/><text x="110" y="160" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="30" fill="#1A1209">CHILI</text><text x="110" y="240" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#1A1209">PIP&amp;PEPPER</text></svg></div><div class="badge" aria-hidden="true">100%<br>fun</div></div>
-    <div class="pan" data-bg="#C8F169" data-fg="#1A1209"><small>Flavour 02</small><h2>Lime<br>salt</h2><p>Sharp, bright, gone in a minute.</p><div class="bag" data-tilt data-base="rotate(6deg)" style="transform:rotate(6deg)" data-cur="Peek"><svg viewBox="0 0 220 300" aria-hidden="true"><path d="M30 20h160l-8 18 10 24-6 200H34L28 62l10-24z" fill="#FF4B2B" stroke="#1A1209" stroke-width="5" stroke-linejoin="round"/><path d="M34 34h152M34 48h152" stroke="#1A1209" stroke-width="3" stroke-dasharray="3 6"/><circle cx="110" cy="150" r="58" fill="#FFE9C7" stroke="#1A1209" stroke-width="5"/><text x="110" y="160" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="30" fill="#1A1209">LIME</text><text x="110" y="240" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#1A1209">PIP&amp;PEPPER</text></svg></div><div class="badge" aria-hidden="true">no<br>boring</div></div>
-    <div class="pan" data-bg="#5B2A86" data-fg="#FFE9C7"><small>Flavour 03</small><h2>Plum<br>smoke</h2><p>The grown-up one. Share it anyway.</p><div class="bag" data-tilt data-base="rotate(-5deg)" style="transform:rotate(-5deg)" data-cur="Peek"><svg viewBox="0 0 220 300" aria-hidden="true"><path d="M30 20h160l-8 18 10 24-6 200H34L28 62l10-24z" fill="#C8F169" stroke="#1A1209" stroke-width="5" stroke-linejoin="round"/><path d="M34 34h152M34 48h152" stroke="#1A1209" stroke-width="3" stroke-dasharray="3 6"/><circle cx="110" cy="150" r="58" fill="#FFE9C7" stroke="#1A1209" stroke-width="5"/><text x="110" y="160" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="30" fill="#1A1209">PLUM</text><text x="110" y="240" text-anchor="middle" font-family="Bricolage Grotesque,sans-serif" font-weight="800" font-size="18" fill="#1A1209">PIP&amp;PEPPER</text></svg></div><div class="badge" aria-hidden="true">big<br>bag</div></div>
-  </div><div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i></div></div>
+
+<section class="say" id="say" aria-label="What we do">
+  <p class="idx" data-in><b>00<i>/03</i></b> Who we are</p>
+  <p class="say-t" id="say-t">We make crunchy things in loud bags. <svg class="ic" viewBox="0 0 40 40" aria-hidden="true"><use href="#ico-chili"/></svg> Three flavours, sixty grams of opinion each, ninety for the grown-up one. <svg class="ic" viewBox="0 0 40 40" aria-hidden="true" style="--ic1:#5B2A86;--ic2:#C8F169"><use href="#ico-plum"/></svg> No sensible snacks. No serious faces.</p>
+  <div class="say-st" aria-hidden="true">
+    <div class="ring" id="sring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" fill="#1A1209"/><text font-size="10.500" font-weight="800" fill="#FFE9C7" letter-spacing="1.200"><textPath href="#sealring" textLength="276" lengthAdjust="spacing">CRUNCH TEST · PASSED · 60 G ·</textPath></text></svg><i><svg viewBox="0 0 40 40" style="--ic1:#C8F169;--ic2:#FFE9C7"><use href="#ico-lime"/></svg></i></div>
+    <div class="bst" id="sbst" style="--bf:#C8F169"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Loud<em>on</em>purpose</span></b></div>
+  </div>
+  <svg class="crimp" aria-hidden="true" viewBox="0 0 1440 24" preserveAspectRatio="none"><path id="crimp" pathLength="1" d=""/></svg>
 </section>
-<section class="end" id="end">
-  <h2>Pick a <span>side.</span></h2>
-  <a class="pill" data-mag="0.25" href="#" style="--pb:#FF4B2B;--pf:#1A1209;--pa:#FFE9C7;--pc:#1A1209;margin-top:6vh;font-size:clamp(1rem,2vw,1.4rem);justify-self:start"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
-  <p class="note">Fictional sample. No real company, flavours or claims.</p>
+
+<section class="run" id="run" aria-label="The three flavours">
+ <div class="stick" id="stick">
+  <div class="track" id="track">
+    <article class="pan p-chili" data-s="#FF4B2B" data-sf="#1A1209" style="--r:-6deg" aria-labelledby="f1">
+      <div class="pan-txt">
+        <p class="idx pr"><b>01<i>/03</i></b> Flavour</p>
+        <h2 id="f1" aria-label="Chili crunch">Chili<br>crunch</h2>
+        <p class="lede pr">Hot first, sweet after. Your mouth files a complaint, then a thank-you note.</p>
+        <ul class="chips pr"><li class="chip">60 g</li><li class="chip">Heat <span class="hd" role="img" aria-label="3 of 4"><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></li></ul>
+        <p class="made pr"><svg viewBox="0 0 40 40" aria-hidden="true" style="--ic1:#FFE9C7"><use href="#ico-chili"/></svg>Made with dried chili, brown sugar and sea salt.</p>
+        <a class="pill pr" href="#end"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+      </div>
+      <div class="pb-w"><div class="pb" data-bag="chili" role="img" aria-label="Chili Crunch bag" data-mask="up"></div><div class="bst" aria-hidden="true" style="--bf:#C8F169"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Hot<em>first</em></span></b></div></div>
+    </article>
+    <article class="pan p-lime" data-s="#C8F169" data-sf="#1A1209" style="--r:5deg" aria-labelledby="f2">
+      <div class="pan-txt">
+        <p class="idx pr"><b>02<i>/03</i></b> Flavour</p>
+        <h2 id="f2" aria-label="Lime salt">Lime<br>salt</h2>
+        <p class="lede pr">Sharp, bright, gone in a minute. The bag takes longer to open than to finish.</p>
+        <ul class="chips pr"><li class="chip">60 g</li><li class="chip">Zing <span class="hd" role="img" aria-label="4 of 4"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></li></ul>
+        <p class="made pr"><svg viewBox="0 0 40 40" aria-hidden="true" style="--ic1:#5B2A86;--ic2:#C8F169"><use href="#ico-lime"/></svg>Made with lime zest, flaky salt and sweet corn.</p>
+        <a class="pill pr" href="#end"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+      </div>
+      <div class="pb-w"><div class="pb" data-bag="lime" role="img" aria-label="Lime Salt bag" data-mask="up"></div><div class="bst" aria-hidden="true" style="--bf:#FF4B2B"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Bright<em>now</em></span></b></div></div>
+    </article>
+    <article class="pan p-plum" data-s="#5B2A86" data-sf="#FFE9C7" style="--r:-4deg" aria-labelledby="f3">
+      <div class="pan-txt">
+        <p class="idx pr"><b>03<i>/03</i></b> Flavour</p>
+        <h2 id="f3" aria-label="Plum smoke">Plum<br>smoke</h2>
+        <p class="lede pr">The grown-up one. Share it anyway.</p>
+        <ul class="chips pr"><li class="chip">90 g</li><li class="chip">Smoke <span class="hd" role="img" aria-label="2 of 4"><i class="on"></i><i class="on"></i><i></i><i></i></span></li></ul>
+        <p class="made pr"><svg viewBox="0 0 40 40" aria-hidden="true" style="--ic1:#C8F169;--ic2:#FFE9C7"><use href="#ico-plum"/></svg>Made with smoked plum, black pepper and sea salt.</p>
+        <a class="pill pr" href="#end"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a>
+      </div>
+      <div class="pb-w"><div class="pb" data-bag="plum" role="img" aria-label="Plum Smoke bag" data-mask="up"></div><div class="bst" aria-hidden="true" style="--bf:#C8F169"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Big<em>bag</em></span></b></div></div>
+    </article>
+  </div>
+  <div class="ghost" id="ghost" aria-hidden="true">Chili crunch · Lime salt · Plum smoke · Chili crunch</div>
+  <div class="sbag" id="sbag" aria-hidden="true">
+    <div class="sb" data-k="chili"><div class="sb-bag" data-bag="chili"></div><div class="bits"></div><div class="bst" style="--bf:#C8F169"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Hot<em>first</em></span></b></div></div>
+    <div class="sb" data-k="lime"><div class="sb-bag" data-bag="lime"></div><div class="bits"></div><div class="bst r" style="--bf:#FF4B2B"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Bright<em>now</em></span></b></div></div>
+    <div class="sb" data-k="plum"><div class="sb-bag" data-bag="plum"></div><div class="bits"></div><div class="bst" style="--bf:#C8F169"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Big<em>bag</em></span></b></div></div>
+  </div>
+  <nav class="rail" aria-label="Jump to a flavour"><div class="rl" aria-hidden="true"><i id="rfill"></i></div>
+    <ol id="rbtn"><li><button type="button" data-go="0" aria-current="true"><b>01</b> Chili Crunch</button></li><li><button type="button" data-go="1"><b>02</b> Lime Salt</button></li><li><button type="button" data-go="2"><b>03</b> Plum Smoke</button></li></ol></nav>
+ </div>
+</section>
+
+<section class="in" id="inside" aria-labelledby="in-h">
+  <p class="idx" data-in><b>04<i>/04</i></b> Inside the bag</p>
+  <h2 id="in-h" data-split="words">What is in a bag.</h2>
+  <div class="in-grid">
+    <figure class="pl pA"><div class="fr" data-par=".94"><div data-mask="up" id="plA"></div>
+      <div class="bst" style="--bf:#C8F169" aria-hidden="true"><svg viewBox="0 0 100 100"><use href="#burst"/></svg><b><span>Real<em>corn</em></span></b></div></div>
+      <figcaption class="cap">Fig. 01 · Sweet corn, dried chili</figcaption></figure>
+    <div class="stats" id="stats" aria-label="Numbers on the bag">
+      <div><b data-count="60" data-suf=" g">60 g</b><span>Net weight. Chili Crunch and Lime Salt</span></div>
+      <div><b data-count="90" data-suf=" g">90 g</b><span>Net weight. Plum Smoke, the grown-up one</span></div>
+      <div><b data-count="412" data-pre="CC-0">CC-0412</b><span>Batch code printed on the Chili bag</span></div>
+    </div>
+    <figure class="pl pB"><div class="fr" data-par=".88"><div data-mask="left" id="plB"></div>
+      <svg class="stk" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="58" fill="#FFE9C7" stroke="#1A1209" stroke-width="3"/><text font-size="10.500" font-weight="800" fill="#1A1209" letter-spacing="1.200"><textPath href="#sealring" textLength="276" lengthAdjust="spacing">LIME ZEST · FLAKY SALT · NO FUSS ·</textPath></text><circle cx="60" cy="60" r="22" fill="#C8F169" stroke="#1A1209" stroke-width="2.500"/></svg></div>
+      <figcaption class="cap">Fig. 02 · Lime zest, flaky salt</figcaption></figure>
+    <figure class="pl pC"><div class="fr" data-par=".93"><div data-mask="right" id="plC"></div>
+      <p class="nw" aria-hidden="true"><span>Smoked plum</span><strong>90 g</strong><span>Black pepper</span></p></div>
+      <figcaption class="cap">Fig. 03 · Smoked plum, black pepper</figcaption></figure>
+  </div>
+</section>
+
+<section class="end" id="end" aria-labelledby="end-h">
+  <div class="tear-edge" id="tedge" aria-hidden="true"></div>
+  <p class="tear" id="tear" aria-hidden="true"><span class="cut" id="cutter"><svg><use href="#scissors"/></svg></span><span class="tear-l">Tear here</span></p>
+  <div class="end-grid">
+    <div>
+      <h2 id="end-h" data-split="chars">Pick a side.</h2>
+      <p class="lede" data-in>Or all three. We will not tell anyone how many you ate.</p>
+      <div class="pick" role="group" aria-label="Preview a flavour">
+        <button type="button" data-s="0" aria-pressed="true">Chili</button><button type="button" data-s="1" aria-pressed="false">Lime</button><button type="button" data-s="2" aria-pressed="false">Plum</button>
+      </div>
+      <button type="button" class="pill lg" id="grab"><span class="t">Grab a bag</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></button>
+      <p class="grab-s" id="grabs" role="status">Pick a flavour, then grab. This is a demo: no bag will arrive.</p>
+    </div>
+    <div class="fan" id="fan" role="img" aria-label="Three bags: Chili Crunch, Lime Salt, Plum Smoke">
+      <div class="fb"><div class="fb-in" data-bag="chili"></div></div>
+      <div class="fb"><div class="fb-in" data-bag="lime"></div></div>
+      <div class="fb"><div class="fb-in" data-bag="plum"></div></div>
+    </div>
+  </div>
 </section>
 </main>
+
+<footer class="foot" id="foot">
+  <div class="fg">
+    <div>
+      <h3>Pip&amp;Pepper</h3>
+      <p>Loud bags, quiet crumbs. A fictional snack company, so the bags are very much not for sale.</p>
+      <form class="sub" id="sub" novalidate><label class="sr" for="em">Email address</label><input id="em" type="email" placeholder="you@crumbs.example" autocomplete="off"><button type="submit">Join</button></form>
+      <p class="sub-s" id="subs" role="status"></p>
+    </div>
+    <nav aria-label="Flavours"><h3>Flavours</h3><ul><li><a href="#run">Chili Crunch</a></li><li><a href="#run">Lime Salt</a></li><li><a href="#run">Plum Smoke</a></li></ul></nav>
+    <nav aria-label="Help"><h3>Help</h3><ul><li><a href="#end">Where to buy</a></li><li><a href="#inside">Ingredients</a></li><li><a href="#foot">Contact</a></li></ul></nav>
+    <div><h3>Colophon</h3><p>Set in Bricolage Grotesque, 500 and 800. Five colours, <span class="sw" aria-hidden="true"><i style="background:#FF4B2B"></i><i style="background:#C8F169"></i><i style="background:#5B2A86"></i><i style="background:#FFE9C7"></i><i style="background:#1A1209;box-shadow:inset 0 0 0 1px #FFE9C7"></i></span>one HTML file, GSAP, Lenis and a halftone shader.</p>
+      <a class="pill top-pill" href="#hero"><span class="t">Back to top</span><span class="a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 10h12M11 5l5 5-5 5"/></svg></span></a></div>
+  </div>
+  <div class="fine"><span class="tagdemo">DEMO BRAND, FICTIONAL, MADE WITH ADY'S DESIGN SKILL</span><span>No real company, product or claim. Batch codes are decoration.</span><span>PP-001 · 2026</span></div>
+  <p class="wm" id="wm" aria-label="Pip and Pepper">Pip<span class="amp">&amp;</span>Pepper</p>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.14/dist/lenis.min.js"></script>
+<script src="../skill/adys-design-skill/templates/motion.js"></script>
+<script src="../skill/adys-design-skill/templates/shaders.js"></script>
 <script>
 (function(){
-var $=function(i){return document.getElementById(i)},root=document.documentElement,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-/* stickers: placed in hero, follow pointer with lag and per-sticker depth */
-var S=[].slice.call(document.querySelectorAll(".stk")),pos=[[.64,.2],[.78,.52],[.5,.62],[.9,.2]],cur=[0,0],mx=0,my=0;
-var st=S.map(function(){return{x:0,y:0}});
-addEventListener("pointermove",function(e){mx=e.clientX/innerWidth-.5;my=e.clientY/innerHeight-.5});
-function tick(){var w=innerWidth,h=innerHeight;S.forEach(function(el,i){var k=+el.dataset.k*1.4,tx=pos[i][0]*w+mx*w*k*2,ty=pos[i][1]*h+my*h*k*2;
-  st[i].x+=(tx-st[i].x)*.07;st[i].y+=(ty-st[i].y)*.07;el.style.transform="translate("+st[i].x.toFixed(1)+"px,"+st[i].y.toFixed(1)+"px)"});
-  var r=$("run").getBoundingClientRect(),p=Math.min(1,Math.max(0,-r.top/(r.height-h)));
-  root.style.setProperty("--p",(RM?p:cur[0]+=(p-cur[0])*.12).toFixed(4));
-  /* colour of the whole page follows the panel nearest the centre */
-  var inRun=r.top<h*.5&&r.bottom>h*.5,idx=Math.min(2,Math.round(cur[0]*2));
-  if(inRun){var pan=document.querySelectorAll(".pan")[idx];root.style.setProperty("--bg",pan.dataset.bg);root.style.setProperty("--fg",pan.dataset.fg)}
-  else if(r.bottom<=h*.5){root.style.setProperty("--bg","#1A1209");root.style.setProperty("--fg","#FFE9C7")}
-  else{root.style.setProperty("--bg","#FFE9C7");root.style.setProperty("--fg","#1A1209")}
-  var d=document.querySelectorAll("#dots i");d.forEach(function(e,i){e.classList.toggle("on",i===idx)});
-  requestAnimationFrame(tick)}
-S.forEach(function(el,i){st[i].x=pos[i][0]*innerWidth;st[i].y=pos[i][1]*innerHeight});
-tick();
-})();
-/* ---- KIT js ---- */
-(function(){
-/* build pill internals (bg layer + ghost arrow) and roll text letters */
-document.querySelectorAll(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
+var gs=window.gsap,ST=window.ScrollTrigger,M=window.Motion,root=document.documentElement,
+$=function(s,r){return[].slice.call((r||document).querySelectorAll(s))},I=function(i){return document.getElementById(i)},
+RM=M.RM,ANIM=!!(M.ok&&!RM),MQ=matchMedia("(max-width:960px),(max-aspect-ratio:1/1)"),PIN=ANIM&&!MQ.matches&&innerHeight>=520,STACK=ANIM&&MQ.matches;
+if(PIN)root.classList.add("is-pin");if(STACK)root.classList.add("is-stack");
+/* the layout mode (pinned run or stacked) is chosen once at load; crossing the 960px / portrait line reloads so the page never half-switches */
+MQ.addEventListener&&MQ.addEventListener("change",function(){if(ANIM)location.reload()});
+var INK="#1A1209",CR="#FFE9C7",LI="#C8F169",PL="#5B2A86",CH="#FF4B2B";
+/* seeded PRNG so crumbs idle the same way every load */
+var seed=7;function rnd(){seed=(seed*16807)%2147483647;return(seed-1)/2147483646}
+
+/* ================= THE BAG: one parametric drawing, three colourways ================= */
+var FLV={
+ chili:{bag:INK,tx:CR,acc:CH,lab:CR,st:INK,w1:"CHILI",w2:"CRUNCH",f1:64,f2:54,l1:196,l2:216,c2:CH,ico:"ico-chili",rot:-9,g:"60",ing:["SWEET CORN, DRIED CHILI, BROWN","SUGAR, SEA SALT."],net:"NET WT 60 g (2.1 oz)",sv:"SERVING 30 g · ABOUT 2 SERVINGS",batch:"BATCH CC-0412",bc:"4 120760 412096"},
+ lime:{bag:PL,tx:LI,acc:LI,lab:CR,st:INK,w1:"LIME",w2:"SALT",f1:70,f2:62,l1:190,l2:190,c2:CR,ico:"ico-lime",rot:7,g:"60",ing:["SWEET CORN, LIME ZEST, FLAKY","SALT."],net:"NET WT 60 g (2.1 oz)",sv:"SERVING 30 g · ABOUT 2 SERVINGS",batch:"BATCH LS-0719",bc:"4 120760 719037"},
+ plum:{bag:CR,tx:INK,acc:PL,lab:LI,st:CR,w1:"PLUM",w2:"SMOKE",f1:66,f2:54,l1:196,l2:216,c2:INK,ico:"ico-plum",rot:-6,g:"90",ing:["SWEET CORN, SMOKED PLUM, BLACK","PEPPER, SEA SALT."],net:"NET WT 90 g (3.2 oz)",sv:"SERVING 30 g · ABOUT 3 SERVINGS",batch:"BATCH PS-1103",bc:"4 120760 110355"}};
+function crimp(y0,y1){var s="",x;for(x=38;x<=262;x+=4.5)s+='<path class="cl" d="M'+x.toFixed(1)+" "+y0+"V"+y1+'"/>';return s}
+function openzig(){var p="",x,u=0;for(x=262;x>=38;x-=9){p+=" L"+x+" "+(u++%2?64:72)}return p}
+function zig(y,up){var p="M32 "+y,x;for(x=32;x<264;x+=8)p+=" l4 "+(-up)+" l4 "+up;return p}
+function barcode(x,y,h){var w=[2.6,1,2,1,1.4,1,2.2,1,1,2,1,1.4,2.6,1,1.2,2,1],s="",cx=x;w.forEach(function(k){s+='<path d="M'+(cx+k/2).toFixed(1)+" "+y+"v"+h+'" stroke-width="'+k+'"/>';cx+=k+1.3});return s}
+function dots(){var s="",i,n=15;for(i=0;i<n;i++)s+='<circle cx="'+(46+i*15.4).toFixed(1)+'" cy="258" r="'+(0.7+i*.17).toFixed(2)+'"/>';return s}
+function bagInner(k){var f=FLV[k],s='<g style="--bag:'+f.bag+";--tx:"+f.tx+";--acc:"+f.acc+";--lab:"+f.lab+";--st:"+f.st+'">';
+ /* inflating part: flat ink shadow (part of the group, so it squashes with the body: no CSS filter), body, wrinkles, label */
+ s+='<g class="b-inf"><path d="M30 34H270C291 130 293 312 270 408H30C7 312 9 130 30 34Z" transform="translate(10 12)" fill="'+INK+'"/><path class="b-body" d="M30 34H270C291 130 293 312 270 408H30C7 312 9 130 30 34Z" fill="var(--bag)" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/>'+
+  '<path d="M54 104H76L68 360H50Z" fill="#fff" opacity=".17"/><path d="M244 104H264L270 360H252Z" fill="#000" opacity=".17"/>'+
+  '<path d="M36 80q12 16 7 34M264 80q-12 16-7 34M36 362q12-16 7-34M264 362q-12-16-7-34" fill="none" stroke="var(--tx)" stroke-width="1.4" opacity=".4" stroke-linecap="round"/>'+
+  '<path d="M34 82H266" stroke="var(--tx)" stroke-width="1.4" stroke-dasharray="5 4" opacity=".6" fill="none"/>'+
+  '<text x="150" y="92" text-anchor="middle" font-size="5.600" font-weight="800" letter-spacing="2" fill="var(--tx)" opacity=".8">TEAR HERE</text>'+
+  '<g class="b-pill"><rect x="64" y="100" width="172" height="26" rx="13" fill="var(--acc)"/><text x="150" y="118.500" text-anchor="middle" font-size="16" font-weight="800" fill="var(--st)" textLength="146" lengthAdjust="spacingAndGlyphs">PIP&amp;PEPPER</text></g>'+
+  '<text class="b-w1" x="150" y="188" text-anchor="middle" font-size="'+f.f1+'" font-weight="800" fill="var(--tx)" textLength="'+f.l1+'" lengthAdjust="spacingAndGlyphs">'+f.w1+'</text>'+
+  '<text class="b-w2" x="150" y="242" text-anchor="middle" font-size="'+f.f2+'" font-weight="800" fill="'+f.c2+'" textLength="'+f.l2+'" lengthAdjust="spacingAndGlyphs">'+f.w2+'</text>'+
+  '<g class="b-dots" fill="var(--tx)" opacity=".7">'+dots()+'</g>'+
+  '<g class="b-ico"><circle cx="86" cy="302" r="33" fill="var(--lab)" stroke="'+INK+'" stroke-width="3"/><circle cx="86" cy="302" r="38.500" fill="none" stroke="var(--tx)" stroke-width="1.200" stroke-dasharray="1.500 3.500" opacity=".6"/><use href="#'+f.ico+'" x="62" y="278" width="48" height="48"/></g>'+
+  '<g class="b-g"><g transform="rotate('+f.rot+' 214 302)"><circle cx="214" cy="302" r="31" fill="var(--acc)" stroke="'+INK+'" stroke-width="3"/><circle cx="214" cy="302" r="25.500" fill="none" stroke="var(--st)" stroke-width="1.200" stroke-dasharray="2 3"/><text x="214" y="310" text-anchor="middle" font-size="26" font-weight="800" fill="var(--st)" letter-spacing="-1">'+f.g+'</text><text x="214" y="322" text-anchor="middle" font-size="8" font-weight="800" fill="var(--st)" letter-spacing="1.200">GRAMS</text></g></g>'+
+  '<g class="b-fine" fill="var(--tx)" font-weight="800"><text x="52" y="356" font-size="8">'+f.net+'</text><path d="M52 360H190" stroke="var(--tx)" stroke-width="1"/><text x="52" y="368" font-size="5.400" letter-spacing=".3">'+f.sv+'</text><text x="52" y="375" font-size="5.400" letter-spacing=".3">'+f.ing[0]+'</text><text x="52" y="382" font-size="5.400" letter-spacing=".3">'+f.ing[1]+' '+f.batch+'</text></g>'+
+  '<g class="b-bars" fill="none" stroke="var(--tx)">'+barcode(204,346,28)+'</g><text x="224" y="381" text-anchor="middle" font-size="4.600" font-weight="800" fill="var(--tx)" letter-spacing=".5">'+f.bc+'</text></g>';
+ /* the dark inside of the bag, jagged lower edge: hidden under the top seal until the strip is torn */
+ s+='<path class="b-open" d="M32 36H268L271 64'+openzig()+'L29 64Z" fill="var(--lab)" stroke="'+INK+'" stroke-width="3" stroke-linejoin="round"/>';
+ /* seals: pinked edge + crimp teeth */
+ s+='<g class="b-top"><path d="'+zig(17,5)+' L268 17 L273 71 H27Z" transform="translate(10 12)" fill="'+INK+'"/><path d="'+zig(17,5)+' L268 17 L273 71 H27Z" fill="var(--bag)" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/><g class="cls" fill="none" stroke="var(--tx)" stroke-width="1.700" opacity=".5">'+crimp(27,63)+'</g><path d="M25 52l11-6v12zM275 52l-11-6v12z" fill="'+INK+'"/></g>';
+ s+='<g class="b-bot"><path d="M30 392H270L268 422H32Z" transform="translate(10 12)" fill="'+INK+'"/><path d="M30 392H270L268 422H32Z" fill="var(--bag)" stroke="'+INK+'" stroke-width="5" stroke-linejoin="round"/><g class="cls" fill="none" stroke="var(--tx)" stroke-width="1.700" opacity=".5">'+crimp(398,417)+'</g></g>';
+ return s+"</g>"}
+function bagSVG(k){return '<svg viewBox="0 0 300 440" aria-hidden="true" focusable="false">'+bagInner(k)+"</svg>"}
+$("[data-bag]").forEach(function(c){c.innerHTML=bagSVG(c.dataset.bag)});
+
+/* ingredient pieces: [symbol, left %, top %, size px, rotation] */
+var BITS={
+ chili:[["ico-chili",-22,14,58,-20],["cr-kernel",112,22,38,25],["cr-salt",-10,58,26,0],["cr-kernel",106,68,34,-30],["cr-seed",-16,88,20,40],["cr-salt",62,104,26,15]],
+ lime:[["ico-lime",-22,18,60,0],["cr-salt",110,18,28,10],["cr-salt",118,50,22,-20],["cr-kernel",-12,66,36,35],["cr-seed",108,86,20,0],["cr-salt",14,102,24,20]],
+ plum:[["ico-plum",110,8,58,15],["cr-seed",-16,30,20,0],["cr-seed",-8,46,16,30],["cr-kernel",112,64,36,-25],["cr-salt",-14,84,26,15],["cr-seed",80,104,18,0]]};
+function bitHTML(list){return list.map(function(b){return '<span class="bit" style="--x:'+b[1]+"%;--y:"+b[2]+"%;--w:"+b[3]+"px;--r:"+b[4]+'deg"><svg viewBox="0 0 40 40" class="bi"'+(b[0]==="ico-chili"?' style="--ic1:#FF4B2B"':b[0]==="ico-lime"?' style="--ic1:#C8F169"':b[0]==="ico-plum"?' style="--ic1:#C8F169;--ic2:#FFE9C7"':"")+'><use href="#'+b[0]+'"/></svg></span>'}).join("")}
+I("crumbs").innerHTML=bitHTML(BITS.chili);
+$(".sb").forEach(function(sb){sb.querySelector(".bits").className="bits crumbs";sb.querySelector(".bits").innerHTML=bitHTML(BITS[sb.dataset.k])});
+
+/* ================= PLATES (inside chapter): halftone drawings made by loops ================= */
+function dotsRect(x0,y0,x1,y1,gap,fn,col,op){var s='<g fill="'+col+'" opacity="'+op+'">',x,y;for(y=y0;y<=y1;y+=gap)for(x=x0;x<=x1;x+=gap){var r=fn((x-x0)/(x1-x0),(y-y0)/(y1-y0));if(r>.35)s+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="'+r.toFixed(2)+'"/>'}return s+"</g>"}
+function plateA(){var s='<svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="500" fill="'+CH+'"/>';
+ s+=dotsRect(10,10,390,490,16,function(u,v){return 1+5.2*Math.max(0,v*v*.9+u*.4-.25)},INK,.2);
+ var k=[[110,150],[170,128],[232,138],[286,168],[132,208],[196,192],[260,214],[318,246],[160,268],[226,262],[288,300]];
+ s+='<g stroke="'+INK+'" stroke-width="4" stroke-linejoin="round">';k.forEach(function(p,i){s+='<path d="M'+p[0]+" "+(p[1]-30)+"C"+(p[0]+26)+" "+(p[1]-30)+" "+(p[0]+34)+" "+(p[1]+4)+" "+(p[0]+22)+" "+(p[1]+26)+"C"+(p[0]+14)+" "+(p[1]+40)+" "+(p[0]-14)+" "+(p[1]+40)+" "+(p[0]-22)+" "+(p[1]+26)+"C"+(p[0]-34)+" "+(p[1]+4)+" "+(p[0]-26)+" "+(p[1]-30)+" "+p[0]+" "+(p[1]-30)+'Z" fill="'+CR+'"/>'});s+="</g>";
+ s+='<path d="M60 470C150 300 300 330 372 392c14 12 6 30-10 28C280 410 170 410 60 470z" fill="'+INK+'"/><path d="M82 452C160 346 270 354 340 392" fill="none" stroke="'+CH+'" stroke-width="5" stroke-linecap="round"/><path d="M372 392c10-26 26-44 40-52" fill="none" stroke="'+LI+'" stroke-width="9" stroke-linecap="round"/></svg>';return s}
+function plateB(){var s='<svg viewBox="0 0 400 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="400" fill="'+LI+'"/>';
+ s+=dotsRect(10,10,390,390,15,function(u,v){return 1+5*Math.max(0,(1-u)*.8+v*.4-.35)},INK,.2);
+ s+='<g transform="translate(200 200)" stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"><circle r="150" fill="'+PL+'"/><circle r="132" fill="'+CR+'"/><circle r="104" fill="'+LI+'" stroke-width="3"/>';
+ for(var i=0;i<8;i++){var a=i*Math.PI/4;s+='<path d="M0 0L'+(104*Math.cos(a)).toFixed(1)+" "+(104*Math.sin(a)).toFixed(1)+'" stroke-width="3" fill="none"/>'}
+ s+='<circle r="14" fill="'+CR+'" stroke-width="3"/></g>';
+ [[60,70,22],[330,90,16],[340,320,20],[70,330,14],[300,40,12]].forEach(function(p){s+='<path d="M'+p[0]+" "+(p[1]-p[2])+"L"+(p[0]+p[2])+" "+p[1]+"L"+p[0]+" "+(p[1]+p[2])+"L"+(p[0]-p[2])+" "+p[1]+'Z" fill="'+CR+'" stroke="'+INK+'" stroke-width="3"/>'});
+ return s+"</svg>"}
+function plateC(){var s='<svg viewBox="0 0 640 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="640" height="400" fill="'+PL+'"/>';
+ s+=dotsRect(10,10,630,390,16,function(u,v){return 1+4.6*Math.max(0,u*.9-v*.3-.1)},INK,.28);
+ s+='<g fill="none" stroke="'+CR+'" stroke-width="5" stroke-linecap="round" class="wisp">';
+ [[0,0],[1,38],[2,76]].forEach(function(w,i){var x=200+w[1]*2.6;s+='<path pathLength="1" d="M'+x+" 330C"+(x-60)+" 280 "+(x+60)+" 240 "+x+" 190C"+(x-50)+" 140 "+(x+50)+" 110 "+(x+10)+' 40"/>'});s+="</g>";
+ s+='<g stroke="'+INK+'" stroke-width="4" stroke-linejoin="round"><circle cx="440" cy="270" r="92" fill="#7A3EAD"/><path d="M440 178c-30 54-30 130 0 184" fill="none" stroke-width="3"/><path d="M440 178v-40" fill="none" stroke-width="5" stroke-linecap="round"/><path d="M446 150c40-34 82-26 96 6-40 26-76 20-96-6z" fill="'+LI+'"/></g>';
+ [[120,300,11],[150,340,9],[90,350,8],[560,110,10],[520,60,8],[590,170,9]].forEach(function(p){s+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="'+INK+'"/><circle cx="'+(p[0]-3)+'" cy="'+(p[1]-3)+'" r="'+(p[2]*.28).toFixed(1)+'" fill="'+CR+'" opacity=".6"/>'});
+ return s+"</svg>"}
+I("plA").innerHTML=plateA();I("plB").innerHTML=plateB();I("plC").innerHTML=plateC();
+
+/* crimp divider line under the statement */
+(function(){var d="M0 20",x;for(x=0;x<1440;x+=18)d+=" l9 -16 l9 16";I("crimp").setAttribute("d",d)})();
+
+/* ================= KIT: pill internals + roll text ================= */
+$(".pill").forEach(function(p){if(!p.querySelector(".bg")){var b=document.createElement("span");b.className="bg";p.insertBefore(b,p.firstChild)}
  var a=p.querySelector(".a svg");if(a&&!p.querySelector(".a svg.g")){var g=a.cloneNode(true);g.setAttribute("class","g");a.parentNode.appendChild(g)}
  var t=p.querySelector(".t");if(t&&!t.querySelector(".roll")){t.dataset.roll=1}});
-document.querySelectorAll("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
- e.innerHTML='<span class="roll"><span class="sr" style="position:absolute;clip:rect(0 0 0 0)">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});var fine=matchMedia("(pointer:fine)").matches,RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
-if(fine&&!RM){
- document.querySelectorAll("[data-mag]").forEach(function(e){var k=+e.dataset.mag||.3;
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect();e.style.transition="transform .15s";e.style.transform="translate("+((ev.clientX-r.left-r.width/2)*k).toFixed(1)+"px,"+((ev.clientY-r.top-r.height/2)*k).toFixed(1)+"px)"});
-  e.addEventListener("pointerleave",function(){e.style.transition="transform .8s cubic-bezier(.23,1,.32,1)";e.style.transform=""})});
- document.querySelectorAll("[data-tilt]").forEach(function(e){var b=e.dataset.base||"";
-  e.addEventListener("pointermove",function(ev){var r=e.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width-.5,y=(ev.clientY-r.top)/r.height-.5;e.style.transform=b+" perspective(700px) rotateY("+(x*14).toFixed(1)+"deg) rotateX("+(-y*14).toFixed(1)+"deg) scale(1.03)"});
-  e.addEventListener("pointerleave",function(){e.style.transform=b})});
- var c=document.querySelector(".curl");if(c){var x=0,y=0,tx=0,ty=0;addEventListener("pointermove",function(ev){tx=ev.clientX;ty=ev.clientY;var h=ev.target.closest&&ev.target.closest("[data-cur]");if(h){c.firstChild.textContent=h.dataset.cur;c.classList.add("on");c.style.scale=1}else{c.classList.remove("on");c.style.scale=0}});
-  (function f(){x+=(tx-x)*.16;y+=(ty-y)*.16;c.style.transform="translate("+x.toFixed(1)+"px,"+y.toFixed(1)+"px)";requestAnimationFrame(f)})()}
-}
-/* parallax frames: inner layer moves at a different speed than the page (Casa Momo: ~.82) */
-var P=[].slice.call(document.querySelectorAll("[data-par]"));
-function par(){var h=innerHeight;P.forEach(function(e){var r=e.parentNode.getBoundingClientRect();if(r.bottom<0||r.top>h)return;var o=((r.top+r.height/2)-h/2)/h;e.style.transform="translate3d(0,"+(RM?0:(-o*(+e.dataset.par||.14)*r.height)).toFixed(1)+"px,0) scale(1.18)"})}
-addEventListener("scroll",par,{passive:true});addEventListener("resize",par);par();
-})();
+$("[data-roll]").forEach(function(e){var txt=e.textContent,mk=function(c){return '<span class="w '+c+'" aria-hidden="true">'+txt.split("").map(function(ch,i){return '<span class="l" style="--i:'+i+'">'+(ch===" "?"&nbsp;":ch)+'</span>'}).join("")+'</span>'};
+ e.innerHTML='<span class="roll"><span class="sr">'+txt+'</span>'+mk("w1")+mk("w2")+'</span>'});
 
+/* ================= SHADERS (brand GLSL lives here, shared files untouched) ================= */
+var HEAD="float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}\n"+
+"float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}\n"+
+"float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+vec2(17.1,9.7);a*=.5;}return s;}\n"+
+"float aaw(float d){\n#ifdef HAS_DERIV\n return fwidth(d);\n#else\n return .02;\n#endif\n}\n"+
+"float sdBox(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+vec2(r);return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}\n";
+/* HERO: a two-colour print press. Chili screen at 15 degrees prints the bag silhouette in fat dots, one pass out of register; ink screen at 75 degrees
+   adds sparse small dots. The dot field drifts all the time (uTime) and slides with the page (uScroll). Fewer dots under the headline. */
+var HERO=HEAD+
+"vec2 bagC(){float A=uRes.x/uRes.y;return A>1.?vec2(.5*A-.285,-.115):vec2(.5*A-.2,-.06);}\n"+
+"vec2 bagH(){return uRes.x/uRes.y>1.?vec2(.235,.35):vec2(.19,.28);}\n"+
+"float inside(vec2 uv){vec2 c=bagC()+vec2(.03,-.028);float b=1.+.014*sin(uTime*1.3);return 1.-smoothstep(-.02,.02,sdBox((uv-c)/b,bagH(),.07));}\n"+
+"float f1(vec2 uv){float A=uRes.x/uRes.y,t=uTime*.05;float z=fbm(uv*2.1+vec2(t,-t*.6)+vec2(0.,uScroll*2.2));\n"+
+" float mask=mix(.3,1.,smoothstep(-.5*A*.5,.22*A,uv.x));float r=clamp(z*1.25-.24,0.,.46)*mask;return mix(r,.66,inside(uv));}\n"+
+"float f2(vec2 uv){float t=uTime*.04;float z=fbm(uv*3.1-vec2(t*.8,-t)+9.);return clamp(z*1.3-.62,0.,.3)*(1.-inside(uv));}\n"+
+"void main(){vec2 px=gl_FragCoord.xy;float H=uRes.y,cell=max(9.,H/46.);\n"+
+" float c1=cos(.2618),s1=sin(.2618);mat2 R1=mat2(c1,-s1,s1,c1);vec2 g1=R1*px/cell;vec2 id1=floor(g1);vec2 q1=(id1+.5)*cell*R1;float r1=f1((q1-.5*uRes)/H);float d1=length(fract(g1)-.5);float e1=max(aaw(d1),.001);float k1=1.-smoothstep(r1-e1,r1+e1,d1);\n"+
+" float c2=cos(1.309),s2=sin(1.309);mat2 R2=mat2(c2,-s2,s2,c2);float cl2=cell*.72;vec2 g2=R2*px/cl2;vec2 id2=floor(g2);vec2 q2=(id2+.5)*cl2*R2;float r2=f2((q2-.5*uRes)/H);float d2=length(fract(g2)-.5);float e2=max(aaw(d2),.001);float k2=1.-smoothstep(r2-e2,r2+e2,d2);\n"+
+" vec3 col=vec3(1.,.914,.78);col=mix(col,uCol,k1);col=mix(col,vec3(.102,.071,.035),k2*.92);gl_FragColor=vec4(col,1.);}\n";
+/* RUN: tone-on-tone ink dots on a transparent canvas (the page colour underneath is tweened by the scroll timeline). uProg = flavour index 0..2.
+   Between flavours a band of fat dots sweeps right to left like a print pass (amplitude sin(pi*fract(prog)) is 0 on every hold). */
+var RUN=HEAD+
+"float fr(vec2 uv){float A=uRes.x/uRes.y,t=uTime*.04;float z=fbm(uv*1.7+vec2(t,t*.4));float tr=sin(3.14159*fract(uProg));\n"+
+" float band=exp(-pow((uv.x-(.5-fract(uProg))*A*1.7)*3.4,2.));return clamp(z*.95-.14,0.,.34)+tr*band*.3;}\n"+
+"void main(){vec2 px=gl_FragCoord.xy;float H=uRes.y,cell=max(10.,H/40.);\n"+
+" float c=cos(.2618),s=sin(.2618);mat2 R=mat2(c,-s,s,c);vec2 g=R*px/cell;vec2 id=floor(g);vec2 q=(id+.5)*cell*R;float r=fr((q-.5*uRes)/H);float d=length(fract(g)-.5);float e=max(aaw(d),.001);float k=1.-smoothstep(r-e,r+e,d);\n"+
+" float al=mix(.17,.22,clamp(uProg-1.,0.,1.));gl_FragColor=vec4(.102,.071,.035,al*k);}\n";
+/* ONE canvas draws at a time: the hero canvas on wide screens only (phones get the CSS halftone .hdots, no WebGL at all), the run canvas only while pinned.
+   The statement section is at least one screen tall, so the two canvases are never on screen together; Motion.shader pauses each one off screen. */
+var SH=HERO.replace("void main(){","vec4 heroC(){")+"\n"+RUN.slice(HEAD.length).replace("void main(){","vec4 runC(){");
+SH=SH.replace(/gl_FragColor=vec4\(col,1\.\);\}/,"return vec4(col,1.);}").replace(/gl_FragColor=vec4\(\.102,\.071,\.035,al\*k\);\}/,"return vec4(.102,.071,.035,al*k);}")+"\nvoid main(){if(uMode<.5)gl_FragColor=heroC();else gl_FragColor=runC();}\n";
+/* created once the gate opens (shader compile must not delay the first paint); phones never create it */
+var gHero=null,gRun=null;
+if(MQ.matches)root.classList.add("gl-off");
+else M.ready.then(function(){gHero=M.shader(I("gl"),SH,{scale:.7,dpr:1.25,alpha:true,colors:{uCol:"#FF4B2B"},uniforms:{uMode:0}});gRun=PIN?gHero:null;
+ if(!gHero){root.classList.add("gl-off");return}
+ var c=I("gl");gHero.set("uMode",c.parentNode.id==="stick"?1:0);gHero.set("uCol",[hc.r/255,hc.g/255,hc.b/255])});
+
+/* ================= OPENING: no loader (content first; the hero bag assembling IS the opening). Motion.init releases the gate when fonts are ready. ================= */
+M.init();
+/* if the font never arrives the split text would stay hidden; after 4.5 s show it anyway (never block reading) */
+setTimeout(function(){$("[data-split],[data-in],[data-mask]").forEach(function(e){e.classList.add("m-ready")})},4500);
+
+/* ================= HERO: assembly (starts when fonts are ready), idle, tear, scroll exit ================= */
+var hbag=I("hbag"),hsvgEl=I("hsvg"),crumbsEl=I("crumbs"),tbtn=I("tbtn"),FL=["chili","lime","plum"],NAME=["Chili Crunch","Lime Salt","Plum Smoke"],TAG=[["Hot","first"],["Bright","now"],["Big","bag"]],
+ HC=["#FF4B2B","#C8F169","#5B2A86"],ICO=["ico-chili","ico-lime","ico-plum"],kIdx=0,P=null,idleTw=[],hintTl=null,busy=false,touched=false,hc={r:255,g:75,b:43};
+var hex2=function(h){return[1,3,5].map(function(i){return parseInt(h.substr(i,2),16)})};
+function partsOf(svg){var q=function(x){return $(x,svg)};return{top:q(".b-top"),body:q(".b-inf"),bot:q(".b-bot"),cl:q(".cl"),pill:q(".b-pill"),w1:q(".b-w1"),w2:q(".b-w2"),dots:q(".b-dots circle"),ico:q(".b-ico"),g:q(".b-g"),fine:q(".b-fine"),bars:q(".b-bars path")}}
+function drawBag(k){hsvgEl.innerHTML=bagSVG(k);P=partsOf(hsvgEl.querySelector("svg"));hsvgEl.setAttribute("aria-label","A bag of Pip and Pepper "+NAME[FL.indexOf(k)])}
+function crumbStart(){var list=$(".bit",crumbsEl);list.forEach(function(c){gs.set(c,{scale:0,x:(crumbsEl.offsetWidth*(.5-parseFloat(c.style.getPropertyValue("--x"))/100)).toFixed(0),y:(crumbsEl.offsetHeight*(.5-parseFloat(c.style.getPropertyValue("--y"))/100)).toFixed(0),rotation:-120})});return list}
+function bagStart(){gs.set(P.body,{transformOrigin:"50% 100%",scaleX:.6,scaleY:.88});gs.set(P.top,{y:-90});gs.set(P.bot,{y:90});gs.set(P.cl,{scaleY:0,transformOrigin:"50% 50%"});
+ gs.set(P.pill,{scaleX:0,transformOrigin:"50% 50%"});gs.set([P.w1,P.w2],{opacity:0,scale:1.5,transformOrigin:"50% 50%"});
+ gs.set(P.dots,{scale:0,transformOrigin:"50% 50%"});gs.set(P.ico,{scale:0,transformOrigin:"50% 50%"});gs.set(P.g,{scale:0,rotation:-70,transformOrigin:"50% 50%"});
+ gs.set(P.fine,{opacity:0});gs.set(P.bars,{scaleY:0,transformOrigin:"50% 100%"})}
+/* the bag assembles: seals slide in and crimp, body inflates with a spring, label stamps on, barcode draws; the same timeline refills the bag after a tear */
+function bagIn(tl,t){tl.to(P.top,{y:0,duration:.9,ease:"power4.inOut"},t).to(P.bot,{y:0,duration:.9,ease:"power4.inOut"},t)
+  .to(P.cl,{scaleY:1,duration:.5,ease:"back.out(2.5)",stagger:{each:.0045}},t+.75).to(P.body,{scaleX:1,scaleY:1,duration:1.5,ease:"elastic.out(1,.42)"},t+.8)
+  .to(P.pill,{scaleX:1,duration:.55,ease:"power4.out"},t+1.0).to([P.w1,P.w2],{opacity:1,scale:1,duration:.3,ease:"power4.in",stagger:.14},t+1.15)
+  .to(P.dots,{scale:1,duration:.5,ease:"back.out(3)",stagger:{each:.02}},t+1.3).to(P.ico,{scale:1,duration:.7,ease:"back.out(2.2)"},t+1.45)
+  .to(P.g,{scale:1,rotation:0,duration:.8,ease:"back.out(1.8)"},t+1.55).to(P.fine,{opacity:1,duration:.5,ease:"power2.out"},t+1.7).to(P.bars,{scaleY:1,duration:.4,ease:"power3.out",stagger:{each:.03}},t+1.7)}
+/* idle: body breathes, crumbs bob, the seal ring spins and the bag floats (both in CSS), and until the visitor touches the strip it peels a few degrees every few seconds */
+function idle(){idleTw.forEach(function(t){t.kill()});idleTw=[];if(hintTl)hintTl.kill();
+ idleTw.push(gs.to(P.body,{scaleX:1.014,duration:2.2,ease:"sine.inOut",yoyo:true,repeat:-1}));
+ $(".bit",crumbsEl).forEach(function(c){idleTw.push(gs.to(c.querySelector("svg"),{y:7+rnd()*8,rotation:"+="+(6+rnd()*8),duration:2+rnd()*1.6,ease:"sine.inOut",yoyo:true,repeat:-1,delay:rnd()}))});
+ if(!touched)hintTl=gs.timeline({repeat:-1,repeatDelay:3.4,delay:2.5}).to(P.top,{rotation:9,svgOrigin:"270 52",duration:.38,ease:"power2.out"}).to(P.top,{rotation:0,duration:1,ease:"elastic.out(1,.38)"})}
+/* tear: p is 0..1 along the strip. The top seal hinges on its right end, so the left end lifts. */
+function peel(p){gs.set(P.top,{rotation:p*36,svgOrigin:"270 52"});gs.set(P.body,{scaleY:1-p*.025})}
+function setFlavour(i){kIdx=i;var k=FL[i],nx=(i+1)%3;
+ crumbsEl.innerHTML=bitHTML(BITS[k]);
+ var ic=$("#hseal i svg")[0];ic.style.setProperty("--ic1",["#FF4B2B","#C8F169","#5B2A86"][i]);ic.querySelector("use").setAttribute("href","#"+ICO[i]);
+ I("hbt").innerHTML="<span>"+TAG[i][0]+"<em>"+TAG[i][1]+"</em></span>";
+ tbtn.setAttribute("aria-label","Tear the bag open. Next flavour: "+NAME[nx]);I("hstat").textContent=NAME[i]+" bag, sealed. Tear it to see "+NAME[nx]+".";
+ /* the hero's print colour follows the flavour (shader uniform on wide screens, css var on phones) */
+ var to=hex2(HC[i]);gs.to(hc,{r:to[0],g:to[1],b:to[2],duration:ANIM?.9:0,ease:"power2.inOut",onUpdate:function(){gHero&&gHero.set("uCol",[hc.r/255,hc.g/255,hc.b/255]);root.style.setProperty("--hc","rgb("+Math.round(hc.r)+","+Math.round(hc.g)+","+Math.round(hc.b)+")")}})}
+function spray(){var W=hbag.offsetWidth,H=hbag.offsetHeight,syms=["cr-kernel","cr-salt","cr-seed","cr-kernel",ICO[kIdx]];
+ for(var i=0;i<18;i++)(function(i){var e=document.createElement("span");e.className="spit";e.setAttribute("aria-hidden","true");
+  e.innerHTML='<svg viewBox="0 0 40 40"'+(i%5===4?' style="--ic1:'+HC[kIdx]+'"':"")+'><use href="#'+syms[i%5]+'"/></svg>';
+  hbag.appendChild(e);var sz=16+rnd()*22,dx=(rnd()-.5)*W*1.7,up=-(.18+rnd()*.5)*H,fall=(.55+rnd()*.7)*H,inner=e.firstChild;
+  e.style.width=sz+"px";e.style.left=(30+rnd()*40)+"%";gs.set(e,{xPercent:-50,yPercent:-50});
+  /* curved flight: x on the outer span, y on the inner svg, different eases */
+  gs.to(e,{x:dx,duration:1.25,ease:"power1.out"});
+  gs.timeline({onComplete:function(){e.remove()}}).to(inner,{y:up,rotation:(rnd()-.5)*240,duration:.42,ease:"power2.out"}).to(inner,{y:fall,rotation:"+="+(rnd()-.5)*360,opacity:0,duration:.95,ease:"power2.in"})})(i)}
+function tearOpen(from){if(busy)return;busy=true;touched=true;if(hintTl)hintTl.kill();navigator.vibrate&&navigator.vibrate(14);
+ var next=(kIdx+1)%3;
+ if(!ANIM){setFlavour(next);drawBag(FL[next]);busy=false;return}
+ var ob={p:from||0},tl=gs.timeline();
+ tl.to(ob,{p:1,duration:.05+.2*(1-ob.p),ease:"none",onUpdate:function(){peel(ob.p)}})
+   .add(spray)
+   .to(P.body,{scaleY:.93,duration:.1,ease:"power2.out"},">")
+   .to(P.body,{scaleY:1,duration:.9,ease:"elastic.out(1,.35)"},">")
+   .to(P.top,{x:150,y:-280,rotation:80,opacity:0,duration:.75,ease:"power2.in"},"<-.05")
+   .add(function(){setFlavour(next);drawBag(FL[next]);var c=crumbStart();bagStart();var t2=gs.timeline({onComplete:function(){busy=false;idle()}});bagIn(t2,0);
+     t2.to(c,{scale:1,x:0,y:0,rotation:0,duration:1.1,ease:"back.out(1.6)",stagger:.06},.35).timeScale(1.5)},.95)}
+function springBack(){gs.to(P.top,{rotation:0,duration:.7,ease:"elastic.out(1,.4)",svgOrigin:"270 52"});gs.to(P.body,{scaleY:1,duration:.5,ease:"power2.out"});idle()}
+(function(){var d=null,moved=false;
+ tbtn.addEventListener("pointerdown",function(e){if(busy)return;touched=true;if(hintTl)hintTl.kill();gs.killTweensOf(P.top);d={x:e.clientX,w:tbtn.offsetWidth,p:0};moved=false;try{tbtn.setPointerCapture(e.pointerId)}catch(x){}});
+ tbtn.addEventListener("pointermove",function(e){if(!d||!ANIM)return;var dx=e.clientX-d.x;if(Math.abs(dx)>5)moved=true;d.p=Math.max(0,Math.min(1,dx/(d.w*.78)));peel(d.p)});
+ var up=function(){if(!d)return;var q=d;d=null;if(!ANIM||!moved)return;if(q.p>.7)tearOpen(q.p);else springBack()};
+ tbtn.addEventListener("pointerup",up);tbtn.addEventListener("pointercancel",function(){if(d&&moved){d=null;springBack()}d=null});
+ /* a tap or Enter / Space tears it too (the strip is a real button) */
+ tbtn.addEventListener("click",function(){if(moved){moved=false;return}tearOpen(0)})})();
+
+drawBag("chili");I("hstat").textContent="Chili Crunch bag, sealed. Tear it to see Lime Salt.";
+if(ANIM){
+ var crumb=crumbStart(),O={transformOrigin:"50% 50%"};bagStart();
+ gs.set(["#hbst","#hseal","#nw"],{scale:0,opacity:0});gs.set("#hsub",{opacity:0,y:30});gs.set("#nav",{yPercent:-110});
+ M.ready.then(function(){
+  /* assembly timeline, everything mine (the references hold the object still after load, so this is where the page beats them) */
+  var tl=gs.timeline({defaults:{ease:"expo.out"}});
+  bagIn(tl,0);
+  tl.to("#hbst",{scale:1,opacity:1,rotation:0,duration:.8,ease:"back.out(2.2)"},1.75)
+   .to("#hseal",{scale:1,opacity:1,duration:.8,ease:"back.out(1.8)"},1.9)
+   .to("#nw",{scale:1,opacity:1,duration:.34,ease:"power4.in"},1.2).fromTo("#nw",{rotation:-14},{rotation:-5,duration:.6,ease:"elastic.out(1,.5)"},1.5)
+   .to(crumb,{scale:1,x:0,y:0,rotation:0,duration:1.1,ease:"back.out(1.6)",stagger:.06},1.35)
+   .to("#hsub",{opacity:1,y:0,duration:1.1},1.2).to("#nav",{yPercent:0,duration:1,ease:"power4.out"},.4);
+  tl.add(idle,2.4)});
+ /* hero scroll exit: bag lifts and tips, headline drifts, press field slides (shader uScroll) */
+ gs.to("#hbag",{yPercent:-14,rotation:5,ease:"none",scrollTrigger:{trigger:"#hero",start:"top top",end:"bottom top",scrub:true}});
+ gs.to("#hero h1",{yPercent:-16,ease:"none",scrollTrigger:{trigger:"#hero",start:"top top",end:"bottom top",scrub:true}});
+ /* logo burst turns with the whole page */
+ gs.to("#logob",{rotation:1080,ease:"none",transformOrigin:"50% 50%",scrollTrigger:{trigger:document.body,start:"top top",end:"bottom bottom",scrub:.4}});
+}
+
+/* ================= STATEMENT: words fill in with the scroll, icons pop, crimp line draws, stickers turn ================= */
+if(ANIM){
+ var st=I("say-t"),words=[];
+ (function wrap(node){[].slice.call(node.childNodes).forEach(function(n){
+  if(n.nodeType===3){var frag=document.createDocumentFragment();n.nodeValue.split(/(\s+)/).forEach(function(p){if(!p)return;if(/^\s+$/.test(p)){frag.appendChild(document.createTextNode(" "));return}var s=document.createElement("span");s.className="sw2";s.style.display="inline-block";s.textContent=p;frag.appendChild(s);words.push(s)});n.parentNode.replaceChild(frag,n)}
+  else if(n.nodeType===1&&n.tagName.toLowerCase()==="svg"){words.push(n)}})})(st);
+ gs.set(words,{opacity:.14});gs.set(st.querySelectorAll(".ic"),{scale:0,opacity:0,rotation:-40,transformOrigin:"50% 50%"});
+ gs.timeline({scrollTrigger:{trigger:st,start:"top 78%",end:"bottom 48%",scrub:.5}}).to(words,{opacity:1,ease:"none",stagger:.1,duration:.1}).to(st.querySelectorAll(".ic"),{scale:1,opacity:1,rotation:0,duration:.3,ease:"back.out(2)",stagger:.9},.6);
+ gs.fromTo("#crimp",{strokeDasharray:1,strokeDashoffset:1},{strokeDashoffset:0,ease:"none",scrollTrigger:{trigger:"#say",start:"bottom 92%",end:"bottom 55%",scrub:.4}});
+ gs.to("#sring svg",{rotation:360,ease:"none",transformOrigin:"50% 50%",scrollTrigger:{trigger:"#say",start:"top bottom",end:"bottom top",scrub:.4}});
+ gs.from("#sbst",{scale:0,rotation:-40,duration:.9,ease:"back.out(2)",scrollTrigger:{trigger:"#say",start:"top 55%",once:true}});
+}
+
+/* ================= THE RUN ================= */
+/* one mask per letter (classes come from motion.css); returns the moving inner spans. Markup <br> and nested tags (the amp span) survive. */
+function splitChars(el){var t=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),n,list=[];while(n=t.nextNode())if(n.nodeValue.trim())list.push(n);
+ list.forEach(function(n){var f=document.createDocumentFragment();n.nodeValue.split(/(\s+)/).forEach(function(w){if(!w)return;if(/^\s+$/.test(w)){f.appendChild(document.createTextNode(" "));return}
+  var sw=document.createElement("span");sw.className="sp-w";sw.setAttribute("aria-hidden","true");sw.innerHTML=w.split("").map(function(c){return '<span class="sp-m"><span class="sp-i">'+c+"</span></span>"}).join("");f.appendChild(sw)});n.parentNode.replaceChild(f,n)});
+ return $(".sp-i",el)}
+var run=I("run"),pans=$(".pan",run),flav=["chili","lime","plum"],sbs=$(".sb",run),rfill=I("rfill"),rbtn=$("#rbtn button"),curIdx=0,runTL=null;
+if(PIN){
+ /* big flavour names: one mask per letter, built by hand so the scrubbed timeline owns the letters */
+ pans.forEach(function(p){splitChars(p.querySelector("h2"))});
+ var chars=pans.map(function(p){return $(".sp-i",p)}),rest=pans.map(function(p){return $(".pr",p)}),bg=[CH,LI,PL],fg=[INK,INK,CR];
+ gs.set(chars,{yPercent:118});gs.set(rest,{opacity:0,y:34});
+ gs.set([sbs[1],sbs[2]],{autoAlpha:0});gs.set(sbs[0],{autoAlpha:1});
+ /* bits start collapsed on the bag; the time-based reveal for panel 0 fires when the run nears the top */
+ var bitsOf=function(i){return $(".bit",sbs[i])};
+ var bitFrom=function(el){var W=el.parentNode.offsetWidth,H=el.parentNode.offsetHeight;return{x:W*(.5-parseFloat(el.style.getPropertyValue("--x"))/100),y:H*(.5-parseFloat(el.style.getPropertyValue("--y"))/100)}};
+ [0,1,2].forEach(function(i){gs.set(bitsOf(i),{scale:0})});
+ gs.set(I("sbag"),{yPercent:120,rotation:8});
+ /* panel 0 enters by time as the run approaches (the pinned timeline only handles the two hand-overs) */
+ ST.create({trigger:run,start:"top 72%",once:true,onEnter:function(){
+  var t=gs.timeline();
+  t.to(I("sbag"),{yPercent:0,rotation:0,duration:1.4,ease:"expo.out"},0)
+   .to(chars[0],{yPercent:0,duration:1.15,ease:"expo.out",stagger:.04},.15)
+   .to(rest[0],{opacity:1,y:0,duration:1,ease:"expo.out",stagger:.1},.5)
+   .to(bitsOf(0),{scale:1,x:0,y:0,rotation:0,duration:.9,ease:"back.out(1.7)",stagger:.07},.8)}});
+ gs.set(bitsOf(0),{x:function(i,el){return bitFrom(el).x},y:function(i,el){return bitFrom(el).y}});
+ var L=4,stepT=[1,2.5],mv=.5;
+ M.scene(run,{length:"520%",pin:false,onProgress:function(p){
+  var t=p*L,idx=t<1?0:t<1+mv?(t-1)/mv:t<2.5?1:t<2.5+mv?1+(t-2.5)/mv:2;
+  gRun&&gRun.set("prog",idx);rfill.style.transform="scaleX("+p.toFixed(4)+")";
+  var k=t<1.25?0:t<2.75?1:2;if(k!==curIdx){curIdx=k;rbtn.forEach(function(b,i){b.setAttribute("aria-current",i===k?"true":"false")})}}},function(tl){
+  runTL=tl;
+  /* type strip: moves left linearly across the whole run, a different speed from the panels (hscroll feel) */
+  tl.to(I("ghost"),{x:function(){return-(I("ghost").scrollWidth-innerWidth*.9)},ease:"none",duration:L},0);
+  [0,1].forEach(function(i){var s=stepT[i],n=i+1;
+   /* panels travel one screen left, power3.inOut */
+   tl.to(I("track"),{xPercent:-33.3333*(i+1),duration:mv,ease:"power3.inOut"},s);
+   /* the colour change is the panels themselves travelling (each panel carries its flavour colour, so there is no muddy mid-blend); the press field sweeps with uProg; the rail recolours at the boundary */
+   tl.to(".rail",{color:fg[n],duration:mv*.3,ease:"none"},s+mv*.35);
+   /* name letters re-print: old leave up, new rise */
+   tl.to(chars[i],{yPercent:-118,duration:.22,ease:"power3.in",stagger:.012},s);
+   tl.to(rest[i],{opacity:0,y:-24,duration:.2,ease:"power2.in",stagger:.02},s);
+   tl.to(chars[n],{yPercent:0,duration:.34,ease:"power3.out",stagger:.025},s+.2);
+   tl.to(rest[n],{opacity:1,y:0,duration:.32,ease:"power3.out",stagger:.05},s+.3);
+   /* the one bag turns: scaleX to a hairline, swap at the edge, open again. seals re-crimp on arrival */
+   var cur=$(".sb-bag",sbs[i]),nxt=$(".sb-bag",sbs[n]);
+   tl.to(sbs[i].querySelector(".sb-bag"),{scaleX:0,rotation:-9,duration:.22,ease:"power2.in",transformOrigin:"50% 50%"},s);
+   tl.to(sbs[i].querySelectorAll(".bst"),{scale:0,duration:.2,ease:"power2.in"},s);
+   tl.to(bitsOf(i),{scale:0,x:function(j,el){return bitFrom(el).x},y:function(j,el){return bitFrom(el).y},duration:.22,ease:"power2.in",stagger:.012},s);
+   tl.set(sbs[i],{autoAlpha:0},s+.22).set(sbs[n],{autoAlpha:1},s+.22);
+   tl.fromTo(sbs[n].querySelector(".sb-bag"),{scaleX:0,rotation:9},{scaleX:1,rotation:0,duration:.3,ease:"back.out(1.4)",transformOrigin:"50% 50%",immediateRender:false},s+.22);
+   tl.fromTo($(".cl",sbs[n]),{scaleY:0},{scaleY:1,duration:.22,ease:"back.out(2)",stagger:{each:.003},transformOrigin:"50% 50%",immediateRender:false},s+.3);
+   tl.fromTo(sbs[n].querySelectorAll(".bst"),{scale:0},{scale:1,duration:.3,ease:"back.out(2)",immediateRender:false},s+.34);
+   tl.fromTo(bitsOf(n),{scale:0,x:function(j,el){return bitFrom(el).x},y:function(j,el){return bitFrom(el).y},rotation:-90},{scale:1,x:0,y:0,rotation:0,duration:.3,ease:"back.out(1.7)",stagger:.03,immediateRender:false},s+.28);
+   tl.to(I("sbag"),{yPercent:-5,duration:.25,ease:"power2.out"},s).to(I("sbag"),{yPercent:0,duration:.25,ease:"power2.in"},s+.25)});
+  tl.set({},{},L)});
+ /* the ONE WebGL canvas lives in the hero, and is carried into the run when the run nears the screen (the statement section between is a full screen tall, so it is never visible in both) */
+ if(!MQ.matches){var cv=I("gl"),stick=I("stick"),toRun=function(){if(cv.parentNode!==stick){stick.insertBefore(cv,I("ghost"));gHero&&gHero.set("uMode",1)}},toHero=function(){if(cv.parentNode===stick){I("hero").insertBefore(cv,I("hero").firstChild);gHero&&gHero.set("uMode",0)}};
+  ST.create({trigger:run,start:"top bottom",onEnter:toRun,onLeaveBack:toHero});if(scrollY+innerHeight>=run.offsetTop)toRun()}
+ var goTo=function(i){if(!runTL)return;var s=runTL.scrollTrigger,hold=[.4,2,3.6][i],y=s.start+(hold/L)*(s.end-s.start);
+  if(M.lenis)M.lenis.scrollTo(y,{duration:1.6,easing:function(x){return 1-Math.pow(1-x,4)}});else scrollTo({top:y,behavior:"smooth"})};
+ rbtn.forEach(function(b){b.addEventListener("click",function(){goTo(+b.dataset.go)})});
+ /* keyboard: tabbing into a flavour that is off screen scrolls the run to it (and undoes the browser's own horizontal scroll of the clipped stage) */
+ pans.forEach(function(p,i){p.addEventListener("focusin",function(){I("stick").scrollLeft=0;if(i!==curIdx)goTo(i)})});
+}else if(ANIM){
+ /* stacked mode (phones): each flavour is a sticky colour sheet, the next one slides over it. Native scroll, no pin. Scrubbed on the way:
+    the sheet being covered shrinks and its bag tips away; the arriving sheet's bag swings in from below. Names print per letter, lines rise (Motion recipes, fire once). */
+ $(".pan h2").forEach(function(h){h.setAttribute("data-split","chars");M.split(h)});
+ $(".pan .pr").forEach(function(e){e.setAttribute("data-in","");M.rise(e)});
+ pans.forEach(function(p,i){var nx=pans[i+1],tx=p.querySelector(".pan-txt"),bw=p.querySelector(".pb-w");
+  if(nx){var sc={trigger:nx,start:"top bottom",end:"top top",scrub:true};
+   gs.to(tx,{scale:.93,yPercent:-4,transformOrigin:"50% 0",ease:"none",scrollTrigger:sc});gs.to(bw,{rotation:-9,yPercent:-10,scale:.88,ease:"none",scrollTrigger:sc})}
+  if(i>0)gs.fromTo(bw,{yPercent:34,rotation:16},{yPercent:0,rotation:0,ease:"none",scrollTrigger:{trigger:p,start:"top bottom",end:"top 8%",scrub:true}})});
+}
+
+/* ================= INSIDE: plates open + settle, parallax at the Matcha ratio, stickers land, wisps draw ================= */
+/* TEARDOWN matchayama.com hero spoon image (probe-motion scroll, 0 to 1200 px): speedVsPage .207 (probe prints 1+slope, 0 = page-locked), so it travels at
+   ~.79 of the page speed. Used here: plate frames lag by 1 minus .94 / .88 / .93 (the measured .79 shifts a 900px plate by 150px each way and runs it over its caption, so the lag is scaled down), implemented by a scrubbed y between -k and +k.
+   Matcha's headline is static (probe found 0 animated elements; capture frames at 0.2 to 4.2 s show no reveal), so the type here does not borrow from it. */
+if(ANIM){
+ $(".fr[data-par]").forEach(function(el){var r=+el.dataset.par,k=function(){return(1-Math.min(1,r))*(innerHeight+el.offsetHeight)/2*(r>1?-1:1)};
+  gs.fromTo(el,{y:function(){return-k()}},{y:function(){return k()},ease:"none",scrollTrigger:{trigger:el,start:"top bottom",end:"bottom top",scrub:.4,invalidateOnRefresh:true}})});
+ $(".in .bst,.in .nw,.in .stk").forEach(function(el){gs.from(el,{scale:0,rotation:-30,opacity:0,duration:.9,ease:"back.out(2)",scrollTrigger:{trigger:el.parentNode,start:"top 60%",once:true}})});
+ gs.fromTo("#plC .wisp path",{strokeDasharray:1,strokeDashoffset:1},{strokeDashoffset:0,duration:2.2,ease:"power2.inOut",stagger:.3,scrollTrigger:{trigger:"#plC",start:"top 70%",once:true}});
+}
+
+/* ================= END: scissors cut the torn edge, bags drop into a fan, buttons re-deal ================= */
+var fb=$(".fb"),pk=$(".pick button"),SLOT=[{x:0,y:2,r:-2,s:1,z:3},{x:56,y:12,r:9,s:.8,z:2},{x:-56,y:12,r:-11,s:.8,z:1}],deal=0;
+function slotOf(i){return SLOT[(i-deal+3)%3]}
+function put(f,sl){return{xPercent:-50+sl.x,yPercent:sl.y,rotation:sl.r,scale:sl.s,zIndex:sl.z}}
+fb.forEach(function(f,i){var sl=slotOf(i);if(ANIM)gs.set(f,Object.assign({x:0,y:0},put(f,sl)));else{f.style.setProperty("--tx",sl.x+"%");f.style.setProperty("--ty",sl.y+"%");f.style.setProperty("--rot",sl.r+"deg");f.style.setProperty("--sc",sl.s);f.style.zIndex=sl.z}});
+/* Grab a bag (end section): the front bag hops, a line says which one is in your hand. Demo only, nothing is sent or sold. */
+I("grab").addEventListener("click",function(){var k=NAME[deal];I("grabs").textContent="In your hand: "+k+". Demo only, no bag will arrive.";
+ if(ANIM){var f=fb[deal];gs.fromTo(f.querySelector(".fb-in"),{y:0},{y:-30,duration:.2,ease:"power2.out",yoyo:true,repeat:1})}});
+if(ANIM){
+ var tear=I("tear");
+ gs.set(tear,{"--cut":0});gs.set(I("tedge"),{clipPath:"inset(0 100% 0 0)"});
+ gs.to(tear,{"--cut":1,ease:"none",scrollTrigger:{trigger:"#end",start:"top 82%",end:"top 22%",scrub:.4}});
+ gs.to(I("tedge"),{clipPath:"inset(0 0% 0 0)",ease:"none",scrollTrigger:{trigger:"#end",start:"top 82%",end:"top 22%",scrub:.4}});
+ gs.to("#cutter",{rotation:14,ease:"none",yoyo:true,repeat:-1,duration:.16});
+ gs.set(fb,{yPercent:-140,opacity:0,rotation:function(i){return i*18-18}});
+ ST.create({trigger:"#fan",start:"top 80%",once:true,onEnter:function(){fb.forEach(function(f,i){var sl=slotOf(i);gs.to(f,Object.assign({opacity:1,duration:1.4,ease:"elastic.out(1,.6)",delay:i*.14},put(f,sl)))})}});
+ pk.forEach(function(b){b.addEventListener("click",function(){deal=+b.dataset.s;pk.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+  fb.forEach(function(f,i){var sl=slotOf(i);f.style.zIndex=sl.z;gs.to(f,Object.assign({duration:.9,ease:"power4.inOut"},put(f,sl)))})})});
+}else{
+ pk.forEach(function(b){b.addEventListener("click",function(){deal=+b.dataset.s;pk.forEach(function(x){x.setAttribute("aria-pressed",x===b?"true":"false")});
+  fb.forEach(function(f,i){var sl=slotOf(i);f.style.setProperty("--tx",sl.x+"%");f.style.setProperty("--ty",sl.y+"%");f.style.setProperty("--rot",sl.r+"deg");f.style.setProperty("--sc",sl.s);f.style.zIndex=sl.z})})});
+}
+if(ANIM){
+ /* footer wordmark is printed in letter by letter. Own trigger (start: top bottom) because Motion.split fires at 'top 90%', which a short page end can never reach */
+ var wmC=splitChars(I("wm"));gs.set(wmC,{yPercent:118});
+ ST.create({trigger:I("wm"),start:"top bottom",once:true,onEnter:function(){gs.to(wmC,{yPercent:0,duration:1.3,ease:"expo.out",stagger:.04})}});
+}
+
+/* ================= NAV tone: the bar takes the colour of whatever is under it ================= */
+var hero=I("hero"),say=I("say"),inside=I("inside"),end=I("end"),foot=I("foot");
+function tone(){var y=36,fg=INK,bgc=CR,R=function(e){return e.getBoundingClientRect()},h=R(hero);
+ if(h.bottom>y||R(say).bottom>y){}
+ else if(R(run).top<=y&&R(run).bottom>y){
+  if(PIN){var mid=pans.filter(function(p){var r=R(p);return r.left<=innerWidth*.5&&r.right>innerWidth*.5})[0]||pans[0];fg=mid.dataset.sf;bgc=mid.dataset.s}
+  else{var hit=pans.filter(function(p){var r=R(p);return r.top<=y&&r.bottom>y})[0]||pans[0];fg=hit.dataset.sf;bgc=hit.dataset.s}}
+ else if(R(inside).top<=y&&R(inside).bottom>y){bgc=INK;fg=CR}
+ else if(R(end).top<=y&&R(end).bottom>y){bgc=CH}
+ else if(R(foot).top<=y){bgc=INK;fg=CR}
+ root.style.setProperty("--nfg",fg);root.style.setProperty("--nbg",bgc)}
+if(ANIM)gs.ticker.add(tone);else{addEventListener("scroll",tone,{passive:true});tone()}
+
+/* refresh trigger positions once fonts and images have settled (pins + Lenis need true heights) */
+if(ANIM){document.fonts.ready.then(function(){ST.refresh()});addEventListener("load",function(){setTimeout(function(){ST.refresh()},300)})}
+
+/* ---- demo form: nothing is sent ---- */
+I("sub").addEventListener("submit",function(e){e.preventDefault();I("subs").textContent="Demo only. Nothing was sent."});
+})();
 </script>
 </body>
 </html>

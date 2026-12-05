@@ -19,6 +19,15 @@ Total out of 40. Then add:
 - **Confidence**: High (hero + 3 scroll frames + build probe, ideally watched or seeked) / Medium (hero + 1-2 frames) / Low (hero only).
 - **Borrow** (one craft principle) and **Avoid** (one thing not to copy).
 
+## Awwwards-weighted score (use for your own page and for new references)
+The /40 total treats all criteria equally; Awwwards does not (`research/awwwards-judging-and-strategy.md`: Design 40, Usability 30, Creativity 20, Content 10). Add a 9th criterion, **Content and strategy fit** (1-5: specific copy, real proof, a clear single action for the audience it serves), then compute:
+- Design = mean of criteria 2, 4, 5, times 2 (out of 10)
+- Usability = mean of criteria 6, 7, times 2
+- Creativity = mean of criteria 1, 3, 8, times 2
+- Content = criterion 9 times 2
+- **Weighted = 0.4 Design + 0.3 Usability + 0.2 Creativity + 0.1 Content** (out of 10)
+Observed Sites of the Day score 7.2-7.9, and usability was the lowest sub-score on all 7 checked. Score usability with the same rigour as creativity, report the lowest sub-score first and fix it first. Also record the **AI-tell count** against the list in `quality-bar.md` (3 or more blocks delivery).
+
 ## Table to show the user
 | Site | Why in the list | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | /40 | Relevance | Confidence | Borrow | Avoid |
 
