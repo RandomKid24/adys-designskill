@@ -100,6 +100,38 @@ Only states present in the DOM at load are visible. Open dialogs and trigger err
 | app-labels **H** | every field has a visible label | UI 9 | FAIL if placeholder-only or unlabelled; WARN if only `aria-label` |
 | app-aria **H** | `aria-invalid` fields have a resolvable `aria-describedby`; error-classed fields carry `aria-invalid`; dialogs have `role`, `aria-modal`, a name; tooltips are not focusable | UI 15, 17, 22 | FAIL on any violation; n/a if none of these are in the DOM at load |
 
+### Universal UX checks (`ux-*`, every type; rule text in `ui-rules.md`)
+| id | check | verdict |
+|---|---|---|
+| ux-lang **H** | `<html lang>` set (WCAG 3.1.1) | FAIL |
+| ux-viewport-zoom **H** | viewport meta exists and does not block zoom (`user-scalable=no`, `maximum-scale<2`) | FAIL if blocked, warn if missing |
+| ux-title | `<title>` non-empty and not a default (Document, Vite App...) | warn |
+| ux-heading-order | no skipped heading levels | warn |
+| ux-fake-controls | no clickable-looking `div`/`span` without role or tabindex (aria-hidden specimens skipped) | warn |
+| ux-dead-links | no `<a>` without href, with `#` or `javascript:` | warn |
+| ux-vague-labels | no "click here / read more / submit / ok" links or buttons | warn |
+| ux-field-attrs | email/phone/url/password fields use the right `type`; personal-data fields have `autocomplete` | warn |
+| ux-paste-block | paste not blocked | warn |
+| ux-ellipsis | `…` not `...` in labels and placeholders | warn |
+| ux-images | images reserve space (width/height/aspect-ratio); far-below-fold images lazy | warn |
+| ux-video | autoplay video muted and pausable | warn |
+| ux-color-scheme | a dark theme declares `color-scheme` | warn |
+| ux-focus-obscured | Tab through 30 stops: focus never under a fixed/sticky layer (WCAG 2.4.11) | warn |
+| ux-input-zoom | at 390 px touch, fields are >= 16 px (iOS zoom) | warn |
+| ux-reflow-320 | no sideways scroll at 320 px (WCAG 1.4.10) | warn |
+These are heuristics from DOM and source. A pass is not proof; the manual rules in `ui-rules.md` still apply.
+
+### Data-display checks (any type except redirect; `n/a` when there are no charts or numbers; sample-label and freshness only in `--type app`)
+| id | check | verdict |
+|---|---|---|
+| dash-chart-names | every chart (svg or canvas >= 120x48 with 4+ shapes) has an accessible name (`role=img` + label, `<title>`, figcaption) or a table equivalent | warn |
+| dash-chart-labels | svg charts have >= 2 text labels or a legend/axis element | warn |
+| dash-tabular-nums | >= 70% of numeric values use `tabular-nums` or a mono face (needs >= 6 values) | warn |
+| dash-delta-baseline | every +/- delta (+12%, ▲ 3.4%) sits in a box that names its comparison (vs, last week, since, target...) | warn |
+| dash-sample-label | charts or KPIs are present and the page says sample/demo/mock. Real data: pass `--live-data` | warn |
+| dash-freshness | a freshness cue (updated, as of, synced) is visible | warn |
+Heuristics, not proof: a warning is a prompt to look, a pass is not a guarantee. Axis zero baselines, dual axes, interpolation over gaps and states (empty, error) are manual: `references/dashboards.md`.
+
 ## Redirect checks (`--type redirect`) and layers (all types)
 The audit routes any main-frame navigation to another origin to an abort, so the page stays and the hand-off is recorded.
 | id | check | verdict |

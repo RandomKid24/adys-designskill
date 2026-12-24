@@ -279,6 +279,8 @@
   transition:box-shadow var(--dur-2) var(--ease-hover),background-color var(--dur-2) var(--ease-hover);
 }
 .input-lg{height:var(--h-lg);border-radius:var(--r-md)}
+/* iOS Safari zooms the page when a focused field is under 16px; touch devices get 16px (never disable zoom instead) */
+@media (pointer:coarse){.input,.textarea,.select{font-size:max(16px,var(--fs-md))}}
 .input::placeholder,.textarea::placeholder{color:var(--text-3);opacity:1}
 .textarea{height:auto;min-height:calc(var(--lh-md) * 3 + var(--sp-4));padding:var(--sp-2) var(--sp-3);resize:vertical}
 @media (hover:hover){.input:is(:hover,.is-hover),.textarea:is(:hover,.is-hover),.select:is(:hover,.is-hover){box-shadow:inset 0 0 0 1px var(--text-2)}}
@@ -545,6 +547,7 @@ th[aria-sort]{color:var(--text)}
 .nav-group-label{margin:0;padding:var(--sp-1) var(--sp-2);font:500 var(--fs-xs)/var(--lh-xs) var(--font-sans);letter-spacing:var(--tr-xs);color:var(--text-3)}
 .nav-item{position:relative;display:flex;align-items:center;gap:var(--sp-2);height:var(--h-sm);padding:0 var(--sp-2);border:0;border-radius:var(--r-sm);background:transparent;color:var(--text-2);font:500 var(--fs-sm)/var(--lh-sm) var(--font-sans);letter-spacing:var(--tr-sm);text-decoration:none;cursor:pointer;width:100%;text-align:left}
 .nav-item .badge{margin-left:auto}
+.nav-item[aria-disabled=true]{cursor:default}
 @media (hover:hover){.nav-item:is(:hover,.is-hover){background:var(--surface-2);color:var(--text)}}  /* instant: high-frequency */
 .nav-item:is(:focus-visible,.is-focus){outline:2px solid transparent;box-shadow:inset 0 0 0 2px var(--focus);color:var(--text)}
 .nav-item:is(:active,.is-active){background:var(--surface-3)}

@@ -740,7 +740,7 @@ h1,h2,h3,h4,p,dl,dd,figure{margin:0}
     <div class="row"><button type="button" class="btn btn-primary" data-cmdk-open>Open command menu<kbd class="kbd">&#8984;K</kbd></button></div>
     <dialog open class="cmdk preview-cmdk" aria-label="Command menu preview">
       <div class="cmdk-head"><span class="glyph" style="--g:var(--i-search)" aria-hidden="true"></span><span class="cmdk-input" style="display:flex;align-items:center;color:var(--text-3)">Type a command or search</span></div>
-      <div class="cmdk-list"><div class="cmdk-group">Recent</div>
+      <div class="cmdk-list" aria-hidden="true"><div class="cmdk-group">Recent</div>
         <div class="cmdk-item is-focus"><svg class="ico"><use href="#i-plus"/></svg><span>Create order</span><span class="cmdk-keys"><kbd class="kbd">N</kbd></span></div>
         <div class="cmdk-group">Go to</div>
         <div class="cmdk-item"><svg class="ico"><use href="#i-box"/></svg><span>Orders</span><span class="cmdk-keys"><kbd class="kbd">G</kbd><kbd class="kbd">O</kbd></span></div>
@@ -787,7 +787,7 @@ h1,h2,h3,h4,p,dl,dd,figure{margin:0}
   <header class="plate-head"><span class="no">23</span><h3 id="h-avatar">Avatar and skeleton</h3><p>avatar 24 / 32 / 40, circle<br>image fades in 150ms<br>group overlaps with a 2px ring<br>skeleton = final geometry,<br>appears after 300ms, pulse<br>static under reduced motion</p></header>
   <div class="plate-body">
     <div class="row"><span class="avatar avatar-sm" aria-hidden="true">AB</span><span class="avatar" data-tone="1" aria-hidden="true">MK</span><span class="avatar avatar-lg" data-tone="2" aria-hidden="true">JO</span><span class="avatar" data-tone="3" aria-hidden="true">TV</span>
-      <span class="avatar avatar-lg" aria-hidden="true"><img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23b6c9c4'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23fbfaf7'/%3E%3Cpath d='M6 40c2-9 9-12 14-12s12 3 14 12z' fill='%23fbfaf7'/%3E%3C/svg%3E"></span>
+      <span class="avatar avatar-lg" aria-hidden="true"><img alt="" width="40" height="40" loading="lazy" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' fill='%23b6c9c4'/%3E%3Ccircle cx='20' cy='16' r='7' fill='%23fbfaf7'/%3E%3Cpath d='M6 40c2-9 9-12 14-12s12 3 14 12z' fill='%23fbfaf7'/%3E%3C/svg%3E"></span>
       <span class="avatar-group" role="img" aria-label="Four reviewers"><span class="avatar" data-tone="1">MK</span><span class="avatar" data-tone="2">JO</span><span class="avatar" data-tone="3">TV</span><span class="avatar">+3</span></span></div>
     <div class="card" style="max-width:360px" role="status" aria-label="Loading shipment card"><div class="row" style="flex-wrap:nowrap;gap:var(--sp-3)"><span class="skeleton skeleton-circle" style="width:var(--h-lg);height:var(--h-lg)"></span><div style="flex:1;display:grid;gap:var(--sp-2)"><span class="skeleton skeleton-line" style="width:60%"></span><span class="skeleton skeleton-line" style="width:40%"></span></div></div><div style="display:grid;gap:var(--sp-2);margin-top:var(--sp-4)"><span class="skeleton skeleton-line"></span><span class="skeleton skeleton-line" style="width:85%"></span></div></div>
   </div>
@@ -805,7 +805,7 @@ h1,h2,h3,h4,p,dl,dd,figure{margin:0}
       <div class="cell"><form class="form" style="width:100%" novalidate onsubmit="return false">
         <div class="errsum" role="group" aria-labelledby="es-t"><h4 class="errsum-title" id="es-t">There is a problem</h4><ul><li><a href="#sf-name">Enter your full name</a></li><li><a href="#sf-email">Enter an email address in the format name@company.com</a></li></ul></div>
         <div class="field"><label class="label" for="sf-name">Full name</label><input class="input" id="sf-name" aria-invalid="true" aria-describedby="sf-name-e"><p class="field-error" id="sf-name-e"><span class="sr-only">Error: </span>Enter your full name</p></div>
-        <div class="field"><label class="label" for="sf-email">Work email</label><input class="input" id="sf-email" value="mara@harbor" aria-invalid="true" aria-describedby="sf-email-e"><p class="field-error" id="sf-email-e"><span class="sr-only">Error: </span>Enter an email address in the format name@company.com</p></div>
+        <div class="field"><label class="label" for="sf-email">Work email</label><input class="input" id="sf-email" type="email" autocomplete="email" value="mara@harbor" aria-invalid="true" aria-describedby="sf-email-e"><p class="field-error" id="sf-email-e"><span class="sr-only">Error: </span>Enter an email address in the format name@company.com</p></div>
       </form><span class="cap">error summary + inline, value kept</span></div>
       <div class="cell"><div class="stack" style="width:100%"><div class="toast is-static" data-type="success"><span class="glyph" style="--g:var(--i-ok)" aria-hidden="true"></span><div><div class="toast-title">Profile saved</div><div class="toast-msg">Teammates see the change now.</div></div><div class="toast-actions"><button type="button" class="btn btn-ghost btn-sm" tabindex="-1">Undo</button></div></div></div><span class="cap">success: confirm in place, undo over confirm dialogs</span></div>
     </div>

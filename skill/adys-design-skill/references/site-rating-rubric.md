@@ -37,6 +37,18 @@ Observed Sites of the Day score 7.2-7.9, and usability was the lowest sub-score 
 - Pick the best 2-3 as references, not the highest total blindly. Explain the pick in one line each.
 - Rate your own finished page with the same rubric (Phase 6) and compare it with the references.
 
+## Concept-shot rubric (Dribbble, Behance, Pinterest: pictures, not products)
+Open the shot page, not the thumbnail. Score 1-5, and never add the result to the 8-criterion totals above: concept shots are a separate list.
+| # | Criterion | 1 | 5 |
+|---|---|---|---|
+| a | **Visual craft** (type, spacing, colour, hierarchy inside the UI) | decoration around a tiny crop | the UI itself is exact and legible at 100% |
+| b | **Realism of content** | lorem, round numbers, one name | believable data with long names, odd values, units, dates |
+| c | **States shown** | one happy state | empty, loading, error, selected, hover, dense |
+| d | **Real-data stress** (mentally run: 60-char name, 0 rows, 10,000 rows, negative, null) | breaks at the first | still reads |
+| e | **Accessibility** (contrast measured by eye on the image, text size, colour-only meaning) | low contrast, tiny type, colour only | AA, text 14px+ at 100%, redundant cues |
+| f | **Context** (mockup frame, painted backdrop, 3D scene: how much of the image is the UI) | under 30% UI | the UI is the picture |
+Use: a (and the palette/type it shows) can inform direction. b-f decide whether it is allowed to inform anything else: under 3 on b+c+d means "direction only, nothing structural". Record the shot URL and author; do not reuse the image.
+
 ## Provisional ratings of sites already studied (Dec 2026)
 These come from real viewing in the terminal browser, but depth varies, so treat them as starting points, not facts. Re-rate for your own brief.
 

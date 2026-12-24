@@ -4,6 +4,7 @@ Part of Ady's Design Skill. Read when you reach Phase 5. Router and rules: `../S
 **Which route:** new page or intro → Mode P below. New UI components / app UI → Mode U below. Editing existing UI components (one, several, all) → `../references/ui-edit.md` (do not rebuild from the kit). Redirect/hand-off intro → `../references/redirect.md`. Inside React/Next/Vue → `../references/react-next.md`.
 
 ## Phase 5: Build
+Read `references/ui-rules.md` first (every project type). Its `[auto]` rules are what the audit will check; its `[manual]` rules are yours. Build the states, the keyboard path and the long-content cases as you go, not at the end.
 Do it yourself, in order. Copy `templates/starter.html`; edit tokens and `CONFIG`; replace the example concept with the chosen one. `examples/beforth.html` shows craft depth; never ship its concept for another brand.
 
 **Mode P (pages).** One `index.html`, no build step. Load order: `templates/kit.css` (pill, roll text, chip, parallax, grain), `templates/motion.css`, GSAP + ScrollTrigger + Lenis from the pinned CDN, `templates/motion.js`, `templates/shaders.js` (`references/motion-recipes.md`; `examples/motion-lab.html` runs every recipe). Everything degrades: no GSAP or reduced motion shows the final state. Every section has its own motion beat; text on a flat colour alone is unfinished. Real assets: ask for photography/video in Phase 0; without imagery carry the brand with drawn SVG or a shader, never an empty gradient.

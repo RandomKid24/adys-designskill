@@ -10,6 +10,8 @@ Part of Ady's Design Skill. Read when you reach Phase 6-7. Router and rules: `..
 6. **Self-rate** with `references/site-rating-rubric.md`; `node templates/rate.mjs <audit report.json> --scores "visual=4,…"` applies the Awwwards weights and caps scores the audit contradicts; list the lowest score and fix it first; compare against the chosen references.
 7. **Performance claims:** see `../references/performance.md` (what headless can and cannot prove).
 8. **Safety:** back up before bulk edits, check brace balance, screenshot immediately.
+**Rules coverage:** walk `references/ui-rules.md` section by section. For each section write pass / fail / not applicable / not checked. Every `[manual]` rule you did not look at is "not checked", never "pass". The audit's `ux-*` ids cover only the `[auto]` rules.
+**Honesty check before Gate 6:** (a) every research claim matches the source log (verified rows only; blocked sources named); (b) sample or mocked data is labelled on the page, or `--live-data` is justified; (c) dashboards: every state screenshotted and the ugly-data test run (`references/dashboards.md` section 7).
 **Gate 6:** present audit verdict, the self-rating with weights, the evidence, and plainly **what you could NOT verify** (real GPU timing, Safari/Firefox, touch, sound, slow network).
 
 ## Phase 7: Deliver and iterate

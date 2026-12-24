@@ -4,7 +4,7 @@ A skill for AI coding agents that builds **award-level animated brand pages** (i
 
 It is **gated and interactive**. It first works out **who the site is for and why** (a written strategy brief), then researches and rates real reference sites, tears their components apart, proposes concepts, gets a storyboard approved, builds, and **audits** the result in a real browser. It never skips ahead.
 
-It covers two modes: **pages** (landing, campaign, portfolio, editorial) and **UI** (components and app screens), with six genuinely different UI styles instead of one look for everything.
+It works for **any project type**: pages (landing, campaign, portfolio, editorial, shop), and UI (dashboards, admin tools, forms, design systems, mobile web, restyles of existing screens), with six genuinely different UI styles instead of one look for everything. Its first step is to work out **what is being made** and say the plan back before designing.
 
 What is in it:
 
@@ -12,7 +12,10 @@ What is in it:
 - **No loader by default.** A loader only delays the content. The skill treats one as opt-in, capped at 1.2 s with Skip and Esc, never a fake counter.
 - **Motion layer** (Lenis, GSAP, ScrollTrigger, WebGL shaders) with an adaptive render scale and a 40 fps cap so a weak GPU backs off instead of stuttering.
 - **UI kit** with 24 components and six style presets (`precision`, `editorial`, `soft`, `brutal`, `dense`, `civic`), each checked for contrast in light and dark.
-- **`audit.mjs`**: opens the page in Chrome and measures it (AI-tell detection, contrast, focus rings, performance, motion liveness, reduced motion, 390 px). Hard failures block delivery.
+- **`references/ui-rules.md`**: one rule book for every project type (task and structure, interaction, forms, states, layout, type and colour, motion, writing, platform), drawn from WCAG 2.2, ARIA Authoring Practices, Nielsen, GOV.UK, Baymard and the Vercel web interface guidelines. Each rule is tagged `auto` (audit check id) or `manual`.
+- **`detect.mjs`**: first step. Reads the request and the project folder, guesses what is being made (landing, shop, dashboard, admin tool, form flow, design system, mobile UI, restyle...), lists the UI parts already in the code, and the skill says the plan back before designing. Table: [project-types.md](skill/adys-design-skill/references/project-types.md).
+- **`refs.mjs`**: opens reference sites and inspiration galleries (Dribbble, Behance, Mobbin, Refero, live product demos) and writes a source log: verified, login-wall or blocked per source, with concept shots kept apart from shipped products. Research claims must match it.
+- **`audit.mjs`**: opens the page in Chrome and measures it (AI-tell detection, contrast, focus rings, performance, motion liveness, reduced motion, 390 px, plus 16 universal UX checks and dashboard checks). Hard failures block delivery.
 
 ## The showcase site
 
@@ -70,13 +73,14 @@ Restart your agent, then say:
 
 Other ways to say it: "use adys design skill for my landing page", "make this site Awwwards-style with adys design skill".
 
-## Modes (v2.1)
+## Modes (v2.4)
 
 | You say | Mode | What happens |
 |---|---|---|
 | "create a landing page / campaign / portfolio" | **P** | the gated phases below, motion layer, audit |
 | "an intro that redirects to my site" | **R** | Mode P with the [redirect rules](skill/adys-design-skill/references/redirect.md), the canvas engine in `examples/beforth.html`, and `audit.mjs --type redirect` |
-| "build UI components / a dashboard / a design system" | **U** | UI kit with six style presets |
+| "build UI components / a dashboard / a design system" | **U** | UI kit with six style presets; dashboards also follow [`dashboards.md`](skill/adys-design-skill/references/dashboards.md) (no fake numbers, honest charts, every state) |
+| not sure what it is, or several types in one project | any | `detect.mjs` and [`project-types.md`](skill/adys-design-skill/references/project-types.md) pick the mode, UI parts, audit type and sources |
 | "restyle our buttons / forms / all components" (existing code) | **U-edit** | [`ui-edit.md`](skill/adys-design-skill/references/ui-edit.md): inventory with `ui-inspect.mjs`, tokens first, components, full state matrix, `ui-diff.mjs` before/after with collateral-change check, audit |
 | site is React / Next.js | any | [`react-next.md`](skill/adys-design-skill/references/react-next.md): server vs client components, effect cleanup, `next/font`, `useRedirectIntro` hook |
 
@@ -86,8 +90,8 @@ Other ways to say it: "use adys design skill for my landing page", "make this si
 
 | Phase | What happens | Gate |
 |---|---|---|
-| 0 Strategy | Who it is for and why: audience, arrival context, device, the one action, mode (page or UI), motion dial, UI style preset, budgets. Writes the [strategy brief](skill/adys-design-skill/references/strategy-brief.md) and a one-sentence goal | you confirm the brief |
-| 1 Research and rate | Opens at least 6 real sites from 3+ sources, rates each out of 40 ([rubric](skill/adys-design-skill/references/site-rating-rubric.md)) with relevance and confidence, recommends 2-3 references | you pick references |
+| 0 Strategy | First `detect.mjs` works out what is being made and the plan is said back. Then: who it is for and why: audience, arrival context, device, the one action, mode (page or UI), motion dial, UI style preset, budgets. Writes the [strategy brief](skill/adys-design-skill/references/strategy-brief.md) and a one-sentence goal | you confirm the brief |
+| 1 Research and rate | Opens at least 6 real sites from 3+ sources (and, for any type, writes a [source log](skill/adys-design-skill/references/ui-sources.md) with `refs.mjs`: verified, login-wall or blocked, shipped vs concept; Dribbble and Behance are mood only), rates each out of 40 ([rubric](skill/adys-design-skill/references/site-rating-rubric.md)) with relevance and confidence, recommends 2-3 references | you pick references |
 | 1b Component teardown | For every component you plan to use, runs [`templates/teardown.js`](skill/adys-design-skill/templates/teardown.js) on the live reference (DOM layers, CSS incl. hover rules, keyframes, timings), checks real hover states, and writes a teardown row. Only torn-down components may be built | you confirm the teardown table |
 | 2 Read the brand | Colours, type, logo and allowed facts from your design doc or live site | you confirm tokens and facts |
 | 3 Concept | 2-3 concepts and a visual language, built from your brand's own story | you choose one |
@@ -133,10 +137,16 @@ skill/adys-design-skill/SKILL.md   the gated process
   templates/motion.css, motion.js  Lenis + GSAP/ScrollTrigger recipes (split text, mask reveals, pinned scenes, marquee, opt-in loader)
   templates/shaders.js             WebGL backgrounds (contour, guilloche, halftone)
   templates/probe-motion.mjs       records how a reference site's element really moves
+  templates/detect.mjs             first step: guess what is being made from the request and the folder
+  templates/refs.mjs               source log: opens refs and galleries, records verified / blocked / login-wall, kind (shipped, gallery, concept)
   templates/capture.mjs            frame-sequence verification (load, idle, wheel scroll, or --timeline ms list for intros; add ?fixed to freeze shader quality)
-  templates/audit.mjs              automatic audit gate (hard checks, AI-tells, performance, accessibility, motion)
+  templates/audit.mjs              automatic audit gate (hard checks, AI-tells, performance, accessibility, motion, 16 universal ux-* checks, dashboard checks)
   phases/                          discover, design, build, verify (read on demand)
   references/ui-edit.md            edit existing UI components workflow
+  references/ui-rules.md           universal rule book, each rule tagged auto or manual
+  references/project-types.md      what is being made: type to mode, parts, audit type, sources, risks
+  references/ui-sources.md         where to look per project type and what each source can prove
+  references/dashboards.md         data screens: real vs sample data, number format, honest charts, states
   references/redirect.md           redirect-intro rules and build route
   references/react-next.md         React / Next.js / Vue port rules
   references/performance.md        what headless can and cannot prove
